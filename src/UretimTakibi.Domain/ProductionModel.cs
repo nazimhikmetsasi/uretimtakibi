@@ -1,0 +1,77 @@
+namespace UretimTakibi.Domain;
+
+public sealed class ProductionLine
+{
+    public Guid Id { get; init; }
+    public required string Code { get; init; }
+    public required string Name { get; init; }
+}
+
+public sealed class Product
+{
+    public Guid Id { get; init; }
+    public required string Code { get; init; }
+    public required string Name { get; init; }
+    public decimal IdealCycleSeconds { get; init; }
+}
+
+public sealed class Shift
+{
+    public Guid Id { get; init; }
+    public required string Code { get; init; }
+    public DateTimeOffset? ClosedAt { get; set; }
+}
+
+public sealed class MaterialLot
+{
+    public Guid Id { get; init; }
+    public required string Code { get; init; }
+    public DateTimeOffset? BlockedAt { get; set; }
+}
+
+public sealed class WorkOrder
+{
+    public Guid Id { get; init; }
+    public required string Number { get; init; }
+    public Guid LineId { get; init; }
+    public ProductionLine Line { get; set; } = null!;
+    public Guid ProductId { get; init; }
+    public Product Product { get; set; } = null!;
+    public Guid ShiftId { get; init; }
+    public Shift Shift { get; set; } = null!;
+    public int TargetQuantity { get; init; }
+    public decimal IdealCycleSeconds { get; init; }
+    public DateTimeOffset? StartedAt { get; set; }
+    public DateTimeOffset? ClosedAt { get; set; }
+    public List<PartLot> PartLots { get; } = [];
+}
+
+public sealed class PartLot
+{
+    public Guid Id { get; init; }
+    public required string Code { get; init; }
+    public int Sequence { get; init; }
+    public Guid WorkOrderId { get; init; }
+    public Guid MaterialLotId { get; init; }
+    public MaterialLot MaterialLot { get; init; } = null!;
+    public Guid OpenRequestId { get; init; }
+    public Guid? PreviousPartLotId { get; init; }
+    public DateTimeOffset OpenedAt { get; init; }
+    public required string OpenedBy { get; init; }
+    public DateTimeOffset? ClosedAt { get; set; }
+    public List<ProductionReport> Reports { get; } = [];
+}
+
+public sealed class ProductionReport
+{
+    public Guid Id { get; init; }
+    public Guid WorkOrderId { get; init; }
+    public Guid PartLotId { get; init; }
+    public Guid ShiftId { get; init; }
+    public Guid RequestId { get; init; }
+    public int GoodQuantity { get; init; }
+    public int ScrapQuantity { get; init; }
+    public DateTimeOffset ProducedAt { get; init; }
+    public DateTimeOffset RecordedAt { get; init; }
+    public required string RecordedBy { get; init; }
+}

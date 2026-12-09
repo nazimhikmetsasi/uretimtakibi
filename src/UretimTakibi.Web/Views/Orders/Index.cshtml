@@ -1,0 +1,16 @@
+@model IReadOnlyList<OrderSummary>
+@{ ViewData["Title"] = "İş emirleri"; }
+<h1>İş emirleri</h1>
+@if (Model.Count == 0)
+{
+    <p>Gösterilecek iş emri yok.</p>
+}
+else
+{
+    <ul class="orders">
+        @foreach (var order in Model)
+        {
+            <li><a asp-action="Details" asp-route-id="@order.Id">@order.Number</a> <span>@order.Product · @order.Line</span></li>
+        }
+    </ul>
+}

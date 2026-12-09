@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../UretimTakibi.Domain/UretimTakibi.Domain.csproj" />
+  </ItemGroup>
+</Project>

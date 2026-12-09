@@ -1,0 +1,9 @@
+namespace UretimTakibi.Application;
+
+public static class ProductionRoles
+{
+    public const string Operator = "Operator";
+    public const string Quality = "Quality";
+    public const string Supervisor = "Supervisor";
+    public const string TraceReaders = Quality + "," + Supervisor;
+}

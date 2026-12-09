@@ -1,0 +1,36 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using UretimTakibi.Application;
+using UretimTakibi.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+var connectionString = builder.Configuration.GetConnectionString("Production")
+    ?? throw new InvalidOperationException("ConnectionStrings:Production ayarı gerekli.");
+
+builder.Services.AddDbContext<ProductionDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddScoped<IProductionRepository, SqlProductionRepository>();
+builder.Services.AddScoped<ProductionService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<ProductionDbContext>();
+builder.Services.ConfigureApplicationCookie(options => options.LoginPath = "/oturum");
+builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+
+var app = builder.Build();
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Demo:Seed"))
+{
+    var password = app.Configuration["Demo:Password"]
+        ?? throw new InvalidOperationException("Demo:Password ayarı gerekli.");
+    await using var scope = app.Services.CreateAsyncScope();
+    var services = scope.ServiceProvider;
+    await DemoData.InitializeAsync(services.GetRequiredService<ProductionDbContext>(),
+        services.GetRequiredService<RoleManager<IdentityRole>>(),
+        services.GetRequiredService<UserManager<IdentityUser>>(), password, app.Lifetime.ApplicationStopping);
+}
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+app.Run();

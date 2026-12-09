@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] · Üretim Takibi</title>
+    <link rel="stylesheet" href="~/starter.css" asp-append-version="true">
+</head>
+<body>
+<header>
+    <nav aria-label="Ana menü">
+        <a asp-controller="Orders" asp-action="Index">Üretim Takibi</a>
+        @if (User.IsInRole(ProductionRoles.Supervisor) || User.IsInRole(ProductionRoles.Quality))
+        {
+            <a asp-controller="Trace" asp-action="Index">İzlenebilirlik</a>
+        }
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form method="post" asp-controller="Account" asp-action="Logout">
+                <button type="submit">Oturumu kapat</button>
+            </form>
+        }
+    </nav>
+</header>
+<main>@RenderBody()</main>
+</body>
+</html>

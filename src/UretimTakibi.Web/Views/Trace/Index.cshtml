@@ -1,0 +1,40 @@
+@model TraceDetails
+@{
+    ViewData["Title"] = "Lot izlenebilirliği";
+    var localTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+}
+<h1>Lot izlenebilirliği</h1>
+<form action="/izlenebilirlik" method="get" class="stack">
+    <label for="lot">Parça lot numarası</label>
+    <input id="lot" name="lot" value="@ViewData["LotQuery"]" maxlength="48" placeholder="PL-UE-024-001" required>
+    <button type="submit">Lotu bul</button>
+</form>
+@if (ViewData["SearchError"] is string error) { <p class="error" role="alert">@error</p> }
+@if (Model is not null)
+{
+    <h2>@Model.Lot.Code</h2>
+    <dl class="metrics">
+        <div><dt>Kaynak sac lotu</dt><dd>@Model.Lot.MaterialCode</dd></div>
+        <div><dt>İş emri</dt><dd><a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Order.Id">@Model.Order.Number</a></dd></div>
+        <div><dt>Vardiya</dt><dd>@Model.Order.Shift</dd></div>
+    </dl>
+    <h2>Üretim bildirimleri</h2>
+    @if (Model.Lot.Reports.Count == 0)
+    {
+        <p>Bu lotta henüz bildirim yok.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th scope="col">Üretim zamanı (Türkiye)</th><th scope="col">Sağlam</th><th scope="col">Hatalı</th></tr></thead>
+            <tbody>
+            @foreach (var report in Model.Lot.Reports)
+            {
+                <tr><td><time datetime="@report.ProducedAt.ToString("o")">@TimeZoneInfo.ConvertTime(report.ProducedAt, localTimeZone).ToString("dd.MM.yyyy HH:mm:ss")</time></td><td>@report.Good</td><td>@report.Scrap</td></tr>
+            }
+            </tbody>
+        </table>
+        </div>
+    }
+}

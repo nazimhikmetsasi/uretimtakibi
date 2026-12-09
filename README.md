@@ -1,0 +1,32 @@
+# Pres Hattı Üretim Takibi
+
+İlk çalışan dilim, sentetik iş emrinden parça lotuna ve ilk üretim bildirimine uzanır. Operatör sac lotunu onaylar ve adetleri girer. Kalite ve vardiya hesapları parça lotunun kaynağını görebilir.
+
+## Yerel kurulum
+
+.NET 10 SDK, SQL Server ve EF Core 10 CLI gerekir. Geliştirme bağlantısı yerel SQL Server 2025 Express örneğine gider. Başka bir SQL Server örneği kullanıyorsan `ConnectionStrings:Production` değerini kullanıcı sırlarında tanımla. `UretimTakibi_Dev` bu projeye ayrılmış örnek veritabanıdır.
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet restore
+dotnet ef database update --project src/UretimTakibi.Infrastructure --startup-project src/UretimTakibi.Web
+dotnet user-secrets set 'Demo:Seed' 'true' --project src/UretimTakibi.Web
+$demoPassword = Read-Host 'En az sekiz karakterli, karmaşık bir demo parolası girin'
+dotnet user-secrets set 'Demo:Password' $demoPassword --project src/UretimTakibi.Web
+Remove-Variable demoPassword
+dotnet run --project src/UretimTakibi.Web -- --urls http://localhost:5164
+```
+
+`http://localhost:5164` adresine gir. Kullanıcılar `operator`, `kalite` ve `vardiya`, kurulumda belirlediğin demo parolasını kullanır. Demo verisi yalnızca Development ortamında ve açıkça etkinleştirildiğinde yüklenir.
+
+## İlk akışı dene
+
+1. `operator` ile giriş yapıp `UE-024` emrini aç. `SAC-012` seçip onayla. `PL-UE-024-001` oluşur.
+2. 120 sağlam ve 3 hatalı parça kaydet. Ardından `SAC-013` seçip yeni lotu onayla.
+3. `vardiya` ile giriş yap. İzlenebilirlik ekranında `PL-UE-024-001` ile ara. Kaynak `SAC-012`, iş emri ve bildirim adetleri görünür.
+
+```powershell
+dotnet run --project tests/UretimTakibi.Tests
+```
+
+Paket 1’in sonraki dilimi bildirim düzeltmesi, geçmiş kayıt yetkisi ve iş emri kapanışını kapsar. Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

@@ -1,0 +1,66 @@
+using Microsoft.EntityFrameworkCore;
+using UretimTakibi.Application;
+using UretimTakibi.Domain;
+
+namespace UretimTakibi.Infrastructure;
+
+public sealed class SqlProductionRepository(ProductionDbContext database) : IProductionRepository
+{
+    public async Task<IReadOnlyList<WorkOrder>> ListAsync(CancellationToken cancellationToken)
+        => await database.WorkOrders.AsNoTracking().Include(order => order.Line).Include(order => order.Product)
+            .Include(order => order.Shift).OrderBy(order => order.Number).ToListAsync(cancellationToken);
+
+    public Task<WorkOrder?> GetOrderAsync(Guid orderId, CancellationToken cancellationToken)
+        => OrderQuery().AsNoTrackingWithIdentityResolution().SingleOrDefaultAsync(order => order.Id == orderId, cancellationToken);
+
+    public Task<WorkOrder?> FindOrderByLotAsync(string lotCode, CancellationToken cancellationToken)
+        => OrderQuery().AsNoTrackingWithIdentityResolution()
+            .SingleOrDefaultAsync(order => order.PartLots.Any(lot => lot.Code == lotCode), cancellationToken);
+
+    public async Task<IReadOnlyList<MaterialLot>> ListMaterialsAsync(CancellationToken cancellationToken)
+        => await database.MaterialLots.AsNoTracking().Where(lot => lot.BlockedAt == null)
+            .OrderBy(lot => lot.Code).ToListAsync(cancellationToken);
+
+    public Task<MaterialLot?> GetMaterialAsync(Guid materialId, CancellationToken cancellationToken)
+        => database.MaterialLots.SingleOrDefaultAsync(lot => lot.Id == materialId, cancellationToken);
+
+    public async Task<TResult> ChangeAsync<TResult>(
+        Guid orderId, Func<WorkOrder, CancellationToken, Task<TResult>> change, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        // The SQL Server lock serializes updates and retries for one work order.
+        var locked = await database.Database.SqlQuery<Guid>(
+            $"""SELECT [Id] AS [Value] FROM [dbo].[WorkOrders] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId}""")
+            .AnyAsync(cancellationToken);
+        if (!locked)
+            throw new ProductionRuleException(ProductionError.NotFound, "İş emri bulunamadı.");
+
+        var order = await OrderQuery().SingleAsync(item => item.Id == orderId, cancellationToken);
+        var current = order.PartLots.SingleOrDefault(lot => lot.ClosedAt is null);
+        var result = await change(order, cancellationToken);
+
+        // Release the filtered active-lot key before inserting the replacement, within one transaction.
+        if (current?.ClosedAt is not null)
+        {
+            database.ChangeTracker.AutoDetectChangesEnabled = false;
+            try
+            {
+                database.Entry(current).Property(lot => lot.ClosedAt).IsModified = true;
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            finally
+            {
+                database.ChangeTracker.AutoDetectChangesEnabled = true;
+            }
+        }
+
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    private IQueryable<WorkOrder> OrderQuery()
+        => database.WorkOrders.AsSingleQuery().Include(order => order.Line).Include(order => order.Product).Include(order => order.Shift)
+            .Include(order => order.PartLots).ThenInclude(lot => lot.MaterialLot)
+            .Include(order => order.PartLots).ThenInclude(lot => lot.Reports);
+}

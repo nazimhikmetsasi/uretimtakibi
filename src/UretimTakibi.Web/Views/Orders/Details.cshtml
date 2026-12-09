@@ -1,0 +1,81 @@
+@model OrderDetails
+@{
+    ViewData["Title"] = Model.Order.Number;
+    var active = Model.ActiveLot;
+}
+<h1>@Model.Order.Number</h1>
+<p>@Model.Order.Product · @Model.Order.Line · @Model.Order.Shift</p>
+<dl class="metrics">
+    <div><dt>Hedef sağlam</dt><dd>@Model.Order.Target</dd></div>
+    <div><dt>Sağlam</dt><dd>@Model.Good</dd></div>
+    <div><dt>Hatalı</dt><dd>@Model.Scrap</dd></div>
+</dl>
+@if (Model.TargetReached)
+{
+    <p role="status">Hedef adede ulaşıldı.</p>
+}
+@if (TempData["Success"] is string success) { <p class="success" role="status">@success</p> }
+@if (TempData["Error"] is string error) { <p class="error" role="alert">@error</p> }
+@if (User.IsInRole(ProductionRoles.Operator))
+{
+    <div class="forms">
+        <section>
+            <h2>Sac lotunu onayla</h2>
+            @if (active is not null)
+            {
+                <p>@active.Code açık. Yeni sac onaylandığında bu parça lotu kapanır.</p>
+            }
+            <form method="post" asp-action="SelectMaterial" asp-route-id="@Model.Order.Id" class="stack">
+                <input type="hidden" name="ExpectedPartLotId" value="@active?.Id">
+                <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
+                <label for="MaterialId">Malzeme lotu</label>
+                <select id="MaterialId" name="MaterialId" required>
+                    <option value="">Seç</option>
+                    @foreach (var item in Model.Materials)
+                    {
+                        <option value="@item.Id">@item.Code</option>
+                    }
+                </select>
+                <button type="submit">@(active is null ? "İş emrini başlat ve lotu onayla" : "Yeni lotu onayla")</button>
+            </form>
+        </section>
+        @if (active is not null)
+        {
+            <section>
+                <h2>Üretim bildirimi</h2>
+                <p>Aktif kasa lotu <strong>@active.Code</strong></p>
+                <form method="post" asp-action="Record" asp-route-id="@Model.Order.Id" class="stack">
+                    <input type="hidden" name="PartLotId" value="@active.Id">
+                    <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
+                    <label for="Good">Sağlam adet</label>
+                    <input type="number" id="Good" name="Good" min="0" value="0" required>
+                    <label for="Scrap">Hatalı adet</label>
+                    <input type="number" id="Scrap" name="Scrap" min="0" value="0" required>
+                    <button type="submit">Bildirimi kaydet</button>
+                </form>
+            </section>
+        }
+    </div>
+}
+<h2>Parça lotları</h2>
+@if (Model.Lots.Count == 0)
+{
+    <p>İlk sac lotu onaylandığında burada görünecek.</p>
+}
+else
+{
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th scope="col">Parça lotu</th><th scope="col">Sac lotu</th><th scope="col">Durum</th><th scope="col">Sağlam</th><th scope="col">Hatalı</th></tr></thead>
+        <tbody>
+        @foreach (var lot in Model.Lots)
+        {
+            <tr>
+                <th scope="row">@lot.Code</th><td>@lot.MaterialCode</td><td>@(lot.ClosedAt is null ? "Açık" : "Kapalı")</td>
+                <td>@lot.Good</td><td>@lot.Scrap</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}

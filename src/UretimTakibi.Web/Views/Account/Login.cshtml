@@ -1,0 +1,12 @@
+@model LoginForm
+@{ ViewData["Title"] = "Oturum aç"; }
+<h1>Oturum aç</h1>
+<form method="post" asp-controller="Account" asp-action="Login" class="stack">
+    <div asp-validation-summary="All" role="alert"></div>
+    <input asp-for="ReturnUrl" type="hidden">
+    <label for="UserName">Kullanıcı adı</label>
+    <input asp-for="UserName" autocomplete="username" required>
+    <label for="Password">Parola</label>
+    <input asp-for="Password" type="password" autocomplete="current-password" required>
+    <button type="submit">Giriş yap</button>
+</form>

@@ -1,0 +1,74 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using UretimTakibi.Domain;
+
+namespace UretimTakibi.Infrastructure;
+
+public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> options)
+    : IdentityDbContext<IdentityUser>(options)
+{
+    public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
+    public DbSet<MaterialLot> MaterialLots => Set<MaterialLot>();
+
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        base.OnModelCreating(model);
+        model.Entity<ProductionLine>(line =>
+        {
+            line.Property(item => item.Code).HasMaxLength(32);
+            line.Property(item => item.Name).HasMaxLength(120);
+            line.HasIndex(item => item.Code).IsUnique();
+        });
+        model.Entity<Product>(product =>
+        {
+            product.Property(item => item.Code).HasMaxLength(32);
+            product.Property(item => item.Name).HasMaxLength(120);
+            product.Property(item => item.IdealCycleSeconds).HasPrecision(9, 3);
+            product.HasIndex(item => item.Code).IsUnique();
+        });
+        model.Entity<Shift>(shift => shift.Property(item => item.Code).HasMaxLength(32));
+        model.Entity<MaterialLot>(lot =>
+        {
+            lot.Property(item => item.Code).HasMaxLength(32);
+            lot.HasIndex(item => item.Code).IsUnique();
+        });
+        model.Entity<WorkOrder>(order =>
+        {
+            order.ToTable("WorkOrders", table => table.HasCheckConstraint("CK_WorkOrders_TargetQuantity", "[TargetQuantity] > 0"));
+            order.Property(item => item.Number).HasMaxLength(32);
+            order.Property(item => item.IdealCycleSeconds).HasPrecision(9, 3);
+            order.HasIndex(item => item.Number).IsUnique();
+            order.HasIndex(item => item.LineId).IsUnique().HasFilter("[StartedAt] IS NOT NULL AND [ClosedAt] IS NULL");
+            order.HasOne(item => item.Line).WithMany().HasForeignKey(item => item.LineId).OnDelete(DeleteBehavior.Restrict);
+            order.HasOne(item => item.Product).WithMany().HasForeignKey(item => item.ProductId).OnDelete(DeleteBehavior.Restrict);
+            order.HasOne(item => item.Shift).WithMany().HasForeignKey(item => item.ShiftId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<PartLot>(lot =>
+        {
+            lot.Property(item => item.Id).ValueGeneratedNever();
+            lot.Property(item => item.Code).HasMaxLength(48);
+            lot.Property(item => item.OpenedBy).HasMaxLength(450);
+            lot.HasIndex(item => item.Code).IsUnique();
+            lot.HasIndex(item => new { item.WorkOrderId, item.Sequence }).IsUnique();
+            lot.HasIndex(item => new { item.WorkOrderId, item.OpenRequestId }).IsUnique();
+            lot.HasIndex(item => item.WorkOrderId).IsUnique().HasFilter("[ClosedAt] IS NULL");
+            lot.HasOne<WorkOrder>().WithMany(item => item.PartLots).HasForeignKey(item => item.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
+            lot.HasOne(item => item.MaterialLot).WithMany().HasForeignKey(item => item.MaterialLotId).OnDelete(DeleteBehavior.Restrict);
+            lot.HasOne<PartLot>().WithMany().HasForeignKey(item => item.PreviousPartLotId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<ProductionReport>(report =>
+        {
+            report.ToTable("ProductionReports", table => table.HasCheckConstraint("CK_ProductionReports_Quantities",
+                "[GoodQuantity] >= 0 AND [ScrapQuantity] >= 0 AND ([GoodQuantity] > 0 OR [ScrapQuantity] > 0)"));
+            report.Property(item => item.Id).ValueGeneratedNever();
+            report.Property(item => item.RecordedBy).HasMaxLength(450);
+            report.HasIndex(item => new { item.WorkOrderId, item.RequestId }).IsUnique();
+            report.HasOne<PartLot>().WithMany(item => item.Reports)
+                .HasForeignKey(item => new { item.PartLotId, item.WorkOrderId })
+                .HasPrincipalKey(item => new { item.Id, item.WorkOrderId })
+                .OnDelete(DeleteBehavior.Restrict);
+            report.HasOne<Shift>().WithMany().HasForeignKey(item => item.ShiftId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+}

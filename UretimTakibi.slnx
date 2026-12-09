@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/UretimTakibi.Domain/UretimTakibi.Domain.csproj" />
+  <Project Path="src/UretimTakibi.Application/UretimTakibi.Application.csproj" />
+  <Project Path="src/UretimTakibi.Infrastructure/UretimTakibi.Infrastructure.csproj" />
+  <Project Path="src/UretimTakibi.Web/UretimTakibi.Web.csproj" />
+  <Project Path="tests/UretimTakibi.Tests/UretimTakibi.Tests.csproj" />
+</Solution>
