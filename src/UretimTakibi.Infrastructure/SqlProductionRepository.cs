@@ -40,7 +40,7 @@ public sealed class SqlProductionRepository(ProductionDbContext database) : IPro
         var result = await change(order, cancellationToken);
 
         // Release the filtered active-lot key before inserting the replacement, within one transaction.
-        if (current?.ClosedAt is not null)
+        if (current?.ClosedAt is not null && order.ClosedAt is null)
         {
             database.ChangeTracker.AutoDetectChangesEnabled = false;
             try
@@ -62,5 +62,6 @@ public sealed class SqlProductionRepository(ProductionDbContext database) : IPro
     private IQueryable<WorkOrder> OrderQuery()
         => database.WorkOrders.AsSingleQuery().Include(order => order.Line).Include(order => order.Product).Include(order => order.Shift)
             .Include(order => order.PartLots).ThenInclude(lot => lot.MaterialLot)
-            .Include(order => order.PartLots).ThenInclude(lot => lot.Reports);
+            .Include(order => order.Shift).ThenInclude(shift => shift.Supervisors)
+            .Include(order => order.PartLots).ThenInclude(lot => lot.Reports).ThenInclude(report => report.Revisions);
 }

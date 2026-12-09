@@ -2,12 +2,12 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Application;
 
-public sealed class ProductionService(IProductionRepository repository, TimeProvider clock)
+public sealed partial class ProductionService(IProductionRepository repository, TimeProvider clock)
 {
     public async Task<IReadOnlyList<OrderSummary>> ListAsync(CancellationToken cancellationToken = default)
         => (await repository.ListAsync(cancellationToken)).Select(Summary).ToArray();
 
-    public async Task<OrderDetails?> GetAsync(Guid orderId, CancellationToken cancellationToken = default)
+    public async Task<OrderDetails?> GetAsync(Guid orderId, CancellationToken cancellationToken = default, ProductionActor? actor = null)
     {
         var order = await repository.GetOrderAsync(orderId, cancellationToken);
         if (order is null) return null;
@@ -18,7 +18,17 @@ public sealed class ProductionService(IProductionRepository repository, TimeProv
         var alternatives = materials.Where(lot => lot.Code != active?.MaterialCode)
             .Select(lot => new MaterialOption(lot.Id, lot.Code)).ToArray();
         var good = lots.Sum(lot => lot.Good);
-        return new(Summary(order), lots, alternatives, active, good, lots.Sum(lot => lot.Scrap), good >= order.TargetQuantity);
+        return new(Summary(order), lots, alternatives, active, good, lots.Sum(lot => lot.Scrap), good >= order.TargetQuantity)
+        {
+            ActivityVersion = order.ActivityVersion,
+            CanReportProduction = actor?.IsOperator == true && IsOpen(order),
+            CanClose = actor is not null && IsAssignedSupervisor(order, actor) && order.StartedAt is not null && order.ClosedAt is null,
+            EditableReports = actor is null ? new HashSet<Guid>() : order.PartLots
+                .SelectMany(lot => lot.Reports.Where(report => CanAdjust(order, lot, actor, report.RecordedBy)))
+                .Select(report => report.Id).ToHashSet(),
+            LotsAcceptingMissingReports = actor is null ? new HashSet<Guid>() : order.PartLots
+                .Where(lot => CanAdjust(order, lot, actor)).Select(lot => lot.Id).ToHashSet()
+        };
     }
 
     public Task<LotDetails> SelectMaterialAsync(SelectMaterial command, CancellationToken cancellationToken = default)
@@ -58,6 +68,7 @@ public sealed class ProductionService(IProductionRepository repository, TimeProv
             if (active is not null) active.ClosedAt = now;
             order.StartedAt ??= now;
             order.PartLots.Add(next);
+            order.ActivityVersion++;
             return Details(next);
         }, cancellationToken);
     }
@@ -65,38 +76,57 @@ public sealed class ProductionService(IProductionRepository repository, TimeProv
     public Task<ReportDetails> RecordAsync(RecordProduction command, CancellationToken cancellationToken = default)
     {
         EnsureRequest(command.RequestId, command.Actor);
-        if (command.Good < 0 || command.Scrap < 0 || command.Good == 0 && command.Scrap == 0)
-            throw new ProductionRuleException(ProductionError.InvalidQuantity, "Adetler negatif olamaz. En az bir parça bildir.");
+        EnsureQuantities(command.Good, command.Scrap);
 
         return repository.ChangeAsync(command.OrderId, (order, _) =>
         {
-            var repeated = order.PartLots.SelectMany(lot => lot.Reports)
-                .SingleOrDefault(report => report.RequestId == command.RequestId);
-            if (repeated is not null)
-            {
-                if (repeated.PartLotId != command.PartLotId || repeated.GoodQuantity != command.Good
-                    || repeated.ScrapQuantity != command.Scrap || repeated.RecordedBy != command.Actor)
-                    throw Conflict("Bu bildirim daha önce farklı bilgilerle kaydedildi.");
-                return Task.FromResult(Details(repeated));
-            }
+            var repeated = ReplayedReport(order, command);
+            if (repeated is not null) return Task.FromResult(Details(repeated));
 
             EnsureOpen(order);
-            var lot = order.PartLots.SingleOrDefault(lot => lot.Id == command.PartLotId)
-                ?? throw new ProductionRuleException(ProductionError.NotFound, "Parça lotu bu iş emrinde bulunamadı.");
+            var lot = FindLot(order, command.PartLotId);
             if (lot.ClosedAt is not null)
                 throw new ProductionRuleException(ProductionError.Closed, "Parça lotu kapandı. Güncel lotu kontrol et.");
             EnsureMaterialAvailable(lot.MaterialLot);
 
             var now = clock.GetUtcNow();
-            var report = new ProductionReport
-            {
-                Id = Guid.NewGuid(), WorkOrderId = order.Id, PartLotId = lot.Id,
-                ShiftId = order.ShiftId, RequestId = command.RequestId, GoodQuantity = command.Good,
-                ScrapQuantity = command.Scrap, ProducedAt = now, RecordedAt = now, RecordedBy = command.Actor
-            };
-            lot.Reports.Add(report);
-            return Task.FromResult(Details(report));
+            return Task.FromResult(AddReport(order, lot, command, now, now));
         }, cancellationToken);
+    }
+
+    private static ProductionReport? ReplayedReport(WorkOrder order, RecordProduction command,
+        DateTimeOffset? producedAt = null, string? reason = null)
+    {
+        var existing = order.PartLots.SelectMany(lot => lot.Reports).SingleOrDefault(report => report.RequestId == command.RequestId);
+        if (existing is not null && (existing.PartLotId != command.PartLotId || existing.GoodQuantity != command.Good
+                || existing.ScrapQuantity != command.Scrap || existing.RecordedBy != command.Actor
+                || existing.EntryReason != reason || producedAt is { } requestedTime && existing.ProducedAt != requestedTime))
+            throw Conflict("Bu bildirim daha önce farklı bilgilerle kaydedildi.");
+        return existing;
+    }
+
+    private static ReportDetails AddReport(WorkOrder order, PartLot lot, RecordProduction command,
+        DateTimeOffset producedAt, DateTimeOffset recordedAt, string? reason = null)
+    {
+        var report = new ProductionReport
+        {
+            Id = Guid.NewGuid(), WorkOrderId = order.Id, PartLotId = lot.Id, ShiftId = order.ShiftId,
+            RequestId = command.RequestId, GoodQuantity = command.Good, ScrapQuantity = command.Scrap,
+            ProducedAt = producedAt, RecordedAt = recordedAt, RecordedBy = command.Actor, EntryReason = reason
+        };
+        lot.Reports.Add(report);
+        order.ActivityVersion++;
+        return Details(report);
+    }
+
+    private static PartLot FindLot(WorkOrder order, Guid lotId)
+        => order.PartLots.SingleOrDefault(lot => lot.Id == lotId)
+            ?? throw new ProductionRuleException(ProductionError.NotFound, "Parça lotu bu iş emrinde bulunamadı.");
+
+    private static void EnsureQuantities(int good, int scrap)
+    {
+        if (good < 0 || scrap < 0 || good == 0 && scrap == 0)
+            throw new ProductionRuleException(ProductionError.InvalidQuantity, "Adetler negatif olamaz. En az bir parça bildir.");
     }
 
     public async Task<TraceDetails?> TraceAsync(string lotCode, CancellationToken cancellationToken = default)
@@ -115,7 +145,7 @@ public sealed class ProductionService(IProductionRepository repository, TimeProv
 
     private static void EnsureOpen(WorkOrder order)
     {
-        if (order.ClosedAt is not null || order.Shift.ClosedAt is not null)
+        if (!IsOpen(order))
             throw new ProductionRuleException(ProductionError.Closed, "İş emri veya vardiya kapalı.");
     }
 
@@ -127,13 +157,26 @@ public sealed class ProductionService(IProductionRepository repository, TimeProv
 
     private static ProductionRuleException Conflict(string message) => new(ProductionError.Conflict, message);
     private static OrderSummary Summary(WorkOrder order)
-        => new(order.Id, order.Number, order.Product.Name, order.Line.Name, order.Shift.Code, order.TargetQuantity);
+        => new(order.Id, order.Number, order.Product.Name, order.Line.Name, order.Shift.Code, order.TargetQuantity, order.ClosedAt, order.ClosedBy);
 
     private static LotDetails Details(PartLot lot)
-        => new(lot.Id, lot.Code, lot.MaterialLot.Code, lot.ClosedAt,
-            lot.Reports.Sum(report => (long)report.GoodQuantity), lot.Reports.Sum(report => (long)report.ScrapQuantity),
-            lot.Reports.OrderByDescending(report => report.RecordedAt).ThenBy(report => report.Id).Select(Details).ToArray());
+    {
+        var reports = lot.Reports.OrderByDescending(report => report.RecordedAt).ThenBy(report => report.Id)
+            .Select(Details).ToArray();
+        return new(lot.Id, lot.Code, lot.MaterialLot.Code, lot.ClosedAt,
+            reports.Sum(report => (long)report.Good), reports.Sum(report => (long)report.Scrap), reports);
+    }
 
     private static ReportDetails Details(ProductionReport report)
-        => new(report.Id, report.GoodQuantity, report.ScrapQuantity, report.ProducedAt, report.RecordedAt, report.RecordedBy);
+    {
+        var revisions = report.Revisions.OrderBy(item => item.Version)
+            .Select(item => new RevisionDetails(item.Version, item.PreviousGood, item.PreviousScrap,
+                item.Good, item.Scrap, item.Reason, item.ChangedBy, item.ChangedAt)).ToArray();
+        var latest = revisions.LastOrDefault();
+        return new(report.Id, latest?.Good ?? report.GoodQuantity, latest?.Scrap ?? report.ScrapQuantity,
+            report.ProducedAt, report.RecordedAt, report.RecordedBy)
+        {
+            Version = latest?.Version ?? 0, EntryReason = report.EntryReason, Revisions = revisions
+        };
+    }
 }

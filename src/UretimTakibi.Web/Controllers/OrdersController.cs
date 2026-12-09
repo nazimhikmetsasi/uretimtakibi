@@ -16,7 +16,7 @@ public sealed class OrdersController(ProductionService service) : Controller
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Details(Guid id, CancellationToken token)
     {
-        var order = await service.GetAsync(id, token);
+        var order = await service.GetAsync(id, token, CurrentActor());
         return order is null ? NotFound() : View(order);
     }
 
@@ -59,6 +59,70 @@ public sealed class OrdersController(ProductionService service) : Controller
 
         return RedirectToAction(nameof(Details), new { id });
     }
+
+    [Authorize(Roles = ProductionRoles.ProductionEditors)]
+    [HttpPost("{id:guid}/bildirim-duzelt")]
+    public Task<IActionResult> Correct(Guid id, CorrectionForm form, CancellationToken token)
+    {
+        if (!ModelState.IsValid || form.Good is null || form.Scrap is null || form.ExpectedVersion is null)
+            return Task.FromResult(InvalidForm(id, "Düzeltme için adetleri ve gerekçeyi doldur."));
+
+        return SaveChange(id, async () =>
+        {
+            await service.CorrectAsync(new(id, form.ReportId, form.ExpectedVersion.Value, form.RequestId,
+                form.Good.Value, form.Scrap.Value, form.Reason, CurrentActor()), token);
+        }, "Düzeltme kaydedildi.");
+    }
+
+    [Authorize(Roles = ProductionRoles.ProductionEditors)]
+    [HttpPost("{id:guid}/eksik-bildirim")]
+    public Task<IActionResult> RecordMissing(Guid id, MissingReportForm form, CancellationToken token)
+    {
+        if (!ModelState.IsValid || form.Good is null || form.Scrap is null || form.ProducedAtLocal is null)
+            return Task.FromResult(InvalidForm(id, "Eksik bildirim için zamanı, adetleri ve gerekçeyi doldur."));
+
+        var producedAt = ProductionLocalTime.ToUtc(form.ProducedAtLocal.Value);
+        return SaveChange(id, async () =>
+        {
+            await service.RecordMissingAsync(new(id, form.PartLotId, form.RequestId, form.Good.Value, form.Scrap.Value,
+                producedAt, form.Reason, CurrentActor()), token);
+        }, "Eksik bildirim kaydedildi.");
+    }
+
+    [Authorize(Roles = ProductionRoles.Supervisor)]
+    [HttpPost("{id:guid}/kapat")]
+    public Task<IActionResult> Close(Guid id, CloseForm form, CancellationToken token)
+    {
+        if (!ModelState.IsValid || form.ExpectedActivityVersion is null || !form.Confirm)
+            return Task.FromResult(InvalidForm(id, "İş emrini kapatmak için son kontrolü onayla."));
+
+        return SaveChange(id, async () =>
+        {
+            await service.CloseAsync(new(id, form.ExpectedActivityVersion.Value, CurrentActor()), token);
+        }, "İş emri kapatıldı.");
+    }
+
+    private async Task<IActionResult> SaveChange(Guid id, Func<Task> change, string success)
+    {
+        try
+        {
+            await change();
+            TempData["Success"] = success;
+        }
+        catch (ProductionRuleException error) when (error.Error == ProductionError.Forbidden)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, error.Message);
+        }
+        catch (ProductionRuleException error)
+        {
+            TempData["Error"] = error.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private ProductionActor CurrentActor() => new(Actor(), User.IsInRole(ProductionRoles.Operator),
+        User.IsInRole(ProductionRoles.Supervisor));
 
     private IActionResult InvalidForm(Guid id, string message)
     {

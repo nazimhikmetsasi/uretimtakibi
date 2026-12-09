@@ -1,0 +1,20 @@
+@model ReportDetails
+@if (Model.EntryReason is not null)
+{
+    <p>Sonradan girildi. Gerekçe: @Model.EntryReason</p>
+    <p>Kayıt zamanı <time datetime="@Model.RecordedAt.ToString("o")">@ProductionLocalTime.Display(Model.RecordedAt)</time></p>
+}
+@if (Model.Revisions.Count > 0)
+{
+    <h4>Düzeltme geçmişi</h4>
+    <ul>
+        @foreach (var revision in Model.Revisions)
+        {
+            <li>
+                <time datetime="@revision.ChangedAt.ToString("o")">@ProductionLocalTime.Display(revision.ChangedAt)</time>
+                · @revision.PreviousGood sağlam / @revision.PreviousScrap hatalı → @revision.Good sağlam / @revision.Scrap hatalı
+                <br>@revision.Reason · Kullanıcı @revision.ChangedBy
+            </li>
+        }
+    </ul>
+}

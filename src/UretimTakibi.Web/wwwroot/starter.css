@@ -11,8 +11,8 @@ a { color: #00594b; }
 .forms section, .metrics div { border: 1px solid #becfc6; background: #fff; padding: 1rem; }
 .forms section { flex: 1 1 20rem; min-width: 0; }
 .stack { display: grid; gap: .5rem; max-width: 30rem; }
-input, select, button { font: inherit; min-height: 2.75rem; border: 1px solid #71887c; border-radius: .25rem; padding: .5rem .75rem; }
-input, select { width: 100%; background: #fff; }
+input, select, textarea, button { font: inherit; min-height: 2.75rem; border: 1px solid #71887c; border-radius: .25rem; padding: .5rem .75rem; }
+input, select, textarea { width: 100%; background: #fff; }
 button { background: #145f50; border-color: #145f50; color: #fff; cursor: pointer; }
 dt { color: #42594d; }
 dd { font-size: 1.2rem; font-weight: 650; margin: 0; }
@@ -23,3 +23,9 @@ td, th { border: 1px solid #becfc6; padding: .6rem; }
 .orders span { margin-inline-start: .65rem; }
 .error { border-left: 4px solid #a13d28; padding: .5rem .75rem; }
 .success { border-left: 4px solid #145f50; padding: .5rem .75rem; }
+.lot-history { padding: .75rem 1rem; border: 1px solid #becfc6; margin-block: 1rem; background: #fff; }
+.lot-history details { margin-block: .75rem; }
+.lot-history details .stack { margin-block: .75rem 1rem; }
+summary { cursor: pointer; }
+.confirmation { display: flex; align-items: center; gap: .5rem; }
+.confirmation input { width: 1.25rem; min-height: 1.25rem; }

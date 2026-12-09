@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using UretimTakibi.Domain;
+using UretimTakibi.Application;
 
 namespace UretimTakibi.Infrastructure;
 
@@ -28,6 +29,15 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
             product.HasIndex(item => item.Code).IsUnique();
         });
         model.Entity<Shift>(shift => shift.Property(item => item.Code).HasMaxLength(32));
+        model.Entity<ShiftSupervisor>(assignment =>
+        {
+            assignment.ToTable("ShiftSupervisors");
+            assignment.HasKey(item => new { item.ShiftId, item.UserId });
+            assignment.Property(item => item.UserId).HasMaxLength(450);
+            assignment.HasOne<Shift>().WithMany(item => item.Supervisors)
+                .HasForeignKey(item => item.ShiftId).OnDelete(DeleteBehavior.Restrict);
+            assignment.HasOne<IdentityUser>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<MaterialLot>(lot =>
         {
             lot.Property(item => item.Code).HasMaxLength(32);
@@ -37,6 +47,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
         {
             order.ToTable("WorkOrders", table => table.HasCheckConstraint("CK_WorkOrders_TargetQuantity", "[TargetQuantity] > 0"));
             order.Property(item => item.Number).HasMaxLength(32);
+            order.Property(item => item.ClosedBy).HasMaxLength(450);
             order.Property(item => item.IdealCycleSeconds).HasPrecision(9, 3);
             order.HasIndex(item => item.Number).IsUnique();
             order.HasIndex(item => item.LineId).IsUnique().HasFilter("[StartedAt] IS NOT NULL AND [ClosedAt] IS NULL");
@@ -63,12 +74,25 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
                 "[GoodQuantity] >= 0 AND [ScrapQuantity] >= 0 AND ([GoodQuantity] > 0 OR [ScrapQuantity] > 0)"));
             report.Property(item => item.Id).ValueGeneratedNever();
             report.Property(item => item.RecordedBy).HasMaxLength(450);
+            report.Property(item => item.EntryReason).HasMaxLength(ProductionService.MaxReasonLength);
             report.HasIndex(item => new { item.WorkOrderId, item.RequestId }).IsUnique();
             report.HasOne<PartLot>().WithMany(item => item.Reports)
                 .HasForeignKey(item => new { item.PartLotId, item.WorkOrderId })
                 .HasPrincipalKey(item => new { item.Id, item.WorkOrderId })
                 .OnDelete(DeleteBehavior.Restrict);
             report.HasOne<Shift>().WithMany().HasForeignKey(item => item.ShiftId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<ProductionRevision>(revision =>
+        {
+            revision.ToTable("ProductionRevisions", table => table.HasCheckConstraint("CK_ProductionRevisions_Quantities",
+                "[Good] >= 0 AND [Scrap] >= 0 AND ([Good] > 0 OR [Scrap] > 0) AND [Version] > 0"));
+            revision.Property(item => item.Id).ValueGeneratedNever();
+            revision.Property(item => item.Reason).HasMaxLength(ProductionService.MaxReasonLength);
+            revision.Property(item => item.ChangedBy).HasMaxLength(450);
+            revision.HasIndex(item => new { item.ReportId, item.Version }).IsUnique();
+            revision.HasIndex(item => new { item.ReportId, item.RequestId }).IsUnique();
+            revision.HasOne<ProductionReport>().WithMany(item => item.Revisions)
+                .HasForeignKey(item => item.ReportId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

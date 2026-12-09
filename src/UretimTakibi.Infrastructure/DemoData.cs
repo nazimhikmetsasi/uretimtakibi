@@ -26,7 +26,20 @@ public static class DemoData
                 Check(await users.AddToRoleAsync(user, role));
         }
 
-        if (await database.WorkOrders.AnyAsync(order => order.Number == "UE-024", cancellationToken)) return;
+        var supervisor = await users.FindByNameAsync("vardiya")
+            ?? throw new InvalidOperationException("Demo vardiya sorumlusu oluşturulamadı.");
+        var existingShift = await database.WorkOrders.Where(order => order.Number == "UE-024")
+            .Select(order => (Guid?)order.ShiftId).SingleOrDefaultAsync(cancellationToken);
+        if (existingShift is { } shiftId)
+        {
+            if (!await database.Set<ShiftSupervisor>().AnyAsync(
+                    assignment => assignment.ShiftId == shiftId && assignment.UserId == supervisor.Id, cancellationToken))
+            {
+                database.Add(new ShiftSupervisor { ShiftId = shiftId, UserId = supervisor.Id });
+                await database.SaveChangesAsync(cancellationToken);
+            }
+            return;
+        }
 
         var line = new ProductionLine { Id = Guid.NewGuid(), Code = "PRES-01", Name = "Örnek pres hattı" };
         var product = new Product
@@ -34,7 +47,7 @@ public static class DemoData
             Id = Guid.NewGuid(), Code = "P-01", Name = "Sac destek parçası", IdealCycleSeconds = 2m
         };
         var shift = new Shift { Id = Guid.NewGuid(), Code = "VARDIYA-01" };
-        database.AddRange(line, product, shift,
+        database.AddRange(line, product, shift, new ShiftSupervisor { ShiftId = shift.Id, UserId = supervisor.Id },
             new Product { Id = Guid.NewGuid(), Code = "P-02", Name = "Sac bağlantı parçası", IdealCycleSeconds = 2.4m },
             new MaterialLot { Id = Guid.NewGuid(), Code = "SAC-012" },
             new MaterialLot { Id = Guid.NewGuid(), Code = "SAC-013" },

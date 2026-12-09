@@ -357,6 +357,10 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("EntryReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<int>("GoodQuantity")
                         .HasColumnType("int");
 
@@ -401,6 +405,59 @@ namespace UretimTakibi.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.ProductionRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Good")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PreviousGood")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PreviousScrap")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Scrap")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportId", "RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("ReportId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("ProductionRevisions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductionRevisions_Quantities", "[Good] >= 0 AND [Scrap] >= 0 AND ([Good] > 0 OR [Scrap] > 0) AND [Version] > 0");
+                        });
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.Shift", b =>
                 {
                     b.Property<Guid>("Id")
@@ -420,14 +477,37 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.ToTable("Shift");
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.ShiftSupervisor", b =>
+                {
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("ShiftId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ShiftSupervisors", (string)null);
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.WorkOrder", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("ActivityVersion")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ClosedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<decimal>("IdealCycleSeconds")
                         .HasPrecision(9, 3)
@@ -561,6 +641,30 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.ProductionRevision", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.ProductionReport", null)
+                        .WithMany("Revisions")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.ShiftSupervisor", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.Shift", null)
+                        .WithMany("Supervisors")
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.WorkOrder", b =>
                 {
                     b.HasOne("UretimTakibi.Domain.ProductionLine", "Line")
@@ -591,6 +695,16 @@ namespace UretimTakibi.Infrastructure.Migrations
             modelBuilder.Entity("UretimTakibi.Domain.PartLot", b =>
                 {
                     b.Navigation("Reports");
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.ProductionReport", b =>
+                {
+                    b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.Shift", b =>
+                {
+                    b.Navigation("Supervisors");
                 });
 
             modelBuilder.Entity("UretimTakibi.Domain.WorkOrder", b =>

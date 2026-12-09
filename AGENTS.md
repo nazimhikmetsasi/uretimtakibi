@@ -11,3 +11,7 @@
 - If `graphify-out/graph.json` exists, use the graph before the first grep, search, or source-file read for a codebase question. Include this rule in prompts for subagents that explore code.
 - Use Graphify's structural commands for precise lookups and `query`, `path`, or `explain` for broader questions. Read the graph report for architecture reviews when more context is needed.
 - After modifying code, run `graphify update .` to refresh the graph with AST extraction.
+
+## Progress tracking
+
+- Keep docs/GELISTIRME-DURUMU.md current at meaningful checkpoints. Record verified results, work in progress, and the next step.

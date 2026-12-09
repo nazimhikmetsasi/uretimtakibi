@@ -1,0 +1,42 @@
+@model (OrderDetails Order, LotDetails Lot)
+@{
+    var lot = Model.Lot;
+}
+<section class="lot-history">
+    <h3>@lot.Code · @lot.MaterialCode</h3>
+    @if (lot.Reports.Count == 0) { <p>Bu lotta henüz bildirim yok.</p> }
+    @foreach (var report in lot.Reports)
+    {
+        <details>
+            <summary>@ProductionLocalTime.Display(report.ProducedAt) · @report.Good sağlam / @report.Scrap hatalı</summary>
+            <partial name="_ReportHistory" model="report" />
+            @if (Model.Order.EditableReports.Contains(report.Id))
+            {
+                <form method="post" asp-action="Correct" asp-route-id="@Model.Order.Order.Id" class="stack">
+                    <input type="hidden" name="ReportId" value="@report.Id">
+                    <input type="hidden" name="ExpectedVersion" value="@report.Version">
+                    <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
+                    <label>Sağlam adet <input type="number" name="Good" min="0" value="@report.Good" required></label>
+                    <label>Hatalı adet <input type="number" name="Scrap" min="0" value="@report.Scrap" required></label>
+                    <label>Gerekçe <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
+                    <button type="submit">Düzeltmeyi kaydet</button>
+                </form>
+            }
+        </details>
+    }
+    @if (Model.Order.LotsAcceptingMissingReports.Contains(lot.Id))
+    {
+        <details>
+            <summary>Eksik bildirim ekle</summary>
+            <form method="post" asp-action="RecordMissing" asp-route-id="@Model.Order.Order.Id" class="stack">
+                <input type="hidden" name="PartLotId" value="@lot.Id">
+                <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
+                <label>Üretim zamanı (Türkiye) <input type="datetime-local" name="ProducedAtLocal" step="1" required></label>
+                <label>Sağlam adet <input type="number" name="Good" min="0" value="0" required></label>
+                <label>Hatalı adet <input type="number" name="Scrap" min="0" value="0" required></label>
+                <label>Gerekçe <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
+                <button type="submit">Eksik bildirimi kaydet</button>
+            </form>
+        </details>
+    }
+</section>

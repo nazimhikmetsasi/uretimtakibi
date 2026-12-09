@@ -16,7 +16,7 @@
 }
 @if (TempData["Success"] is string success) { <p class="success" role="status">@success</p> }
 @if (TempData["Error"] is string error) { <p class="error" role="alert">@error</p> }
-@if (User.IsInRole(ProductionRoles.Operator))
+@if (Model.CanReportProduction)
 {
     <div class="forms">
         <section>
@@ -57,6 +57,22 @@
         }
     </div>
 }
+@if (Model.Order.ClosedAt is { } closedAt)
+{
+    <p><strong>İş emri kapalı.</strong> <time datetime="@closedAt.ToString("o")">@ProductionLocalTime.Display(closedAt)</time></p>
+}
+@if (Model.CanClose)
+{
+    <section class="lot-history">
+        <h2>İş emrini kapat</h2>
+        <p>Adetleri ve lotları kontrol et. Onay verildiğinde aktif parça lotu da kapanır.</p>
+        <form method="post" asp-action="Close" asp-route-id="@Model.Order.Id" class="stack">
+            <input type="hidden" name="ExpectedActivityVersion" value="@Model.ActivityVersion">
+            <label class="confirmation"><input type="checkbox" name="Confirm" value="true" required> Son kontrolü yaptım</label>
+            <button type="submit">İş emrini onayla ve kapat</button>
+        </form>
+    </section>
+}
 <h2>Parça lotları</h2>
 @if (Model.Lots.Count == 0)
 {
@@ -78,4 +94,10 @@ else
         </tbody>
     </table>
     </div>
+
+    <h2>Bildirimler ve düzeltmeler</h2>
+    @foreach (var lot in Model.Lots)
+    {
+        <partial name="_LotAdjustments" model="(Model, lot)" />
+    }
 }

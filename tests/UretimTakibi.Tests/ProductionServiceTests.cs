@@ -4,7 +4,7 @@ using Xunit;
 
 namespace UretimTakibi.Tests;
 
-public sealed class ProductionServiceTests
+public sealed partial class ProductionServiceTests
 {
     private readonly MemoryRepository _repo = new();
     private readonly ProductionService _service;

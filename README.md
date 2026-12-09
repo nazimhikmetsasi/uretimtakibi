@@ -29,4 +29,11 @@ dotnet run --project src/UretimTakibi.Web -- --urls http://localhost:5164
 dotnet run --project tests/UretimTakibi.Tests
 ```
 
-Paket 1’in sonraki dilimi bildirim düzeltmesi, geçmiş kayıt yetkisi ve iş emri kapanışını kapsar. Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.
+## Bildirim düzeltme ve iş emri kapatma
+
+- Açık lot ve vardiyada `operator`, kendi bildirimini gerekçeyle düzeltir. Örneğin 120 sağlam adedi 102’ye indirince toplam 18 azalır ve önceki değer geçmişte görünür.
+- Eksik bir kasa için `Eksik bildirim ekle` seçeneğini kullan. Üretim zamanı Türkiye saatiyle girilir ve kaydın girildiği zaman ayrıca tutulur. Kapanmış kayıtlar için vardiyaya atanmış `vardiya` hesabıyla giriş yap.
+- `vardiya` hesabı, güncel lot ve adetleri kontrol edip kapatmayı onaylar. İş emriyle birlikte aktif parça lotu kapanır.
+- İlk sürümün demo veritabanını kullanıyorsan uygulamayı açmadan önce `dotnet ef database update` adımını tekrar çalıştır. Demo yükleme, mevcut örnek vardiyaya sorumlu atamasını ekler ve önceki bildirimleri korur.
+
+Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

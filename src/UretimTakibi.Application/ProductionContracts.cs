@@ -2,7 +2,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Application;
 
-public enum ProductionError { NotFound, Conflict, InvalidQuantity, BlockedMaterial, Closed }
+public enum ProductionError { NotFound, Conflict, InvalidQuantity, BlockedMaterial, Closed, Forbidden, InvalidTime, InvalidReason }
 
 public sealed class ProductionRuleException(ProductionError error, string message) : Exception(message)
 {
@@ -12,12 +12,26 @@ public sealed class ProductionRuleException(ProductionError error, string messag
 public sealed record SelectMaterial(Guid OrderId, Guid MaterialId, Guid? ExpectedPartLotId, Guid RequestId, string Actor);
 public sealed record RecordProduction(Guid OrderId, Guid PartLotId, Guid RequestId, int Good, int Scrap, string Actor);
 
-public sealed record OrderSummary(Guid Id, string Number, string Product, string Line, string Shift, int Target);
+public sealed record OrderSummary(Guid Id, string Number, string Product, string Line, string Shift, int Target, DateTimeOffset? ClosedAt = null, string? ClosedBy = null);
 public sealed record MaterialOption(Guid Id, string Code);
-public sealed record ReportDetails(Guid Id, int Good, int Scrap, DateTimeOffset ProducedAt, DateTimeOffset RecordedAt, string RecordedBy);
+public sealed record RevisionDetails(int Version, int PreviousGood, int PreviousScrap, int Good, int Scrap, string Reason, string ChangedBy, DateTimeOffset ChangedAt);
+
+public sealed record ReportDetails(Guid Id, int Good, int Scrap, DateTimeOffset ProducedAt, DateTimeOffset RecordedAt, string RecordedBy)
+{
+    public int Version { get; init; }
+    public string? EntryReason { get; init; }
+    public IReadOnlyList<RevisionDetails> Revisions { get; init; } = [];
+}
 public sealed record LotDetails(Guid Id, string Code, string MaterialCode, DateTimeOffset? ClosedAt, long Good, long Scrap, IReadOnlyList<ReportDetails> Reports);
 public sealed record OrderDetails(OrderSummary Order, IReadOnlyList<LotDetails> Lots, IReadOnlyList<MaterialOption> Materials,
-    LotDetails? ActiveLot, long Good, long Scrap, bool TargetReached);
+    LotDetails? ActiveLot, long Good, long Scrap, bool TargetReached)
+{
+    public int ActivityVersion { get; init; }
+    public bool CanReportProduction { get; init; }
+    public bool CanClose { get; init; }
+    public IReadOnlySet<Guid> EditableReports { get; init; } = new HashSet<Guid>();
+    public IReadOnlySet<Guid> LotsAcceptingMissingReports { get; init; } = new HashSet<Guid>();
+}
 public sealed record TraceDetails(OrderSummary Order, LotDetails Lot);
 
 public interface IProductionRepository

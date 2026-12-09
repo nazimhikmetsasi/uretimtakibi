@@ -19,7 +19,14 @@ public sealed class Shift
 {
     public Guid Id { get; init; }
     public required string Code { get; init; }
+    public List<ShiftSupervisor> Supervisors { get; } = [];
     public DateTimeOffset? ClosedAt { get; set; }
+}
+
+public sealed class ShiftSupervisor
+{
+    public Guid ShiftId { get; init; }
+    public required string UserId { get; init; }
 }
 
 public sealed class MaterialLot
@@ -43,6 +50,8 @@ public sealed class WorkOrder
     public decimal IdealCycleSeconds { get; init; }
     public DateTimeOffset? StartedAt { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
+    public string? ClosedBy { get; set; }
+    public int ActivityVersion { get; set; }
     public List<PartLot> PartLots { get; } = [];
 }
 
@@ -74,4 +83,21 @@ public sealed class ProductionReport
     public DateTimeOffset ProducedAt { get; init; }
     public DateTimeOffset RecordedAt { get; init; }
     public required string RecordedBy { get; init; }
+    public string? EntryReason { get; init; }
+    public List<ProductionRevision> Revisions { get; } = [];
+}
+
+public sealed class ProductionRevision
+{
+    public Guid Id { get; init; }
+    public Guid ReportId { get; init; }
+    public Guid RequestId { get; init; }
+    public int Version { get; init; }
+    public int PreviousGood { get; init; }
+    public int PreviousScrap { get; init; }
+    public int Good { get; init; }
+    public int Scrap { get; init; }
+    public required string Reason { get; init; }
+    public required string ChangedBy { get; init; }
+    public DateTimeOffset ChangedAt { get; init; }
 }
