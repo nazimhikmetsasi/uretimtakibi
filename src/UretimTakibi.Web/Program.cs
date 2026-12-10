@@ -13,6 +13,8 @@ builder.Services.AddScoped<IProductionRepository, SqlProductionRepository>();
 builder.Services.AddScoped<ProductionService>();
 builder.Services.AddScoped<IShiftSchedulingRepository, SqlShiftSchedulingRepository>();
 builder.Services.AddScoped<ShiftSchedulingService>();
+builder.Services.AddScoped<IShiftOeeRepository, SqlShiftOeeRepository>();
+builder.Services.AddScoped<ShiftOeeService>();
 builder.Services.AddScoped<IQualityRepository, SqlQualityRepository>();
 builder.Services.AddScoped<QualityService>();
 builder.Services.AddSingleton(TimeProvider.System);

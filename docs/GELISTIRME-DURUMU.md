@@ -46,3 +46,11 @@
 - Hat için henüz hiçbir vardiya planlanmadıysa demo iş emrinin mevcut vardiyası kullanılır. Hat planlandıktan sonra vardiya boşluklarında yeni bildirim reddedilir. Önceki kayıtların vardiya bağlantısı korunur.
 - Doğrulama: 24/24 xUnit testi geçti. Derlemede uyarı veya hata yok. Geçici SQL Server veritabanında eski bildirim, plan boşluğu, açık kasayla vardiya değişimi, eski form, tekrar gönderim, yetkili geç giriş ve izlenebilirlik doğrulandı. EF Core modelinde yeni migration gerektiren fark bulunmadı.
 - Sıradaki görev vardiya bazında OEE. Planlı molalar ve duruşların kesişimi hesaba katılacak. Kullanılabilirlik, performans, kalite ve OEE ayrı gösterilecek. Elle hesaplanan örnek vardiyada %76,00 ve üç ek ıskarta sonrasında %75,98 sonuçları doğrulanacak.
+
+## 10 Aralık 2026 — Paket 3, vardiya OEE hesabı ve ekranı
+
+- Başlangıç commit’i `8c27c6c`. Vardiya sorumlusu planlı vardiyanın OEE raporunu açabilir. Plan sürümü, kullanılabilirlik, performans, ağırlıklı kalite ve adet bazında sağlam oranı görünür.
+- Mola süreleri planlanan üretim süresinden çıkarılır. Gece yarısını veya vardiya sınırını geçen duruşun yalnızca vardiyadaki üretim süresine denk gelen kısmı kayıp sayılır. Duruş nedeni ve lot bağlantıları rapordan izlenir.
+- Performans ve kalite iş emrinde saklanan ideal çevrim sürelerini kullanır. Son kesin ıskarta ve geçerli plan düzeltmeleri rapora yansır. Zaman veya çevrim süresi uyuşmazlığı inceleme için işaretlenir.
+- Doğrulama: 29/29 xUnit testi geçti. SQL Server ve MVC üzerinden el hesabındaki %76,00, üç ek kesin ıskarta sonrası %75,98 ve kapanış sonrası mola düzeltmesiyle %77,70 görüldü. Rapor yetkisi ve mola-duruş kesişimi doğrulandı. Mevcut migration ile uyumlu.
+- Paket 3 tamamlandı. Sıradaki görev Paket 4’ün ilk dilimi olan ERP simülatöründen HTTP ile iş emri alma. Aynı dış emir numarasıyla tekrar gelen istek tek emirle eşleşmeli. Farklı içerik taşıyan tekrar çakışma dönmeli.

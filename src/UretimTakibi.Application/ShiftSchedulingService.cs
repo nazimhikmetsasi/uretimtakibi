@@ -29,8 +29,7 @@ public sealed partial class ShiftSchedulingService(IShiftSchedulingRepository re
             templates.Select(template => new TemplateDetails(template.Id, template.Name, template.StartsAtLocal,
                 template.DurationMinutes, DescribeBreaks(template.Breaks))).ToArray(),
             shifts.Select(shift => new ScheduledShift(shift.Id, shift.Code, shift.ClosedAt, IsAssigned(shift, actor),
-                shift.Plans.OrderByDescending(plan => plan.Version).Select(plan => new ShiftPlanDetails(plan.Version,
-                    plan.StartsAt, plan.EndsAt, plan.ChangedAt, plan.ChangedBy, plan.Reason, DescribeBreaks(plan.Breaks))).ToArray()))
+                shift.Plans.OrderByDescending(plan => plan.Version).Select(DescribePlan).ToArray()))
                 .OrderBy(shift => shift.Plans.FirstOrDefault()?.StartsAt).ThenBy(shift => shift.Code).ToArray(),
             downtimes.Select(item => new DowntimeDetails(item.Id, item.StartedAt, item.EndedAt,
                 (item.EndedAt ?? now) - item.StartedAt, item.Cause, item.Detail, item.EntryReason)).ToArray());
@@ -193,6 +192,9 @@ public sealed partial class ShiftSchedulingService(IShiftSchedulingRepository re
             throw InvalidTime("Molalar vardiya süresinin tamamını kaplayamaz.");
         return result;
     }
+
+    internal static ShiftPlanDetails DescribePlan(ShiftPlan plan)
+        => new(plan.Version, plan.StartsAt, plan.EndsAt, plan.ChangedAt, plan.ChangedBy, plan.Reason, DescribeBreaks(plan.Breaks));
 
     private static BreakMinutes[] DescribeBreaks(IEnumerable<ShiftBreak> breaks)
         => breaks.OrderBy(item => item.FromMinute).Select(item => new BreakMinutes(item.FromMinute, item.ToMinute)).ToArray();

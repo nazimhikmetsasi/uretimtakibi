@@ -8,7 +8,7 @@ namespace UretimTakibi.Web.Controllers;
 
 [Authorize(Roles = ProductionRoles.ProductionEditors)]
 [Route("vardiyalar")]
-public sealed class ShiftsController(ShiftSchedulingService service) : Controller
+public sealed class ShiftsController(ShiftSchedulingService service, ShiftOeeService oee) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(Guid? lineId, DateOnly? date, CancellationToken token)
@@ -23,6 +23,14 @@ public sealed class ShiftsController(ShiftSchedulingService service) : Controlle
         {
             return error.Error == ProductionError.NotFound ? NotFound() : BadRequest(error.Message);
         }
+    }
+
+    [Authorize(Roles = ProductionRoles.Supervisor)]
+    [HttpGet("{lineId:guid}/{shiftId:guid}/oee")]
+    public async Task<IActionResult> Oee(Guid lineId, Guid shiftId, CancellationToken token)
+    {
+        var report = await oee.GetAsync(lineId, shiftId, token);
+        return report is null ? NotFound() : View(new ShiftOeePage(report));
     }
 
     [Authorize(Roles = ProductionRoles.Supervisor)]

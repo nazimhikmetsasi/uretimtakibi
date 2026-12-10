@@ -199,11 +199,8 @@ public sealed partial class ProductionService(IProductionRepository repository, 
         var revisions = report.Revisions.OrderBy(item => item.Version)
             .Select(item => new RevisionDetails(item.Version, item.PreviousGood, item.PreviousScrap,
                 item.Good, item.Scrap, item.Reason, item.ChangedBy, item.ChangedAt, item.AdditionalQualityScrap)).ToArray();
-        var latestProduction = revisions.LastOrDefault(item => item.AdditionalQualityScrap == 0);
-        var reportedGood = latestProduction?.Good ?? report.GoodQuantity;
-        var reportedScrap = latestProduction?.Scrap ?? report.ScrapQuantity;
-        var qualityScrap = revisions.Sum(item => item.AdditionalQualityScrap);
-        return new(report.Id, reportedGood - qualityScrap, reportedScrap + qualityScrap,
+        var totals = ProductionReportQuantities.From(report);
+        return new(report.Id, totals.Good, totals.Scrap,
             report.ProducedAt, report.RecordedAt, report.RecordedBy)
         {
             ShiftId = report.ShiftId,
@@ -211,9 +208,9 @@ public sealed partial class ProductionService(IProductionRepository repository, 
             Version = revisions.LastOrDefault()?.Version ?? 0,
             EntryReason = report.EntryReason,
             Revisions = revisions,
-            ReportedGood = reportedGood,
-            ReportedScrap = reportedScrap,
-            QualityScrap = qualityScrap
+            ReportedGood = totals.ReportedGood,
+            ReportedScrap = totals.ReportedScrap,
+            QualityScrap = totals.QualityScrap
         };
     }
 }

@@ -64,4 +64,11 @@ dotnet run --project tests/UretimTakibi.Tests
 - Vardiya değişirken açık kalan normal bildirim formunu yenile. Önceki vardiyada üretilen parçaları **Eksik bildirim ekle** üzerinden gerçek üretim saatiyle gir. Kapanan vardiyaya kayıt ve düzeltme, o vardiyaya atanmış sorumlu tarafından yapılır.
 - İlk demo hattında henüz vardiya planı tanımlı değilse kayıtlar iş emrine atanan vardiyaya bağlanır. Hat planlandıktan sonra üretim saatini kapsayan bir vardiya gerekir. Eski bildirimler kaydedildikleri vardiyayı korur.
 
+## Vardiya OEE raporu
+
+- `vardiya` hesabıyla **Vardiyalar ve duruşlar** ekranında hat ve tarih seç. Planlı vardiyanın **OEE raporunu aç** bağlantısında OEE, kullanılabilirlik, performans, kalite ve adet bazında sağlam oranı ayrı gösterilir.
+- Planlanan üretim süresi, vardiya süresinden planlı molalar çıkarılarak bulunur. Hat duruşunun vardiyaya denk gelen süresi ile üretimden düşülen kısmı ayrı görünür. Devam eden vardiyada yalnızca geçen süre kullanılır.
+- Performans ve kalite, iş emrindeki ideal çevrim sürelerine göre hesaplanır. Kesin kalite ıskartası ve geçerli plan düzeltmeleri rapora yansır. Karşılaştırmayı geçersiz kılan zaman veya çevrim süresi farkı işaretlenir. İlgili iş emri ve lot kaydı ekrandan açılabilir.
+- [Örnek vardiya hesabında](docs/superpowers/plans/2026-12-02-uretim-takip-plani.md#örnek-vardiya-hesabı) 450 dakika üretim planı, 405 dakika çalışma ve 10.260 sağlam parça **%76,00 OEE** verir. Üç ek ıskarta sonucu **%75,98** olur. Testleri `dotnet run --project tests/UretimTakibi.Tests` ile çalıştır.
+
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

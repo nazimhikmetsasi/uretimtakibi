@@ -1,0 +1,109 @@
+@model ShiftOeePage
+@{
+    ViewData["Title"] = "Vardiya OEE";
+    var report = Model.Report;
+    var metrics = report.Metrics;
+    var date = ShiftSchedulePage.DateInput(ProductionLocalTime.Date(report.Plan.StartsAt));
+}
+<p><a asp-action="Index" asp-route-lineId="@report.Shift.LineId" asp-route-date="@date">Vardiya planına dön</a></p>
+<h1>Vardiya OEE</h1>
+<p>@report.Shift.LineCode · @report.Shift.ShiftCode</p>
+<p>@ProductionLocalTime.Display(report.Plan.StartsAt) – @ProductionLocalTime.Display(report.Plan.EndsAt) · Plan sürümü @report.Plan.Version</p>
+@if (report.AsOf < report.Plan.StartsAt)
+{
+    <p>Vardiya henüz başlamadı.</p>
+}
+else if (report.AsOf < report.Plan.EndsAt)
+{
+    <p>Geçen süre @ProductionLocalTime.Display(report.AsOf) itibarıyla hesaplandı.</p>
+}
+@if (report.Shift.ClosedAt is { } closedAt)
+{
+    <p>Vardiya kapanışı @ProductionLocalTime.Display(closedAt)</p>
+}
+@if (metrics.Issues.Count > 0)
+{
+    <section class="error" aria-labelledby="oee-issues">
+        <h2 id="oee-issues">İncelenecek kayıtlar</h2>
+        <ul>
+            @foreach (var issue in metrics.Issues)
+            {
+                <li>@ShiftOeePage.IssueText(issue)</li>
+            }
+        </ul>
+    </section>
+}
+<dl class="metrics">
+    <div><dt>OEE</dt><dd>@ShiftOeePage.Percent(metrics.Oee)</dd></div>
+    <div><dt>Kullanılabilirlik</dt><dd>@ShiftOeePage.Percent(metrics.Availability)</dd></div>
+    <div><dt>Performans</dt><dd>@ShiftOeePage.Percent(metrics.Performance)</dd></div>
+    <div><dt>Kalite (ideal süre ağırlıklı)</dt><dd>@ShiftOeePage.Percent(metrics.Quality)</dd></div>
+    <div><dt>Adet bazında sağlam oranı</dt><dd>@ShiftOeePage.Percent(metrics.PieceQuality)</dd></div>
+</dl>
+
+<h2>Vardiya süreleri</h2>
+<dl class="metrics">
+    <div><dt>Planlanan üretim</dt><dd>@ShiftOeePage.Minutes(metrics.PlannedSeconds) dk</dd></div>
+    <div><dt>Çalışma</dt><dd>@ShiftOeePage.Minutes(metrics.RunSeconds) dk</dd></div>
+    <div><dt>Üretim süresindeki duruş</dt><dd>@ShiftOeePage.Minutes(metrics.DowntimeSeconds) dk</dd></div>
+</dl>
+<partial name="_PlanBreaks" model="report.Plan" />
+
+<h2>Duruş nedenleri</h2>
+@if (metrics.Downtimes.Count == 0)
+{
+    <p>Bu vardiyada duruş yok.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th scope="col">Neden</th><th scope="col">Vardiyaya denk gelen aralık (Türkiye)</th><th scope="col">Vardiya içindeki süre (dk)</th><th scope="col">OEE kaybı (dk)</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var stop in metrics.Downtimes)
+                {
+                    <tr>
+                        <th scope="row">@ShiftSchedulePage.CauseName(stop.Cause) @if (stop.Detail is not null) { <span>· @stop.Detail</span> }</th>
+                        <td>@ProductionLocalTime.Display(stop.StartsAt) – @ProductionLocalTime.Display(stop.EndsAt) @if (stop.IsOpen) { <span>· Açık duruş</span> }</td>
+                        <td>@ShiftOeePage.Minutes(stop.ShiftSeconds)</td>
+                        <td>@ShiftOeePage.Minutes(stop.LostSeconds)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2>Üretim ve lotlar</h2>
+<dl class="metrics">
+    <div><dt>Sağlam adet</dt><dd>@ShiftOeePage.Number(metrics.Good)</dd></div>
+    <div><dt>Iskarta adet</dt><dd>@ShiftOeePage.Number(metrics.Scrap)</dd></div>
+</dl>
+@if (report.Lots.Count == 0)
+{
+    <p>Bu vardiyada üretim bildirimi yok.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th scope="col">İş emri</th><th scope="col">Parça lotu</th><th scope="col">İdeal çevrim (sn)</th><th scope="col">Sağlam</th><th scope="col">Iskarta</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var lot in report.Lots)
+                {
+                    <tr>
+                        <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@lot.OrderId">@lot.OrderNumber</a></td>
+                        <th scope="row"><a asp-controller="Trace" asp-action="Index" asp-route-lot="@lot.LotCode">@lot.LotCode</a></th>
+                        <td>@(lot.IdealCycleSeconds > 0 ? ShiftOeePage.Cycle(lot.IdealCycleSeconds) : "Tanımsız")</td>
+                        <td>@ShiftOeePage.Number(lot.Good)</td>
+                        <td>@ShiftOeePage.Number(lot.Scrap)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

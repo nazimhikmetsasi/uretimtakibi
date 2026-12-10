@@ -113,6 +113,10 @@ else
         {
             <p>Kapanış @ProductionLocalTime.Display(closedAt)</p>
         }
+        @if (User.IsInRole(ProductionRoles.Supervisor))
+        {
+            <p><a asp-action="Oee" asp-route-lineId="@line.Id" asp-route-shiftId="@shift.Id">OEE raporunu aç</a></p>
+        }
         <partial name="_PlanBreaks" model="plan" />
         <details>
             <summary>Plan geçmişi</summary>
