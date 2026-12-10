@@ -54,3 +54,11 @@
 - Performans ve kalite iş emrinde saklanan ideal çevrim sürelerini kullanır. Son kesin ıskarta ve geçerli plan düzeltmeleri rapora yansır. Zaman veya çevrim süresi uyuşmazlığı inceleme için işaretlenir.
 - Doğrulama: 29/29 xUnit testi geçti. SQL Server ve MVC üzerinden el hesabındaki %76,00, üç ek kesin ıskarta sonrası %75,98 ve kapanış sonrası mola düzeltmesiyle %77,70 görüldü. Rapor yetkisi ve mola-duruş kesişimi doğrulandı. Mevcut migration ile uyumlu.
 - Paket 3 tamamlandı. Sıradaki görev Paket 4’ün ilk dilimi olan ERP simülatöründen HTTP ile iş emri alma. Aynı dış emir numarasıyla tekrar gelen istek tek emirle eşleşmeli. Farklı içerik taşıyan tekrar çakışma dönmeli.
+
+## 10 Aralık 2026 — Paket 4, ERP iş emri alımı
+
+- Başlangıç commit’i `b88f218`. ERP simülatörü JSON ile iş emri gönderir. İlk gönderim HTTP 201 ile emir açar. Aynı içerik HTTP 200 ve aynı emir kimliğini döndürür. Değişen hat, ürün, vardiya veya hedef adet HTTP 409 ile reddedilir.
+- API, ayrı ERP anahtarı kullanır. Geçerli hat, ürün ve açık vardiya seçilir. Ürünün ideal çevrim süresi iş emrine kopyalanır. ERP emri normal üretim ekranından açılır ve üretim bildirimi alır.
+- Doğrulama: 35/35 xUnit testi geçti. SQL Server ve HTTP testinde önceki veritabanından yükseltme, operatör üretim akışı, anahtar doğrulaması, beş eşzamanlı aynı gönderim ve iki farklı hattın aynı dış emir numarasını kullanma yarışı doğrulandı.
+- Migration `20261210135240_ErpWorkOrderIntake`. Yerel kurulum ve gönderim örneği README’de.
+- Sıradaki görev üretim bildirimi, eksik bildirim ve adet düzeltmesiyle ERP gönderim kaydını aynı SQL işlemi içinde oluşturmak. Sonraki dilimde bekleyen gönderimler tekrar denenecek ve ERP simülatörü bildirim sürümlerini tekilleştirecek.

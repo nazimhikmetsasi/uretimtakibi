@@ -71,4 +71,33 @@ dotnet run --project tests/UretimTakibi.Tests
 - Performans ve kalite, iş emrindeki ideal çevrim sürelerine göre hesaplanır. Kesin kalite ıskartası ve geçerli plan düzeltmeleri rapora yansır. Karşılaştırmayı geçersiz kılan zaman veya çevrim süresi farkı işaretlenir. İlgili iş emri ve lot kaydı ekrandan açılabilir.
 - [Örnek vardiya hesabında](docs/superpowers/plans/2026-12-02-uretim-takip-plani.md#örnek-vardiya-hesabı) 450 dakika üretim planı, 405 dakika çalışma ve 10.260 sağlam parça **%76,00 OEE** verir. Üç ek ıskarta sonucu **%75,98** olur. Testleri `dotnet run --project tests/UretimTakibi.Tests` ile çalıştır.
 
+## ERP simülatöründen iş emri alımı
+
+Yerel kurulumdaki `dotnet ef database update` adımını çalıştır. Uygulamayı başlatacağın PowerShell oturumunda ERP anahtarını ayarla. Uygulama bu uç nokta için en az 32 karakterli ayrı bir anahtar bekler.
+
+```powershell
+$env:Erp__InboundKey = Read-Host 'ERP API anahtarı (en az 32 karakter)' -MaskInput
+dotnet run --project src/UretimTakibi.Web -- --urls http://localhost:5164
+```
+
+İkinci bir PowerShell 7 oturumunda sentetik emri gönder. Komut aynı anahtarı ister ve `ERP-SAT-1001` emrini döndürür.
+
+```powershell
+./scripts/Send-ErpWorkOrder.ps1
+./scripts/Send-ErpWorkOrder.ps1 -TargetQuantity 501
+```
+
+İlk komutu tekrar çalıştırınca aynı emir döner. İkinci komut, aynı dış emir numarasıyla hedef adedi değiştirmeye çalıştığı için çakışma verir. Alınan emir normal iş emri listesinde görülür.
+
+`POST /api/erp/work-orders` JSON içinde `externalOrderNumber`, `lineCode`, `productCode`, `shiftCode` ve `targetQuantity` bekler. Demo eşleşmesi `PRES-01`, `P-01` ve `VARDIYA-01` değerlerini kullanır. Dış emir numarası en fazla 28 karakterdir. Emir oluşturulduğunda ürünün ideal çevrim süresi iş emrine kopyalanır.
+
+| HTTP | Sonuç |
+|---|---|
+| 201 | Yeni iş emri oluşturuldu |
+| 200 | Aynı veri tekrar gönderildi ve aynı iş emri bulundu |
+| 400 | Emir alanları geçersiz |
+| 401 | `X-Erp-Key` eksik ya da geçersiz |
+| 409 | Bu dış emir numarası farklı içerikle kayıtlı |
+| 422 | Uygun hat, ürün veya açık vardiya bulunamadı |
+
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

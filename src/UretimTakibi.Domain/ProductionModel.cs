@@ -45,6 +45,7 @@ public sealed class WorkOrder
 {
     public Guid Id { get; init; }
     public required string Number { get; init; }
+    public string? ExternalOrderNumber { get; init; }
     public Guid LineId { get; init; }
     public ProductionLine Line { get; set; } = null!;
     public Guid ProductId { get; init; }

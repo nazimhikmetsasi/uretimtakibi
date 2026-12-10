@@ -694,6 +694,10 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("ExternalOrderNumber")
+                        .HasMaxLength(28)
+                        .HasColumnType("nvarchar(28)");
+
                     b.Property<decimal>("IdealCycleSeconds")
                         .HasPrecision(9, 3)
                         .HasColumnType("decimal(9,3)");
@@ -719,6 +723,10 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ExternalOrderNumber")
+                        .IsUnique()
+                        .HasFilter("[ExternalOrderNumber] IS NOT NULL");
 
                     b.HasIndex("LineId")
                         .IsUnique()
@@ -832,7 +840,7 @@ namespace UretimTakibi.Infrastructure.Migrations
 
             modelBuilder.Entity("UretimTakibi.Domain.ProductionReport", b =>
                 {
-                    b.HasOne("UretimTakibi.Domain.Shift", null)
+                    b.HasOne("UretimTakibi.Domain.Shift", "Shift")
                         .WithMany()
                         .HasForeignKey("ShiftId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -844,6 +852,8 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasPrincipalKey("Id", "WorkOrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Shift");
                 });
 
             modelBuilder.Entity("UretimTakibi.Domain.ProductionRevision", b =>

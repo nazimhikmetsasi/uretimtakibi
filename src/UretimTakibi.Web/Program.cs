@@ -1,8 +1,10 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UretimTakibi.Application;
 using UretimTakibi.Infrastructure;
+using UretimTakibi.Web.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Production")
@@ -11,6 +13,8 @@ var connectionString = builder.Configuration.GetConnectionString("Production")
 builder.Services.AddDbContext<ProductionDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddScoped<IProductionRepository, SqlProductionRepository>();
 builder.Services.AddScoped<ProductionService>();
+builder.Services.AddScoped<IErpOrderRepository, SqlErpOrderRepository>();
+builder.Services.AddScoped<ErpOrderIntakeService>();
 builder.Services.AddScoped<IShiftSchedulingRepository, SqlShiftSchedulingRepository>();
 builder.Services.AddScoped<ShiftSchedulingService>();
 builder.Services.AddScoped<IShiftOeeRepository, SqlShiftOeeRepository>();
@@ -19,6 +23,8 @@ builder.Services.AddScoped<IQualityRepository, SqlQualityRepository>();
 builder.Services.AddScoped<QualityService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<ProductionDbContext>();
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, ErpKeyAuthentication>(ErpKeyAuthentication.SchemeName, _ => { });
 builder.Services.ConfigureApplicationCookie(options => options.LoginPath = "/oturum");
 builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 

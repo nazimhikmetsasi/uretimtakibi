@@ -70,7 +70,7 @@ Uygulamanın hesapladığı vardiya sonuçları → SQL Server raporlama görün
 
 ### Paket 4 — ERP simülatörü ve kesinti toleransı
 
-- [ ] Simülatör sentetik iş emrini HTTP ile gönderir. Dış emir numarası tekrarlanırsa aynı emir bulunur. Aynı kimlik ve farklı içerik belirsiz bir güncellemeye dönüşürse kullanıcıya veya simülatöre çakışma dön.
+- [x] Simülatör sentetik iş emrini HTTP ile gönderir. Dış emir numarası tekrarlanırsa aynı emir bulunur. Aynı kimlik ve farklı içerik belirsiz bir güncellemeye dönüşürse kullanıcıya veya simülatöre çakışma dön.
 - [ ] İlk üretim bildirimi, eksik bildirim ve kesin adet düzeltmesi ERP’ye gönderilir. Fabrika uygulaması, değişiklikle gönderim kaydını aynı SQL işlemi içinde saklar. Bir arka plan göndericisi, bağlantı hatasında bekleyen kaydı tekrar dener.
 - [ ] ERP simülatörü bildirim kimliği ve sürümünü saklar. Yeni sürüm, o bildirimin tam güncel adetlerini taşır. Aynı sürüm tekrar gelirse toplam değişmez. Geç gelen eski sürüm güncel sonucu ezmez. Operatör veya sorumlu, gönderimin bekliyor veya başarılı olduğunu görebilir.
 - [ ] **Kabul:** ERP kapalıyken üretim kaydı tamamlanır. ERP açıldığında bekleyen sonuç iletilir. ERP kabul ettikten sonra yanıt kaybolsa bile ikinci gönderim çift sayılmaz. Eski sürüm en son geldiğinde ERP toplamı güncel kalır.
