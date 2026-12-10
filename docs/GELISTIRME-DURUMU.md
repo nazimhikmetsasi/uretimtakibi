@@ -21,3 +21,13 @@
 - Migration `20261210063202_PartLotBlockAndQualityScrap`. Mevcut demo veritabanı için README’deki güncelleme adımı geçerlidir.
 - Bu dilimin commit ve push işlemlerini proje sahibi yapacak.
 - Sıradaki görev Paket 3’ün ilk dilimi olan vardiya planı, planlı molalar ve duruş kaydı. Vardiya şablonundan açma, gerekçeli istisna, duruşu başlatma ve bitirme, neden kaydı ve süre çakışması kontrolleri OEE hesabına temel oluşturacak.
+
+## 10 Aralık 2026 — Paket 3, vardiya planı ve duruş kaydı
+
+- Başlangıç commit’i `794e0ae`. Vardiya sorumlusu hat için yeniden kullanılabilen saat ve mola şablonu oluşturur. Bir şablondan yeni vardiya açabilir veya iş emrine bağlı mevcut vardiyaya plan verebilir.
+- Atanmış sorumlu planı gerekçeyle düzeltir. Eski ve yeni saatler, molalar, işlem zamanı ve kullanıcı geçmişte saklanır. Açık iş emri bulunan vardiya kapatılamaz. Planlanan bitişi geçen vardiya kapanınca da yetkili plan düzeltmesi yapılabilir.
+- Operatör hat duruşunu nedenle başlatır, açık duruşu bitirir veya unutulan kaydı gerçek zaman aralığı ve gerekçeyle sonradan ekler. Çakışan duruşlar reddedilir. Gece yarısını aşan plan ve duruş ilgili iki tarihte görünür.
+- Doğrulama: 22/22 xUnit testi geçti. Derlemede uyarı veya hata yok. Geçici SQL Server veritabanında önceki sürümden yükseltme, mevcut lot izinin korunması, plan ve mola kaydı, yetki ve kapanış kontrolü, kapanış sonrası plan geçmişi, aynı hatta eşzamanlı duruş başlangıcı ve geceyi aşan eksik duruş doğrulandı.
+- EF Core migration `20261210064751_ShiftPlansAndDowntime`. Mevcut demo veritabanı için README’deki yerel güncelleme adımını uygula.
+- Commit ve push işlemlerini proje sahibi yapacak.
+- Sıradaki adım, her bildirimi gerçekleştiği vardiyaya bağlamak ve ardından vardiya bazında OEE hesaplamak. Mola ile duruş kesişiminde yalnızca planlanan üretim süresindeki kayıp hesaba katılacak. Elle hesaplanan %76,00 ve kalite ıskartası sonrasındaki %75,98 kabul senaryoları doğrulanacak.

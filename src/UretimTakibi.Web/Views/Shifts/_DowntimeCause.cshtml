@@ -1,0 +1,11 @@
+@using UretimTakibi.Domain
+<label>Duruş nedeni
+    <select name="Cause" required>
+        <option value="">Neden seç</option>
+        @foreach (var cause in Enum.GetValues<DowntimeCause>())
+        {
+            <option value="@((int)cause)">@ShiftSchedulePage.CauseName(cause)</option>
+        }
+    </select>
+</label>
+<label>Açıklama <input name="Detail" maxlength="@ProductionService.MaxReasonLength" placeholder="Diğer nedeni seçtiğinde doldur"></label>

@@ -220,6 +220,57 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.LineDowntime", b =>
+                {
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Cause")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("EndedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("EntryReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("RecordedBy")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("LineId", "Id");
+
+                    b.HasIndex("LineId")
+                        .IsUnique()
+                        .HasFilter("[EndedAt] IS NULL");
+
+                    b.HasIndex("LineId", "StartedAt");
+
+                    b.ToTable("LineDowntimes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LineDowntimes_Window", "([EndedAt] IS NULL AND [EndedBy] IS NULL AND [EntryReason] IS NULL) OR ([EndedAt] IS NOT NULL AND [EndedAt] > [StartedAt] AND [EndedBy] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.MaterialLot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -527,9 +578,59 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<Guid?>("LineId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("TemplateId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
+                    b.HasIndex("LineId");
+
+                    b.HasIndex("TemplateId");
+
                     b.ToTable("Shift");
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.ShiftPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShiftId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("ShiftPlans", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ShiftPlans_Window", "[EndsAt] > [StartsAt] AND [Version] > 0");
+                        });
                 });
 
             modelBuilder.Entity("UretimTakibi.Domain.ShiftSupervisor", b =>
@@ -546,6 +647,35 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("ShiftSupervisors", (string)null);
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.ShiftTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<TimeOnly>("StartsAtLocal")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LineId");
+
+                    b.ToTable("ShiftTemplates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ShiftTemplates_Duration", "[DurationMinutes] > 0 AND [DurationMinutes] <= 1440");
+                        });
                 });
 
             modelBuilder.Entity("UretimTakibi.Domain.WorkOrder", b =>
@@ -658,6 +788,15 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.LineDowntime", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.ProductionLine", null)
+                        .WithMany()
+                        .HasForeignKey("LineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.PartLot", b =>
                 {
                     b.HasOne("UretimTakibi.Domain.MaterialLot", "MaterialLot")
@@ -716,6 +855,52 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.Shift", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.ProductionLine", null)
+                        .WithMany()
+                        .HasForeignKey("LineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("UretimTakibi.Domain.ShiftTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.ShiftPlan", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.Shift", null)
+                        .WithMany("Plans")
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsMany("UretimTakibi.Domain.ShiftBreak", "Breaks", b1 =>
+                        {
+                            b1.Property<Guid>("ShiftPlanId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<int>("FromMinute")
+                                .HasColumnType("int");
+
+                            b1.Property<int>("ToMinute")
+                                .HasColumnType("int");
+
+                            b1.HasKey("ShiftPlanId", "FromMinute");
+
+                            b1.ToTable("ShiftPlanBreaks", null, t =>
+                                {
+                                    t.HasCheckConstraint("CK_ShiftPlanBreaks_Window", "[FromMinute] >= 0 AND [ToMinute] > [FromMinute] AND [ToMinute] <= 1440");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("ShiftPlanId");
+                        });
+
+                    b.Navigation("Breaks");
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.ShiftSupervisor", b =>
                 {
                     b.HasOne("UretimTakibi.Domain.Shift", null)
@@ -729,6 +914,39 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.ShiftTemplate", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.ProductionLine", null)
+                        .WithMany()
+                        .HasForeignKey("LineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsMany("UretimTakibi.Domain.ShiftBreak", "Breaks", b1 =>
+                        {
+                            b1.Property<Guid>("ShiftTemplateId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<int>("FromMinute")
+                                .HasColumnType("int");
+
+                            b1.Property<int>("ToMinute")
+                                .HasColumnType("int");
+
+                            b1.HasKey("ShiftTemplateId", "FromMinute");
+
+                            b1.ToTable("ShiftTemplateBreaks", null, t =>
+                                {
+                                    t.HasCheckConstraint("CK_ShiftTemplateBreaks_Window", "[FromMinute] >= 0 AND [ToMinute] > [FromMinute] AND [ToMinute] <= 1440");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("ShiftTemplateId");
+                        });
+
+                    b.Navigation("Breaks");
                 });
 
             modelBuilder.Entity("UretimTakibi.Domain.WorkOrder", b =>
@@ -772,6 +990,8 @@ namespace UretimTakibi.Infrastructure.Migrations
 
             modelBuilder.Entity("UretimTakibi.Domain.Shift", b =>
                 {
+                    b.Navigation("Plans");
+
                     b.Navigation("Supervisors");
                 });
 

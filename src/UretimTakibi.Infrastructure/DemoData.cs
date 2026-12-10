@@ -46,7 +46,7 @@ public static class DemoData
         {
             Id = Guid.NewGuid(), Code = "P-01", Name = "Sac destek parçası", IdealCycleSeconds = 2m
         };
-        var shift = new Shift { Id = Guid.NewGuid(), Code = "VARDIYA-01" };
+        var shift = new Shift { Id = Guid.NewGuid(), Code = "VARDIYA-01", LineId = line.Id };
         database.AddRange(line, product, shift, new ShiftSupervisor { ShiftId = shift.Id, UserId = supervisor.Id },
             new Product { Id = Guid.NewGuid(), Code = "P-02", Name = "Sac bağlantı parçası", IdealCycleSeconds = 2.4m },
             new MaterialLot { Id = Guid.NewGuid(), Code = "SAC-012" },

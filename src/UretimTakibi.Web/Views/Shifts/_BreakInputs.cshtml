@@ -1,0 +1,19 @@
+@model IReadOnlyList<BreakMinutes>
+@{
+    var rows = Model.Count == 0 ? new BreakMinutes?[] { null } : Model.Cast<BreakMinutes?>().ToArray();
+}
+<fieldset class="break-inputs" data-break-editor>
+    <legend>Planlı molalar</legend>
+    <p>Başlangıç ve bitişi vardiya başlangıcından itibaren dakika olarak gir.</p>
+    <div data-break-rows>
+        @for (var index = 0; index < rows.Length; index++)
+        {
+            <div class="break-row" data-break-row>
+                <label>Başlangıç <input name="Breaks[@index].FromMinute" data-break-field="FromMinute" type="number" min="0" max="1439" value="@rows[index]?.FromMinute"></label>
+                <label>Bitiş <input name="Breaks[@index].ToMinute" data-break-field="ToMinute" type="number" min="1" max="1440" value="@rows[index]?.ToMinute"></label>
+                <button type="button" data-break-remove hidden>Molayı çıkar</button>
+            </div>
+        }
+    </div>
+    <button type="button" data-break-add hidden>Mola ekle</button>
+</fieldset>

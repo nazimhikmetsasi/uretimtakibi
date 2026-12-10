@@ -11,6 +11,8 @@ var connectionString = builder.Configuration.GetConnectionString("Production")
 builder.Services.AddDbContext<ProductionDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddScoped<IProductionRepository, SqlProductionRepository>();
 builder.Services.AddScoped<ProductionService>();
+builder.Services.AddScoped<IShiftSchedulingRepository, SqlShiftSchedulingRepository>();
+builder.Services.AddScoped<ShiftSchedulingService>();
 builder.Services.AddScoped<IQualityRepository, SqlQualityRepository>();
 builder.Services.AddScoped<QualityService>();
 builder.Services.AddSingleton(TimeProvider.System);

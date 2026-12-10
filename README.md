@@ -50,4 +50,12 @@ dotnet run --project tests/UretimTakibi.Tests
 - Iskarta kararı, bildirimin üretim zamanı ve vardiyasıyla birlikte izlenir. Sonraki adet düzeltmeleri kalite kararını korur.
 - Mevcut demo veritabanı için yerel kurulumdaki `dotnet ef database update` adımını yeniden çalıştır.
 
+## Vardiya planı ve hat duruşu
+
+- Mevcut demo veritabanında önce yerel kurulumdaki `dotnet ef database update` adımını çalıştır.
+- `vardiya` hesabıyla **Vardiyalar ve duruşlar** ekranında **Gündüz** adında, 08.00’de başlayan ve 480 dakika süren bir şablon ekle. Örneğin 12.00–12.30 molası için başlangıç ve bitiş alanlarına 240 ve 270 gir.
+- Tarih ve şablonu seçerek yeni bir vardiya planla. Örnek iş emrinin vardiyasını planlamak için **Mevcut VARDIYA-01 planlansın** seçeneğini kullan. Böylece iş emrinin mevcut vardiya bağlantısı korunur.
+- Atanmış sorumlu tek bir vardiya planını gerekçeyle düzeltebilir. Planlanan bitişten sonra, bağlı açık iş emirleri tamamlanınca vardiya kapanabilir. Kapanış sonrası plan düzeltmeleri **Plan geçmişi** altında eski ve yeni saatlerle görünür.
+- `operator` hesabıyla hattı seç, nedeni belirt ve duruşu başlat. Hat çalışmaya döndüğünde duruşu bitir. Geçmiş bir duruş eksikse gerçek başlangıcı, bitişi, nedeni ve geç kayıt gerekçesini gir. Gece yarısını aşan kayıt iki günün görünümünde de bulunur.
+
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

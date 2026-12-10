@@ -1,12 +1,16 @@
+using System.Globalization;
+using UretimTakibi.Application;
+
 namespace UretimTakibi.Web.Models;
 
 public static class ProductionLocalTime
 {
-    private static readonly TimeZoneInfo Turkey = TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
-
     public static DateTimeOffset ToUtc(DateTime local)
-        => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), Turkey);
+        => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), ShiftSchedulingService.TimeZone);
 
     public static string Display(DateTimeOffset time)
-        => TimeZoneInfo.ConvertTime(time, Turkey).ToString("dd.MM.yyyy HH:mm:ss");
+        => TimeZoneInfo.ConvertTime(time, ShiftSchedulingService.TimeZone).ToString("dd.MM.yyyy HH:mm:ss");
+
+    public static string Input(DateTimeOffset time)
+        => TimeZoneInfo.ConvertTime(time, ShiftSchedulingService.TimeZone).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 }

@@ -63,8 +63,8 @@ Uygulamanın hesapladığı vardiya sonuçları → SQL Server raporlama görün
 
 ### Paket 3 — Vardiya planı, duruş ve OEE
 
-- [ ] Vardiyayı saat ve mola şablonundan aç. Yetkili vardiya sorumlusuna tek vardiyanın planını gerekçeyle değiştirme olanağı ver. Kapanış sonrası düzeltmede eski/yeni değerleri, değişiklik zamanını ve kullanıcıyı sakla.
-- [ ] Operatör duruşu iki düğmeyle başlatıp bitirir ve nedenini seçer. Unutulan kayıt gerekçeyle elle eklenebilir. Gerçek duruşun süresi ve nedeni görünür. Aynı hattın çakışan duruş kayıtlarını önle.
+- [x] Vardiyayı saat ve mola şablonundan aç. Yetkili vardiya sorumlusuna tek vardiyanın planını gerekçeyle değiştirme olanağı ver. Kapanış sonrası düzeltmede eski/yeni değerleri, değişiklik zamanını ve kullanıcıyı sakla.
+- [x] Operatör duruşu iki düğmeyle başlatıp bitirir ve nedenini seçer. Unutulan kayıt gerekçeyle elle eklenebilir. Gerçek duruşun süresi ve nedeni görünür. Aynı hattın çakışan duruş kayıtlarını önle.
 - [ ] Ürün başına ideal çevrim süresi tanımla ve iş emrinde kullanılan değeri sakla. Duruşun planlanan üretim aralığına denk gelen kısmını çalışma süresinden düş. Gece yarısını ve vardiya sınırını geçen duruşu, ilgili vardiyaların zaman aralıklarına bölerek hesapla.
 - [ ] **Kabul:** Elle hesaplanan örnek sonuç %76,00 OEE verir. Üç ek ıskarta sonrası aynı vardiya %75,98 gösterir. Kapanış sonrası yetkili plan düzeltmesi raporu değiştirir ve geçmiş görünür. Mola ile kesişen duruşun nedeni görünür, OEE’ye yalnızca planlı üretim süresine denk gelen kısmı yansır.
 

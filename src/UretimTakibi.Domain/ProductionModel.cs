@@ -19,6 +19,9 @@ public sealed class Shift
 {
     public Guid Id { get; init; }
     public required string Code { get; init; }
+    public Guid? LineId { get; set; }
+    public Guid? TemplateId { get; set; }
+    public List<ShiftPlan> Plans { get; } = [];
     public List<ShiftSupervisor> Supervisors { get; } = [];
     public DateTimeOffset? ClosedAt { get; set; }
 }

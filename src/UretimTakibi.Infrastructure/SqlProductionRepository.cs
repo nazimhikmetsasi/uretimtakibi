@@ -38,6 +38,14 @@ public sealed class SqlProductionRepository(ProductionDbContext database) : IPro
         if (!locked)
             throw new ProductionRuleException(ProductionError.NotFound, "İş emri bulunamadı.");
 
+        // Keep a shift closure from racing a write that depends on the shift being open.
+        await database.Database.SqlQuery<Guid>(
+            $"""
+            SELECT [s].[Id] AS [Value] FROM [dbo].[Shift] AS [s] WITH (HOLDLOCK, ROWLOCK)
+            INNER JOIN [dbo].[WorkOrders] AS [w] ON [w].[ShiftId] = [s].[Id] WHERE [w].[Id] = {orderId}
+            """)
+            .SingleAsync(cancellationToken);
+
         var order = await OrderQuery().SingleAsync(item => item.Id == orderId, cancellationToken);
         var current = order.PartLots.SingleOrDefault(lot => lot.ClosedAt is null);
         var result = await change(order, cancellationToken);

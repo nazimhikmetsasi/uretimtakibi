@@ -28,7 +28,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
             product.Property(item => item.IdealCycleSeconds).HasPrecision(9, 3);
             product.HasIndex(item => item.Code).IsUnique();
         });
-        model.Entity<Shift>(shift => shift.Property(item => item.Code).HasMaxLength(32));
+        ShiftSchedulingMapping.Map(model);
         model.Entity<ShiftSupervisor>(assignment =>
         {
             assignment.ToTable("ShiftSupervisors");

@@ -1,0 +1,200 @@
+@model ShiftSchedulePage
+@{
+    ViewData["Title"] = "Vardiyalar ve duruşlar";
+    var schedule = Model.Schedule;
+    var date = ShiftSchedulePage.DateInput(schedule.Date);
+}
+<h1>Vardiyalar ve duruşlar</h1>
+@if (TempData["Error"] is string error)
+{
+    <p class="error" role="alert">@error</p>
+}
+@if (TempData["Success"] is string success)
+{
+    <p class="success" role="status">@success</p>
+}
+@if (schedule.Line is not { } line)
+{
+    <p>Henüz üretim hattı tanımlanmamış.</p>
+    return;
+}
+<form class="schedule-filter" method="get" asp-action="Index">
+    <label>Üretim hattı
+        <select name="lineId">
+            @foreach (var item in schedule.Lines)
+            {
+                <option value="@item.Id" selected="@(item.Id == line.Id)">@item.Code</option>
+            }
+        </select>
+    </label>
+    <label>Tarih <input type="date" name="date" value="@date" required></label>
+    <button type="submit">Göster</button>
+</form>
+
+<h2>Hat duruşları</h2>
+@{
+    var active = schedule.Downtimes.FirstOrDefault(item => item.EndedAt is null);
+}
+@if (Model.CanLogDowntime)
+{
+    <div class="forms">
+        <section>
+            @if (active is null)
+            {
+                <h3>Duruş başlat</h3>
+                <form class="stack" method="post" asp-action="StartDowntime" asp-route-lineId="@line.Id" asp-route-date="@date">
+                    <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
+                    <partial name="_DowntimeCause" />
+                    <button type="submit">Duruşu başlat</button>
+                </form>
+            }
+            else
+            {
+                <h3>Açık duruş</h3>
+                <p>@ShiftSchedulePage.CauseName(active.Cause) · @ProductionLocalTime.Display(active.StartedAt)</p>
+                <form method="post" asp-action="StopDowntime" asp-route-lineId="@line.Id" asp-route-id="@active.Id" asp-route-date="@date">
+                    <button type="submit">Duruşu bitir</button>
+                </form>
+            }
+        </section>
+        <section>
+            <h3>Eksik duruş ekle</h3>
+            <form class="stack" method="post" asp-action="RecordMissingDowntime" asp-route-lineId="@line.Id" asp-route-date="@date">
+                <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
+                <label>Başlangıç <input name="StartsAtLocal" type="datetime-local" required></label>
+                <label>Bitiş <input name="EndsAtLocal" type="datetime-local" required></label>
+                <partial name="_DowntimeCause" />
+                <label>Geç kayıt gerekçesi <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
+                <button type="submit">Eksik duruşu kaydet</button>
+            </form>
+        </section>
+    </div>
+}
+@if (schedule.Downtimes.Count == 0)
+{
+    <p>Seçilen tarih için duruş kaydı yok.</p>
+}
+else
+{
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Neden</th><th>Başlangıç</th><th>Bitiş</th><th>Süre (sa:dk:sn)</th><th>Geç kayıt gerekçesi</th></tr></thead>
+            <tbody>
+                @foreach (var downtime in schedule.Downtimes)
+                {
+                    <tr>
+                        <td>
+                            @ShiftSchedulePage.CauseName(downtime.Cause)
+                            @if (downtime.Detail is { } detail) { <div>@detail</div> }
+                        </td>
+                        <td>@ProductionLocalTime.Display(downtime.StartedAt)</td>
+                        <td>@(downtime.EndedAt is { } ended ? ProductionLocalTime.Display(ended) : "Devam ediyor")</td>
+                        <td>@($"{(int)downtime.Duration.TotalHours}:{downtime.Duration.Minutes:D2}:{downtime.Duration.Seconds:D2}")</td>
+                        <td>@(downtime.EntryReason ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2>Vardiya planı</h2>
+@if (schedule.Shifts.All(shift => shift.Plans.Count == 0))
+{
+    <p>Seçilen tarih için planlı vardiya yok.</p>
+}
+@foreach (var shift in schedule.Shifts.Where(shift => shift.Plans.Count > 0))
+{
+    var plan = shift.Plans[0];
+    <article class="lot-history">
+        <h3>@shift.Code</h3>
+        <p>@ProductionLocalTime.Display(plan.StartsAt) – @ProductionLocalTime.Display(plan.EndsAt)</p>
+        @if (shift.ClosedAt is { } closedAt)
+        {
+            <p>Kapanış @ProductionLocalTime.Display(closedAt)</p>
+        }
+        <partial name="_PlanBreaks" model="plan" />
+        <details>
+            <summary>Plan geçmişi</summary>
+            <ol reversed>
+                @foreach (var revision in shift.Plans)
+                {
+                    <li>
+                        <strong>@(revision.Reason ?? "Şablondan açıldı")</strong>
+                        <div>@ProductionLocalTime.Display(revision.StartsAt) – @ProductionLocalTime.Display(revision.EndsAt)</div>
+                        <partial name="_PlanBreaks" model="revision" />
+                        <small>@ProductionLocalTime.Display(revision.ChangedAt) · Kullanıcı @revision.ChangedBy</small>
+                    </li>
+                }
+            </ol>
+        </details>
+        @if (shift.CanManage)
+        {
+            <details>
+                <summary>Planı gerekçeyle düzelt</summary>
+                <form class="stack" method="post" asp-action="Revise" asp-route-lineId="@line.Id" asp-route-shiftId="@shift.Id" asp-route-date="@date">
+                    <input type="hidden" name="ExpectedVersion" value="@plan.Version">
+                    <label>Başlangıç <input type="datetime-local" name="StartsAtLocal" value="@ProductionLocalTime.Input(plan.StartsAt)" required></label>
+                    <label>Bitiş <input type="datetime-local" name="EndsAtLocal" value="@ProductionLocalTime.Input(plan.EndsAt)" required></label>
+                    <partial name="_BreakInputs" model="plan.Breaks" />
+                    <label>Değişiklik gerekçesi <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
+                    <button type="submit">Planı güncelle</button>
+                </form>
+            </details>
+            @if (shift.ClosedAt is null && plan.EndsAt <= schedule.AsOf)
+            {
+                <form method="post" asp-action="Close" asp-route-lineId="@line.Id" asp-route-shiftId="@shift.Id" asp-route-date="@date">
+                    <input type="hidden" name="ExpectedVersion" value="@plan.Version">
+                    <button type="submit">Vardiyayı kapat</button>
+                </form>
+            }
+        }
+    </article>
+}
+@if (schedule.CanPlan)
+{
+    <div class="forms">
+        @if (schedule.Templates.Count > 0)
+        {
+            <section>
+                <h3>Şablondan vardiya aç</h3>
+                <form class="stack" method="post" asp-action="Open" asp-route-lineId="@line.Id">
+                    <label>Vardiya tarihi <input type="date" name="ShiftDate" value="@date" required></label>
+                    <label>Şablon
+                        <select name="TemplateId" required>
+                            <option value="">Şablon seç</option>
+                            @foreach (var template in schedule.Templates)
+                            {
+                                <option value="@template.Id">@template.Name · @template.StartsAtLocal.ToString("HH:mm") · @template.DurationMinutes dk</option>
+                            }
+                        </select>
+                    </label>
+                    @if (schedule.Shifts.Any(shift => shift.CanManage && shift.Plans.Count == 0))
+                    {
+                        <label>Vardiya bağlantısı
+                            <select name="ExistingShiftId">
+                                <option value="">Yeni vardiya oluştur</option>
+                                @foreach (var existing in schedule.Shifts.Where(shift => shift.CanManage && shift.Plans.Count == 0))
+                                {
+                                    <option value="@existing.Id">Mevcut @existing.Code planlansın</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                    <button type="submit">Vardiya planını oluştur</button>
+                </form>
+            </section>
+        }
+        <section>
+            <h3>Vardiya şablonu ekle</h3>
+            <form class="stack" method="post" asp-action="CreateTemplate" asp-route-lineId="@line.Id" asp-route-date="@date">
+                <label>Şablon adı <input name="Name" maxlength="@ShiftSchedulingService.MaximumTemplateNameLength" required></label>
+                <label>Başlangıç saati <input name="StartsAtLocal" type="time" required></label>
+                <label>Vardiya süresi (dakika) <input name="DurationMinutes" type="number" min="1" max="@ShiftSchedulingService.MaximumShiftMinutes" required></label>
+                <partial name="_BreakInputs" model="Array.Empty<BreakMinutes>()" />
+                <button type="submit">Şablonu kaydet</button>
+            </form>
+        </section>
+    </div>
+    <script src="~/shift-breaks.js" asp-append-version="true" defer></script>
+}

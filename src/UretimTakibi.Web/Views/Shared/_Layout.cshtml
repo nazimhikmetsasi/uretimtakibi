@@ -14,6 +14,10 @@
         {
             <a asp-controller="Trace" asp-action="Index">İzlenebilirlik</a>
         }
+        @if (User.IsInRole(ProductionRoles.Operator) || User.IsInRole(ProductionRoles.Supervisor))
+        {
+            <a asp-controller="Shifts" asp-action="Index">Vardiyalar ve duruşlar</a>
+        }
         @if (User.IsInRole(ProductionRoles.Quality))
         {
             <a asp-controller="Quality" asp-action="Index">Kalite</a>
