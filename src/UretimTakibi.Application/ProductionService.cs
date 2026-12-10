@@ -15,7 +15,7 @@ public sealed partial class ProductionService(IProductionRepository repository, 
         var materials = await repository.ListMaterialsAsync(cancellationToken);
         var lots = order.PartLots.OrderBy(lot => lot.Sequence).Select(Details).ToArray();
         var active = lots.SingleOrDefault(lot => lot.ClosedAt is null);
-        var alternatives = materials.Where(lot => lot.Code != active?.MaterialCode)
+        var alternatives = materials.Where(lot => active?.IsQuarantined == true || lot.Code != active?.MaterialCode)
             .Select(lot => new MaterialOption(lot.Id, lot.Code)).ToArray();
         var good = lots.Sum(lot => lot.Good);
         return new(Summary(order), lots, alternatives, active, good, lots.Sum(lot => lot.Scrap), good >= order.TargetQuantity)
@@ -53,7 +53,7 @@ public sealed partial class ProductionService(IProductionRepository repository, 
             var material = await repository.GetMaterialAsync(command.MaterialId, token)
                 ?? throw new ProductionRuleException(ProductionError.NotFound, "Sac lotu bulunamadı.");
             EnsureMaterialAvailable(material);
-            if (active?.MaterialLotId == material.Id)
+            if (active is not null && active.MaterialLotId == material.Id && !IsQuarantined(active))
                 throw Conflict("Bu sac lotu zaten aktif.");
 
             var now = clock.GetUtcNow();
@@ -88,6 +88,7 @@ public sealed partial class ProductionService(IProductionRepository repository, 
             if (lot.ClosedAt is not null)
                 throw new ProductionRuleException(ProductionError.Closed, "Parça lotu kapandı. Güncel lotu kontrol et.");
             EnsureMaterialAvailable(await GetSourceMaterialAsync(lot, token));
+            EnsurePartLotAvailable(lot);
 
             var now = clock.GetUtcNow();
             return AddReport(order, lot, command, now, now);
@@ -170,20 +171,32 @@ public sealed partial class ProductionService(IProductionRepository repository, 
         var quality = lot.Review is { } review
             ? new LotQualityDetails(review.QueuedAt, review.Decision, review.DecisionReason)
             : null;
+        var directBlock = lot.DirectBlockedAt is { } blockedAt
+            ? new PartLotBlockDetails(blockedAt, lot.DirectBlockReason!, lot.DirectBlockedBy!)
+            : null;
         return new(lot.Id, lot.Code, lot.MaterialLot.Code, lot.ClosedAt,
-            reports.Sum(report => (long)report.Good), reports.Sum(report => (long)report.Scrap), reports, quality);
+            reports.Sum(report => (long)report.Good), reports.Sum(report => (long)report.Scrap),
+            reports, quality, directBlock, IsQuarantined(lot));
     }
 
     private static ReportDetails Details(ProductionReport report)
     {
         var revisions = report.Revisions.OrderBy(item => item.Version)
             .Select(item => new RevisionDetails(item.Version, item.PreviousGood, item.PreviousScrap,
-                item.Good, item.Scrap, item.Reason, item.ChangedBy, item.ChangedAt)).ToArray();
-        var latest = revisions.LastOrDefault();
-        return new(report.Id, latest?.Good ?? report.GoodQuantity, latest?.Scrap ?? report.ScrapQuantity,
+                item.Good, item.Scrap, item.Reason, item.ChangedBy, item.ChangedAt, item.AdditionalQualityScrap)).ToArray();
+        var latestProduction = revisions.LastOrDefault(item => item.AdditionalQualityScrap == 0);
+        var reportedGood = latestProduction?.Good ?? report.GoodQuantity;
+        var reportedScrap = latestProduction?.Scrap ?? report.ScrapQuantity;
+        var qualityScrap = revisions.Sum(item => item.AdditionalQualityScrap);
+        return new(report.Id, reportedGood - qualityScrap, reportedScrap + qualityScrap,
             report.ProducedAt, report.RecordedAt, report.RecordedBy)
         {
-            Version = latest?.Version ?? 0, EntryReason = report.EntryReason, Revisions = revisions
+            Version = revisions.LastOrDefault()?.Version ?? 0,
+            EntryReason = report.EntryReason,
+            Revisions = revisions,
+            ReportedGood = reportedGood,
+            ReportedScrap = reportedScrap,
+            QualityScrap = qualityScrap
         };
     }
 }

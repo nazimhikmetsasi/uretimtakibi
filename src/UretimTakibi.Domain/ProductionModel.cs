@@ -70,6 +70,9 @@ public sealed class PartLot
     public DateTimeOffset OpenedAt { get; init; }
     public required string OpenedBy { get; init; }
     public DateTimeOffset? ClosedAt { get; set; }
+    public DateTimeOffset? DirectBlockedAt { get; set; }
+    public string? DirectBlockedBy { get; set; }
+    public string? DirectBlockReason { get; set; }
     public List<ProductionReport> Reports { get; } = [];
     public PartLotReview? Review { get; set; }
 }
@@ -98,6 +101,7 @@ public sealed class ProductionRevision
     public int Version { get; init; }
     public int PreviousGood { get; init; }
     public int PreviousScrap { get; init; }
+    public int AdditionalQualityScrap { get; init; }
     public int Good { get; init; }
     public int Scrap { get; init; }
     public required string Reason { get; init; }

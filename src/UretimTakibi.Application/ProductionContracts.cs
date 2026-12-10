@@ -2,7 +2,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Application;
 
-public enum ProductionError { NotFound, Conflict, InvalidQuantity, BlockedMaterial, Closed, Forbidden, InvalidTime, InvalidReason, InvalidDecision }
+public enum ProductionError { NotFound, Conflict, InvalidQuantity, BlockedMaterial, Closed, Forbidden, InvalidTime, InvalidReason, InvalidDecision, BlockedPartLot }
 
 public sealed class ProductionRuleException(ProductionError error, string message) : Exception(message)
 {
@@ -14,15 +14,18 @@ public sealed record RecordProduction(Guid OrderId, Guid PartLotId, Guid Request
 
 public sealed record OrderSummary(Guid Id, string Number, string Product, string Line, string Shift, int Target, DateTimeOffset? ClosedAt = null, string? ClosedBy = null);
 public sealed record MaterialOption(Guid Id, string Code);
-public sealed record RevisionDetails(int Version, int PreviousGood, int PreviousScrap, int Good, int Scrap, string Reason, string ChangedBy, DateTimeOffset ChangedAt);
+public sealed record RevisionDetails(int Version, int PreviousGood, int PreviousScrap, int Good, int Scrap, string Reason, string ChangedBy, DateTimeOffset ChangedAt, int AdditionalQualityScrap = 0);
 
 public sealed record ReportDetails(Guid Id, int Good, int Scrap, DateTimeOffset ProducedAt, DateTimeOffset RecordedAt, string RecordedBy)
 {
     public int Version { get; init; }
+    public int ReportedGood { get; init; }
+    public int ReportedScrap { get; init; }
+    public int QualityScrap { get; init; }
     public string? EntryReason { get; init; }
     public IReadOnlyList<RevisionDetails> Revisions { get; init; } = [];
 }
-public sealed record LotDetails(Guid Id, string Code, string MaterialCode, DateTimeOffset? ClosedAt, long Good, long Scrap, IReadOnlyList<ReportDetails> Reports, LotQualityDetails? Quality = null);
+public sealed record LotDetails(Guid Id, string Code, string MaterialCode, DateTimeOffset? ClosedAt, long Good, long Scrap, IReadOnlyList<ReportDetails> Reports, LotQualityDetails? Quality = null, PartLotBlockDetails? DirectBlock = null, bool IsQuarantined = false);
 public sealed record OrderDetails(OrderSummary Order, IReadOnlyList<LotDetails> Lots, IReadOnlyList<MaterialOption> Materials,
     LotDetails? ActiveLot, long Good, long Scrap, bool TargetReached)
 {

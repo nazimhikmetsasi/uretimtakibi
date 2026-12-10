@@ -62,6 +62,11 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
             lot.Property(item => item.Id).ValueGeneratedNever();
             lot.Property(item => item.Code).HasMaxLength(48);
             lot.Property(item => item.OpenedBy).HasMaxLength(450);
+            lot.ToTable("PartLot", table => table.HasCheckConstraint("CK_PartLot_DirectBlock",
+                "([DirectBlockedAt] IS NULL AND [DirectBlockedBy] IS NULL AND [DirectBlockReason] IS NULL) OR "
+                + "([DirectBlockedAt] IS NOT NULL AND [DirectBlockedBy] IS NOT NULL AND [DirectBlockReason] IS NOT NULL)"));
+            lot.Property(item => item.DirectBlockedBy).HasMaxLength(450);
+            lot.Property(item => item.DirectBlockReason).HasMaxLength(ProductionService.MaxReasonLength);
             lot.HasIndex(item => item.Code).IsUnique();
             lot.HasIndex(item => new { item.WorkOrderId, item.Sequence }).IsUnique();
             lot.HasIndex(item => new { item.WorkOrderId, item.OpenRequestId }).IsUnique();
@@ -100,7 +105,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
         model.Entity<ProductionRevision>(revision =>
         {
             revision.ToTable("ProductionRevisions", table => table.HasCheckConstraint("CK_ProductionRevisions_Quantities",
-                "[Good] >= 0 AND [Scrap] >= 0 AND ([Good] > 0 OR [Scrap] > 0) AND [Version] > 0"));
+                "[Good] >= 0 AND [Scrap] >= 0 AND ([Good] > 0 OR [Scrap] > 0) AND [Version] > 0 AND [AdditionalQualityScrap] >= 0"));
             revision.Property(item => item.Id).ValueGeneratedNever();
             revision.Property(item => item.Reason).HasMaxLength(ProductionService.MaxReasonLength);
             revision.Property(item => item.ChangedBy).HasMaxLength(450);

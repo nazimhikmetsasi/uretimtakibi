@@ -263,6 +263,17 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasMaxLength(48)
                         .HasColumnType("nvarchar(48)");
 
+                    b.Property<string>("DirectBlockReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset?>("DirectBlockedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DirectBlockedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<Guid>("MaterialLotId")
                         .HasColumnType("uniqueidentifier");
 
@@ -305,7 +316,10 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.HasIndex("WorkOrderId", "Sequence")
                         .IsUnique();
 
-                    b.ToTable("PartLot");
+                    b.ToTable("PartLot", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PartLot_DirectBlock", "([DirectBlockedAt] IS NULL AND [DirectBlockedBy] IS NULL AND [DirectBlockReason] IS NULL) OR ([DirectBlockedAt] IS NOT NULL AND [DirectBlockedBy] IS NOT NULL AND [DirectBlockReason] IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("UretimTakibi.Domain.PartLotReview", b =>
@@ -448,6 +462,9 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AdditionalQualityScrap")
+                        .HasColumnType("int");
+
                     b.Property<DateTimeOffset>("ChangedAt")
                         .HasColumnType("datetimeoffset");
 
@@ -492,7 +509,7 @@ namespace UretimTakibi.Infrastructure.Migrations
 
                     b.ToTable("ProductionRevisions", null, t =>
                         {
-                            t.HasCheckConstraint("CK_ProductionRevisions_Quantities", "[Good] >= 0 AND [Scrap] >= 0 AND ([Good] > 0 OR [Scrap] > 0) AND [Version] > 0");
+                            t.HasCheckConstraint("CK_ProductionRevisions_Quantities", "[Good] >= 0 AND [Scrap] >= 0 AND ([Good] > 0 OR [Scrap] > 0) AND [Version] > 0 AND [AdditionalQualityScrap] >= 0");
                         });
                 });
 

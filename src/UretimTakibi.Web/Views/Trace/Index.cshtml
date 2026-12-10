@@ -15,9 +15,14 @@
         <div><dt>İş emri</dt><dd><a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Order.Id">@Model.Order.Number</a></dd></div>
         <div><dt>Vardiya</dt><dd>@Model.Order.Shift</dd></div>
     </dl>
+    @if (Model.Lot.DirectBlock is { } block)
+    {
+        <h2>Doğrudan karantina</h2>
+        <p>@block.Reason · <time datetime="@block.BlockedAt.ToString("o")">@ProductionLocalTime.Display(block.BlockedAt)</time></p>
+    }
     @if (Model.Lot.Quality is { } quality)
     {
-        <h2>Kalite</h2>
+        <h2>Sac lotu kaynaklı inceleme</h2>
         <p><strong>@QualityLabels.Display(quality.Decision)</strong></p>
         @if (quality.DecisionReason is not null) { <p>@quality.DecisionReason</p> }
     }

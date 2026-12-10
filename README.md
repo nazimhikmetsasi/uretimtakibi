@@ -43,4 +43,11 @@ dotnet run --project tests/UretimTakibi.Tests
 - İlgili parça lotu üzerinden izlenebilirlik ve iş emrine ulaş. İnceleme kaydında karantina ya da serbest bırakma kararını gerekçeyle kaydet. Karar izlenebilirlik ekranında da görünür.
 - Önceki demo veritabanını kullanıyorsan yeni migration için kurulumdaki `dotnet ef database update` adımını yeniden çalıştır.
 
+## Parça lotu karantinası ve kesin ıskarta
+
+- `kalite` hesabıyla ilgili iş emrini aç. Parça lotunun altında gerekçeli doğrudan blokajı onayla. O parça lotuna yeni üretim kaydı girilemez. Kullanılabilir sacla farklı bir parça lotu açılabilir.
+- Karantinadaki lotun ilgili üretim bildirimini açıp kesinleşen ek ıskarta adedini gir. Örneğin 98 sağlam ve 2 hatalı parçadan 3’ü ıskarta ise sonuç 95 sağlam ve 5 hatalı olur.
+- Iskarta kararı, bildirimin üretim zamanı ve vardiyasıyla birlikte izlenir. Sonraki adet düzeltmeleri kalite kararını korur.
+- Mevcut demo veritabanı için yerel kurulumdaki `dotnet ef database update` adımını yeniden çalıştır.
+
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

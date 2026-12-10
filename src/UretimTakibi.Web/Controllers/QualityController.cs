@@ -8,7 +8,7 @@ namespace UretimTakibi.Web.Controllers;
 
 [Authorize(Roles = ProductionRoles.Quality)]
 [Route("kalite")]
-public sealed class QualityController(QualityService service) : Controller
+public sealed class QualityController(QualityService service, ProductionService production) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken token) => View(await service.GetOverviewAsync(token));
@@ -23,12 +23,23 @@ public sealed class QualityController(QualityService service) : Controller
         => SaveAsync(() => service.DecideAsync(id, form.Decision.GetValueOrDefault(), form.Reason, Actor(), token),
             "Kalite kararı kaydedildi.");
 
-    private async Task<IActionResult> SaveAsync(Func<Task> change, string success)
+    [HttpPost("is-emri/{orderId:guid}/parca-lot/{lotId:guid}/bloke-et")]
+    public Task<IActionResult> BlockPart(Guid orderId, Guid lotId, QualityReasonForm form, CancellationToken token)
+        => SaveAsync(() => production.BlockPartLotAsync(new(orderId, lotId, form.Reason, Actor()), token),
+            "Parça lotu karantinaya alındı.", orderId);
+
+    [HttpPost("is-emri/{orderId:guid}/bildirim/{reportId:guid}/iskarta")]
+    public Task<IActionResult> ConfirmScrap(Guid orderId, Guid reportId, QualityScrapForm form, CancellationToken token)
+        => SaveAsync(() => production.ConfirmQualityScrapAsync(new(orderId, reportId, form.ExpectedVersion.GetValueOrDefault(),
+                form.RequestId, form.Quantity.GetValueOrDefault(), form.Reason, Actor()), token),
+            "Kesin ıskarta kaydedildi.", orderId);
+
+    private async Task<IActionResult> SaveAsync(Func<Task> change, string success, Guid? orderId = null)
     {
         if (!ModelState.IsValid)
         {
             TempData["Error"] = "İşlemi tamamlamak için gerekli alanları doldur.";
-            return RedirectToAction(nameof(Index));
+            return BackToPage(orderId);
         }
 
         try
@@ -41,8 +52,12 @@ public sealed class QualityController(QualityService service) : Controller
             TempData["Error"] = error.Message;
         }
 
-        return RedirectToAction(nameof(Index));
+        return BackToPage(orderId);
     }
+
+    private IActionResult BackToPage(Guid? orderId) => orderId is { } id
+        ? RedirectToAction("Details", "Orders", new { id })
+        : RedirectToAction(nameof(Index));
 
     private string Actor() => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 }

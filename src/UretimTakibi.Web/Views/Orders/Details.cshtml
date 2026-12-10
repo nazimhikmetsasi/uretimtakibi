@@ -39,7 +39,11 @@
                 <button type="submit">@(active is null ? "İş emrini başlat ve lotu onayla" : "Yeni lotu onayla")</button>
             </form>
         </section>
-        @if (active is not null)
+        @if (active?.IsQuarantined == true)
+        {
+            <p class="error" role="status">Aktif parça lotu karantinada. Üretime devam etmek için yeni bir parça lotu aç.</p>
+        }
+        @if (active is not null && !active.IsQuarantined)
         {
             <section>
                 <h2>Üretim bildirimi</h2>
@@ -88,7 +92,7 @@ else
         {
             <tr>
                 <th scope="row">@lot.Code</th><td>@lot.MaterialCode</td><td>@(lot.ClosedAt is null ? "Açık" : "Kapalı")</td>
-                <td>@(lot.Quality is {} quality ? QualityLabels.Display(quality.Decision) : "–")</td><td>@lot.Good</td><td>@lot.Scrap</td>
+                <td>@(lot.IsQuarantined ? "Karantinada" : lot.Quality is { } quality ? QualityLabels.Display(quality.Decision) : "–")</td><td>@lot.Good</td><td>@lot.Scrap</td>
             </tr>
         }
         </tbody>

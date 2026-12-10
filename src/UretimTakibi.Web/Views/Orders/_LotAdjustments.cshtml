@@ -1,23 +1,52 @@
 @model (OrderDetails Order, LotDetails Lot)
 @{
     var lot = Model.Lot;
+    var isQuality = User.IsInRole(ProductionRoles.Quality);
 }
 <section class="lot-history">
     <h3>@lot.Code · @lot.MaterialCode</h3>
+    @if (lot.DirectBlock is { } block)
+    {
+        <p><strong>Doğrudan karantinada</strong> · @block.Reason
+            · <time datetime="@block.BlockedAt.ToString("o")">@ProductionLocalTime.Display(block.BlockedAt)</time></p>
+    }
+    @if (isQuality && !lot.IsQuarantined)
+    {
+        <details>
+            <summary>Parça lotunu bloke et</summary>
+            <form method="post" asp-controller="Quality" asp-action="BlockPart"
+                  asp-route-orderId="@Model.Order.Order.Id" asp-route-lotId="@lot.Id" class="stack">
+                <p>Onay, bu parça lotunu karantinaya alır.</p>
+                <label>Blokaj gerekçesi <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
+                <button type="submit">Parça lotunu karantinaya al</button>
+            </form>
+        </details>
+    }
     @if (lot.Reports.Count == 0) { <p>Bu lotta henüz bildirim yok.</p> }
     @foreach (var report in lot.Reports)
     {
         <details>
             <summary>@ProductionLocalTime.Display(report.ProducedAt) · @report.Good sağlam / @report.Scrap hatalı</summary>
             <partial name="_ReportHistory" model="report" />
+            @if (isQuality && lot.IsQuarantined && report.Good > 0 && report.Scrap < int.MaxValue)
+            {
+                <form method="post" asp-controller="Quality" asp-action="ConfirmScrap"
+                      asp-route-orderId="@Model.Order.Order.Id" asp-route-reportId="@report.Id" class="stack">
+                    <input type="hidden" name="ExpectedVersion" value="@report.Version">
+                    <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
+                    <label>Kesinleşen ek ıskarta adedi <input type="number" name="Quantity" min="1" max="@Math.Min(report.Good, int.MaxValue - report.Scrap)" required></label>
+                    <label>Gerekçe <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
+                    <button type="submit">Kesin ıskartayı kaydet</button>
+                </form>
+            }
             @if (Model.Order.EditableReports.Contains(report.Id))
             {
                 <form method="post" asp-action="Correct" asp-route-id="@Model.Order.Order.Id" class="stack">
                     <input type="hidden" name="ReportId" value="@report.Id">
                     <input type="hidden" name="ExpectedVersion" value="@report.Version">
                     <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
-                    <label>Sağlam adet <input type="number" name="Good" min="0" value="@report.Good" required></label>
-                    <label>Hatalı adet <input type="number" name="Scrap" min="0" value="@report.Scrap" required></label>
+                    <label>Bildirilen sağlam adet <input type="number" name="Good" min="@report.QualityScrap" value="@report.ReportedGood" required></label>
+                    <label>Bildirilen hatalı adet <input type="number" name="Scrap" min="0" value="@report.ReportedScrap" required></label>
                     <label>Gerekçe <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
                     <button type="submit">Düzeltmeyi kaydet</button>
                 </form>

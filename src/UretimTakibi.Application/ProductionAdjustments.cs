@@ -20,13 +20,11 @@ public sealed partial class ProductionService
         var reason = RequireReason(command.Reason);
         return repository.ChangeAsync(command.OrderId, (order, _) =>
         {
-            var reportLot = order.PartLots.SingleOrDefault(lot => lot.Reports.Any(report => report.Id == command.ReportId))
-                ?? throw new ProductionRuleException(ProductionError.NotFound, "Üretim bildirimi bulunamadı.");
-            var report = reportLot.Reports.Single(item => item.Id == command.ReportId);
+            var (reportLot, report) = FindReport(order, command.ReportId);
             var replay = report.Revisions.SingleOrDefault(revision => revision.RequestId == command.RequestId);
             if (replay is not null)
             {
-                if (replay.ChangedBy != command.Actor.Id || replay.Good != command.Good || replay.Scrap != command.Scrap
+                if (replay.AdditionalQualityScrap != 0 || replay.ChangedBy != command.Actor.Id || replay.Good != command.Good || replay.Scrap != command.Scrap
                     || replay.Reason != reason || replay.Version - 1 != command.ExpectedVersion)
                     throw Conflict("Bu düzeltme isteği daha önce farklı bilgilerle kaydedildi.");
                 return Task.FromResult(Details(report));
@@ -36,13 +34,15 @@ public sealed partial class ProductionService
             var current = Details(report);
             if (command.ExpectedVersion != current.Version)
                 throw Conflict("Bildirim başka bir işlemle değişti. Güncel adetleri kontrol et.");
-            if (current.Good == command.Good && current.Scrap == command.Scrap)
+            if (command.Good < current.QualityScrap || command.Scrap > int.MaxValue - current.QualityScrap)
+                throw new ProductionRuleException(ProductionError.InvalidQuantity, "Düzeltilen adetler kesinleşen kalite ıskartasını karşılamalı ve adet sınırını aşmamalı.");
+            if (current.ReportedGood == command.Good && current.ReportedScrap == command.Scrap)
                 throw Conflict("Düzeltme için adetlerden en az birini değiştir.");
 
             report.Revisions.Add(new ProductionRevision
             {
                 Id = Guid.NewGuid(), ReportId = report.Id, RequestId = command.RequestId,
-                Version = current.Version + 1, PreviousGood = current.Good, PreviousScrap = current.Scrap,
+                Version = current.Version + 1, PreviousGood = current.ReportedGood, PreviousScrap = current.ReportedScrap,
                 Good = command.Good, Scrap = command.Scrap,
                 Reason = reason, ChangedAt = clock.GetUtcNow(), ChangedBy = command.Actor.Id
             });
@@ -83,6 +83,7 @@ public sealed partial class ProductionService
                 QualityService.QueueReview(lot, now);
             }
 
+            EnsurePartLotAvailable(lot, producedAt);
             return AddReport(order, lot, reportCommand, producedAt, now, reason);
         }, token);
     }
