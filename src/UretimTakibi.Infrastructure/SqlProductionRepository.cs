@@ -22,7 +22,10 @@ public sealed class SqlProductionRepository(ProductionDbContext database) : IPro
             .OrderBy(lot => lot.Code).ToListAsync(cancellationToken);
 
     public Task<MaterialLot?> GetMaterialAsync(Guid materialId, CancellationToken cancellationToken)
-        => database.MaterialLots.SingleOrDefaultAsync(lot => lot.Id == materialId, cancellationToken);
+        => MaterialLotLock.LoadAsync(database, materialId, cancellationToken);
+
+    public Task<PartLotReview?> GetReviewAsync(Guid partLotId, CancellationToken cancellationToken)
+        => database.Set<PartLotReview>().SingleOrDefaultAsync(item => item.PartLotId == partLotId, cancellationToken);
 
     public async Task<TResult> ChangeAsync<TResult>(
         Guid orderId, Func<WorkOrder, CancellationToken, Task<TResult>> change, CancellationToken cancellationToken)
@@ -62,6 +65,7 @@ public sealed class SqlProductionRepository(ProductionDbContext database) : IPro
     private IQueryable<WorkOrder> OrderQuery()
         => database.WorkOrders.AsSingleQuery().Include(order => order.Line).Include(order => order.Product).Include(order => order.Shift)
             .Include(order => order.PartLots).ThenInclude(lot => lot.MaterialLot)
+            .Include(order => order.PartLots).ThenInclude(lot => lot.Review)
             .Include(order => order.Shift).ThenInclude(shift => shift.Supervisors)
             .Include(order => order.PartLots).ThenInclude(lot => lot.Reports).ThenInclude(report => report.Revisions);
 }

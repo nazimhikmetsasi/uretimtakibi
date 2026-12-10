@@ -36,4 +36,11 @@ dotnet run --project tests/UretimTakibi.Tests
 - `vardiya` hesabı, güncel lot ve adetleri kontrol edip kapatmayı onaylar. İş emriyle birlikte aktif parça lotu kapanır.
 - İlk sürümün demo veritabanını kullanıyorsan uygulamayı açmadan önce `dotnet ef database update` adımını tekrar çalıştır. Demo yükleme, mevcut örnek vardiyaya sorumlu atamasını ekler ve önceki bildirimleri korur.
 
+## Kalite blokajı ve inceleme
+
+- `operator` ile `SAC-012` ve `SAC-013` kullanarak ayrı parça lotlarında üretim bildir.
+- `kalite` hesabıyla Kalite ekranına gir ve `SAC-012` lotunu gerekçeyle bloke et. Bu saca bağlı bildirimli parça lotları inceleme listesinde görünür. Blokaj, yeni üretim bildirimlerini engeller.
+- İlgili parça lotu üzerinden izlenebilirlik ve iş emrine ulaş. İnceleme kaydında karantina ya da serbest bırakma kararını gerekçeyle kaydet. Karar izlenebilirlik ekranında da görünür.
+- Önceki demo veritabanını kullanıyorsan yeni migration için kurulumdaki `dotnet ef database update` adımını yeniden çalıştır.
+
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

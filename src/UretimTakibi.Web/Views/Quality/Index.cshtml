@@ -1,0 +1,69 @@
+@using UretimTakibi.Domain
+@model QualityOverview
+@{ ViewData["Title"] = "Lot kalite incelemesi"; }
+
+<h1>Lot kalite incelemesi</h1>
+@if (TempData["Success"] is string success) { <p class="success" role="status">@success</p> }
+@if (TempData["Error"] is string error) { <p class="error" role="alert">@error</p> }
+
+<h2>Sac lotları</h2>
+@if (Model.Materials.Count == 0)
+{
+    <p>Gösterilecek sac lotu yok.</p>
+}
+@foreach (var lot in Model.Materials)
+{
+    <section class="lot-history">
+        <h3>@lot.Code</h3>
+        @if (lot.BlockedAt is { } blockedAt)
+        {
+            <p><strong>Bloke</strong> · <time datetime="@blockedAt.ToString("o")">@ProductionLocalTime.Display(blockedAt)</time></p>
+            @if (lot.BlockReason is not null) { <p>@lot.BlockReason</p> }
+        }
+        else
+        {
+            <details>
+                <summary>Sac lotunu bloke et</summary>
+                <form method="post" asp-action="Block" asp-route-id="@lot.Id" class="stack">
+                    <label>Blokaj gerekçesi <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
+                    <button type="submit">Blokajı kaydet</button>
+                </form>
+            </details>
+        }
+    </section>
+}
+
+<h2>Parça lotu incelemeleri</h2>
+@if (Model.Reviews.Count == 0)
+{
+    <p>İnceleme kaydı yok.</p>
+}
+@foreach (var review in Model.Reviews)
+{
+    <section class="lot-history" data-part-lot="@review.PartCode">
+        <h3><a asp-controller="Trace" asp-action="Index" asp-route-lot="@review.PartCode">@review.PartCode</a></h3>
+        <p>Sac lotu @review.MaterialCode · İş emri <a asp-controller="Orders" asp-action="Details" asp-route-id="@review.WorkOrderId">@review.WorkOrderNumber</a></p>
+        <p><strong>@QualityLabels.Display(review.Decision)</strong></p>
+        @if (review.DecidedAt is { } decidedAt)
+        {
+            <p><time datetime="@decidedAt.ToString("o")">@ProductionLocalTime.Display(decidedAt)</time> · @review.DecisionReason</p>
+        }
+        else
+        {
+            var waited = (long)Math.Max(0, (Model.ObservedAt - review.QueuedAt).TotalMinutes);
+            <p><time datetime="@review.QueuedAt.ToString("o")">@ProductionLocalTime.Display(review.QueuedAt)</time> · @waited dk bekliyor</p>
+            <form method="post" asp-action="Decide" asp-route-id="@review.PartLotId" class="stack">
+                <label>
+                    Karar
+                    <select name="Decision" required>
+                        <option value="">Seç</option>
+                        <option value="@QualityDisposition.Quarantined">Karantinaya al</option>
+                        <option value="@QualityDisposition.Cleared">Serbest bırak</option>
+                    </select>
+                </label>
+                <label>Karar gerekçesi <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
+                <button type="submit">Kalite kararını kaydet</button>
+            </form>
+        }
+    </section>
+}

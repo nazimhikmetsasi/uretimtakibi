@@ -82,13 +82,13 @@ else
 {
     <div class="table-wrap">
     <table>
-        <thead><tr><th scope="col">Parça lotu</th><th scope="col">Sac lotu</th><th scope="col">Durum</th><th scope="col">Sağlam</th><th scope="col">Hatalı</th></tr></thead>
+        <thead><tr><th scope="col">Parça lotu</th><th scope="col">Sac lotu</th><th scope="col">Durum</th><th scope="col">Kalite</th><th scope="col">Sağlam</th><th scope="col">Hatalı</th></tr></thead>
         <tbody>
         @foreach (var lot in Model.Lots)
         {
             <tr>
                 <th scope="row">@lot.Code</th><td>@lot.MaterialCode</td><td>@(lot.ClosedAt is null ? "Açık" : "Kapalı")</td>
-                <td>@lot.Good</td><td>@lot.Scrap</td>
+                <td>@(lot.Quality is {} quality ? QualityLabels.Display(quality.Decision) : "–")</td><td>@lot.Good</td><td>@lot.Scrap</td>
             </tr>
         }
         </tbody>

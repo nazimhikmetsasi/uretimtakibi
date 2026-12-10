@@ -34,6 +34,8 @@ public sealed class MaterialLot
     public Guid Id { get; init; }
     public required string Code { get; init; }
     public DateTimeOffset? BlockedAt { get; set; }
+    public string? BlockedBy { get; set; }
+    public string? BlockReason { get; set; }
 }
 
 public sealed class WorkOrder
@@ -69,6 +71,7 @@ public sealed class PartLot
     public required string OpenedBy { get; init; }
     public DateTimeOffset? ClosedAt { get; set; }
     public List<ProductionReport> Reports { get; } = [];
+    public PartLotReview? Review { get; set; }
 }
 
 public sealed class ProductionReport

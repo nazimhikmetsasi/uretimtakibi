@@ -78,19 +78,19 @@ public sealed partial class ProductionService(IProductionRepository repository, 
         EnsureRequest(command.RequestId, command.Actor);
         EnsureQuantities(command.Good, command.Scrap);
 
-        return repository.ChangeAsync(command.OrderId, (order, _) =>
+        return repository.ChangeAsync(command.OrderId, async (order, token) =>
         {
             var repeated = ReplayedReport(order, command);
-            if (repeated is not null) return Task.FromResult(Details(repeated));
+            if (repeated is not null) return Details(repeated);
 
             EnsureOpen(order);
             var lot = FindLot(order, command.PartLotId);
             if (lot.ClosedAt is not null)
                 throw new ProductionRuleException(ProductionError.Closed, "Parça lotu kapandı. Güncel lotu kontrol et.");
-            EnsureMaterialAvailable(lot.MaterialLot);
+            EnsureMaterialAvailable(await GetSourceMaterialAsync(lot, token));
 
             var now = clock.GetUtcNow();
-            return Task.FromResult(AddReport(order, lot, command, now, now));
+            return AddReport(order, lot, command, now, now);
         }, cancellationToken);
     }
 
@@ -118,6 +118,10 @@ public sealed partial class ProductionService(IProductionRepository repository, 
         order.ActivityVersion++;
         return Details(report);
     }
+
+    private async Task<MaterialLot> GetSourceMaterialAsync(PartLot lot, CancellationToken token)
+        => await repository.GetMaterialAsync(lot.MaterialLotId, token)
+            ?? throw new ProductionRuleException(ProductionError.NotFound, "Kaynak sac lotu bulunamadı.");
 
     private static PartLot FindLot(WorkOrder order, Guid lotId)
         => order.PartLots.SingleOrDefault(lot => lot.Id == lotId)
@@ -163,8 +167,11 @@ public sealed partial class ProductionService(IProductionRepository repository, 
     {
         var reports = lot.Reports.OrderByDescending(report => report.RecordedAt).ThenBy(report => report.Id)
             .Select(Details).ToArray();
+        var quality = lot.Review is { } review
+            ? new LotQualityDetails(review.QueuedAt, review.Decision, review.DecisionReason)
+            : null;
         return new(lot.Id, lot.Code, lot.MaterialLot.Code, lot.ClosedAt,
-            reports.Sum(report => (long)report.Good), reports.Sum(report => (long)report.Scrap), reports);
+            reports.Sum(report => (long)report.Good), reports.Sum(report => (long)report.Scrap), reports, quality);
     }
 
     private static ReportDetails Details(ProductionReport report)

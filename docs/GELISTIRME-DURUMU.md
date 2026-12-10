@@ -1,13 +1,12 @@
 # Geliştirme durumu
 
-## 9 Aralık 2026 — Paket 1, ikinci bölüm
+## 10 Aralık 2026 — Paket 2, sac lotu blokajı ve kalite incelemesi
 
-- Birinci bölümün commit’i `035177e`. Sentetik iş emri, sac lotu değişimi, üretim bildirimi ve izlenebilirlik çalışıyor.
-- İkinci bölümün dosyaları proje klasöründe. Bu bölümün commit ve push işlemlerini proje sahibi yapacak. GitHub deposu `nazimhikmetsasi/uretimtakibi`.
-- Düzeltme geçmişi ilk adetleri korur. Yeni sürüm, önceki ve güncel değerler, gerekçe, kullanıcı ve zaman saklanır. Toplamlar son sürümden hesaplanır. Aynı düzeltme tekrar geldiğinde yeni kayıt oluşmaz.
-- Eksik bildirim ayrı satırdır. Gerçek üretim zamanı ile sisteme giriş zamanı ayrı saklanır. Açık lotta operatör kendi bildirimini düzeltebilir ve eksik bildirim ekleyebilir. Kapanış sonrası işlemlere ilgili vardiyaya atanmış sorumlu yetkilidir.
-- Vardiya sorumlusu güncel emri kontrol edip onayladığında emir ve aktif parça lotu birlikte kapanır. Yeni bir bildirim veya düzeltme yapıldıysa eski kapanış onayı reddedilir.
-- EF Core migration `20261209132346_ProductionAuditAndOrderClosure` mevcut kayıtları korur. Yerel demo veritabanına geçerken README’deki `dotnet ef database update` adımını yeniden çalıştır.
-- Doğrulama: 12/12 xUnit testi. SQL Server 2025 Express üzerinde ilk sürümün kayıtlarını oluşturarak migration, düzeltme ve yeniden oynatma, eski kapanış onayının reddi, kapanış, geçmiş bildirim ve yetki sınırı doğrulandı.
-- Graphify kaynak kodla yenilendi. Çıktılar `graphify-out/` altında.
-- Sıradaki iş paketi, kalite ekranındaki lot blokajı ve ilişkili parça lotlarının incelemeye alınması.
+- Paket 1’in son doğrulanan commit’i `07cb866`. Bildirim düzeltmesi, eksik bildirim ve iş emri kapanışı çalışıyor.
+- Kalite sorumlusu sac lotunu gerekçesiyle bloke eder. Bloke sac için yeni üretim kaydı reddedilir. Yalnızca o sacla üretilip bildirimi bulunan parça lotları kalite inceleme listesine girer.
+- Kalite sorumlusu etkilenen lotu, iş emrini, üretim bildirimlerini ve bekleme süresini görür. Karantina ya da serbest bırakma kararı, gerekçesiyle kaydedilir. Karar lot izlenebilirliğinde görünür.
+- Blokaj öncesi gerçekten üretilmiş ve sonradan bildirilen lot, ilk inceleme yoksa bir kez inceleme listesine girer. Mevcut karar geçmişi korunur.
+- Doğrulama: 15/15 xUnit testi geçti. Geçici SQL Server veritabanında sac blokajı, kapsam dışı lot, operatör yetki reddi, karantina onayı ve geçmiş bildirim uçtan uca doğrulandı. Graphify kaynak kodla yenilendi.
+- EF Core migration `20261210061256_MaterialLotQualityReview`. Yerel demo açılmadan önce README’deki veritabanı güncelleme adımını çalıştır.
+- Bu dilimin commit ve push işlemlerini proje sahibi yapacak.
+- Sıradaki dilim, doğrudan parça lotu blokajı ve kesin ıskarta kararını üretim kayıtlarına yansıtma.

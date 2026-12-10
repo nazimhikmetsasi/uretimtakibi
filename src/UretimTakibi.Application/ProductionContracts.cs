@@ -2,7 +2,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Application;
 
-public enum ProductionError { NotFound, Conflict, InvalidQuantity, BlockedMaterial, Closed, Forbidden, InvalidTime, InvalidReason }
+public enum ProductionError { NotFound, Conflict, InvalidQuantity, BlockedMaterial, Closed, Forbidden, InvalidTime, InvalidReason, InvalidDecision }
 
 public sealed class ProductionRuleException(ProductionError error, string message) : Exception(message)
 {
@@ -22,7 +22,7 @@ public sealed record ReportDetails(Guid Id, int Good, int Scrap, DateTimeOffset 
     public string? EntryReason { get; init; }
     public IReadOnlyList<RevisionDetails> Revisions { get; init; } = [];
 }
-public sealed record LotDetails(Guid Id, string Code, string MaterialCode, DateTimeOffset? ClosedAt, long Good, long Scrap, IReadOnlyList<ReportDetails> Reports);
+public sealed record LotDetails(Guid Id, string Code, string MaterialCode, DateTimeOffset? ClosedAt, long Good, long Scrap, IReadOnlyList<ReportDetails> Reports, LotQualityDetails? Quality = null);
 public sealed record OrderDetails(OrderSummary Order, IReadOnlyList<LotDetails> Lots, IReadOnlyList<MaterialOption> Materials,
     LotDetails? ActiveLot, long Good, long Scrap, bool TargetReached)
 {
@@ -41,5 +41,6 @@ public interface IProductionRepository
     Task<WorkOrder?> FindOrderByLotAsync(string lotCode, CancellationToken cancellationToken);
     Task<IReadOnlyList<MaterialLot>> ListMaterialsAsync(CancellationToken cancellationToken);
     Task<MaterialLot?> GetMaterialAsync(Guid materialId, CancellationToken cancellationToken);
+    Task<PartLotReview?> GetReviewAsync(Guid partLotId, CancellationToken cancellationToken);
     Task<TResult> ChangeAsync<TResult>(Guid orderId, Func<WorkOrder, CancellationToken, Task<TResult>> change, CancellationToken cancellationToken);
 }

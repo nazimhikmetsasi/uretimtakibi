@@ -226,8 +226,16 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BlockReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<DateTimeOffset?>("BlockedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("BlockedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -298,6 +306,36 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("PartLot");
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.PartLotReview", b =>
+                {
+                    b.Property<Guid>("PartLotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DecidedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("Decision")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset>("QueuedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("PartLotId");
+
+                    b.ToTable("PartLotReviews", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PartLotReviews_Decision", "([Decision] IS NULL AND [DecidedAt] IS NULL AND [DecidedBy] IS NULL AND [DecisionReason] IS NULL) OR ([Decision] IS NOT NULL AND [Decision] IN (1, 2) AND [DecidedAt] IS NOT NULL AND [DecidedBy] IS NOT NULL AND [DecisionReason] IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("UretimTakibi.Domain.Product", b =>
@@ -625,6 +663,17 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.Navigation("MaterialLot");
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.PartLotReview", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.PartLot", "PartLot")
+                        .WithOne("Review")
+                        .HasForeignKey("UretimTakibi.Domain.PartLotReview", "PartLotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PartLot");
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.ProductionReport", b =>
                 {
                     b.HasOne("UretimTakibi.Domain.Shift", null)
@@ -695,6 +744,8 @@ namespace UretimTakibi.Infrastructure.Migrations
             modelBuilder.Entity("UretimTakibi.Domain.PartLot", b =>
                 {
                     b.Navigation("Reports");
+
+                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("UretimTakibi.Domain.ProductionReport", b =>

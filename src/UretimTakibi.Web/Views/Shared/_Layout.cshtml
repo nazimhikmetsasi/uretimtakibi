@@ -14,6 +14,10 @@
         {
             <a asp-controller="Trace" asp-action="Index">İzlenebilirlik</a>
         }
+        @if (User.IsInRole(ProductionRoles.Quality))
+        {
+            <a asp-controller="Quality" asp-action="Index">Kalite</a>
+        }
         @if (User.Identity?.IsAuthenticated == true)
         {
             <form method="post" asp-controller="Account" asp-action="Logout">

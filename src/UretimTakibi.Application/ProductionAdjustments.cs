@@ -58,10 +58,10 @@ public sealed partial class ProductionService
         var reason = RequireReason(command.Reason);
         var reportCommand = new RecordProduction(command.OrderId, command.PartLotId, command.RequestId,
             command.Good, command.Scrap, command.Actor.Id);
-        return repository.ChangeAsync(command.OrderId, (order, _) =>
+        return repository.ChangeAsync(command.OrderId, async (order, cancellationToken) =>
         {
             var replay = ReplayedReport(order, reportCommand, command.ProducedAt, reason);
-            if (replay is not null) return Task.FromResult(Details(replay));
+            if (replay is not null) return Details(replay);
 
             var lot = FindLot(order, command.PartLotId);
             EnsureCanAdjust(order, lot, command.Actor);
@@ -73,10 +73,17 @@ public sealed partial class ProductionService
                 || order.Shift.ClosedAt is { } shiftEnd && producedAt > shiftEnd)
                 throw new ProductionRuleException(ProductionError.InvalidTime, "Üretim zamanı lot, iş emri ve vardiyanın açık olduğu aralıkta olmalı.");
 
-            if (lot.MaterialLot.BlockedAt is { } blockedAt && producedAt >= blockedAt)
-                throw new ProductionRuleException(ProductionError.BlockedMaterial, "Bu üretim zamanı sac lotunun blokajından önce olmalı.");
+            var material = await GetSourceMaterialAsync(lot, cancellationToken);
+            if (material.BlockedAt is { } blockedAt)
+            {
+                if (producedAt >= blockedAt)
+                    throw new ProductionRuleException(ProductionError.BlockedMaterial, "Bu üretim zamanı sac lotunun blokajından önce olmalı.");
 
-            return Task.FromResult(AddReport(order, lot, reportCommand, producedAt, now, reason));
+                lot.Review ??= await repository.GetReviewAsync(lot.Id, cancellationToken);
+                QualityService.QueueReview(lot, now);
+            }
+
+            return AddReport(order, lot, reportCommand, producedAt, now, reason);
         }, token);
     }
 
@@ -100,7 +107,7 @@ public sealed partial class ProductionService
             return Task.FromResult(Summary(order));
         }, token);
 
-    private static string RequireReason(string input)
+    internal static string RequireReason(string input)
     {
         var reason = input.Trim();
         if (reason.Length is 0 or > MaxReasonLength)

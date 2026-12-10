@@ -41,6 +41,8 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
         model.Entity<MaterialLot>(lot =>
         {
             lot.Property(item => item.Code).HasMaxLength(32);
+            lot.Property(item => item.BlockedBy).HasMaxLength(450);
+            lot.Property(item => item.BlockReason).HasMaxLength(ProductionService.MaxReasonLength);
             lot.HasIndex(item => item.Code).IsUnique();
         });
         model.Entity<WorkOrder>(order =>
@@ -67,6 +69,19 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
             lot.HasOne<WorkOrder>().WithMany(item => item.PartLots).HasForeignKey(item => item.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
             lot.HasOne(item => item.MaterialLot).WithMany().HasForeignKey(item => item.MaterialLotId).OnDelete(DeleteBehavior.Restrict);
             lot.HasOne<PartLot>().WithMany().HasForeignKey(item => item.PreviousPartLotId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<PartLotReview>(review =>
+        {
+            review.ToTable("PartLotReviews", table => table.HasCheckConstraint("CK_PartLotReviews_Decision",
+                "([Decision] IS NULL AND [DecidedAt] IS NULL AND [DecidedBy] IS NULL AND [DecisionReason] IS NULL) OR "
+                + "([Decision] IS NOT NULL AND [Decision] IN (1, 2) AND [DecidedAt] IS NOT NULL AND "
+                + "[DecidedBy] IS NOT NULL AND [DecisionReason] IS NOT NULL)"));
+            review.HasKey(item => item.PartLotId);
+            review.Property(item => item.PartLotId).ValueGeneratedNever();
+            review.Property(item => item.DecidedBy).HasMaxLength(450);
+            review.Property(item => item.DecisionReason).HasMaxLength(ProductionService.MaxReasonLength);
+            review.HasOne(item => item.PartLot).WithOne(item => item.Review)
+                .HasForeignKey<PartLotReview>(item => item.PartLotId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<ProductionReport>(report =>
         {

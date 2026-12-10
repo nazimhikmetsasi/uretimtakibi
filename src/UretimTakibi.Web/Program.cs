@@ -11,6 +11,8 @@ var connectionString = builder.Configuration.GetConnectionString("Production")
 builder.Services.AddDbContext<ProductionDbContext>(options => options.UseSqlServer(connectionString));
 builder.Services.AddScoped<IProductionRepository, SqlProductionRepository>();
 builder.Services.AddScoped<ProductionService>();
+builder.Services.AddScoped<IQualityRepository, SqlQualityRepository>();
+builder.Services.AddScoped<QualityService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<ProductionDbContext>();
 builder.Services.ConfigureApplicationCookie(options => options.LoginPath = "/oturum");
