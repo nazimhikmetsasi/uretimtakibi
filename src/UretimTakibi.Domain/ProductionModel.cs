@@ -86,6 +86,7 @@ public sealed class ProductionReport
     public Guid WorkOrderId { get; init; }
     public Guid PartLotId { get; init; }
     public Guid ShiftId { get; init; }
+    public Shift Shift { get; set; } = null!;
     public Guid RequestId { get; init; }
     public int GoodQuantity { get; init; }
     public int ScrapQuantity { get; init; }

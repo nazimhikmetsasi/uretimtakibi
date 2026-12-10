@@ -26,7 +26,7 @@
     @foreach (var report in lot.Reports)
     {
         <details>
-            <summary>@ProductionLocalTime.Display(report.ProducedAt) · @report.Good sağlam / @report.Scrap hatalı</summary>
+            <summary>@ProductionLocalTime.Display(report.ProducedAt) · @report.ShiftCode · @report.Good sağlam / @report.Scrap hatalı</summary>
             <partial name="_ReportHistory" model="report" />
             @if (isQuality && lot.IsQuarantined && report.Good > 0 && report.Scrap < int.MaxValue)
             {

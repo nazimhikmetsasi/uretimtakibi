@@ -34,6 +34,7 @@ public class ReportForm : QuantityForm
 {
     public Guid PartLotId { get; set; }
     public Guid RequestId { get; set; }
+    public Guid? ExpectedShiftId { get; set; }
 }
 
 public sealed class MissingReportForm : ReportForm

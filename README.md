@@ -55,7 +55,13 @@ dotnet run --project tests/UretimTakibi.Tests
 - Mevcut demo veritabanında önce yerel kurulumdaki `dotnet ef database update` adımını çalıştır.
 - `vardiya` hesabıyla **Vardiyalar ve duruşlar** ekranında **Gündüz** adında, 08.00’de başlayan ve 480 dakika süren bir şablon ekle. Örneğin 12.00–12.30 molası için başlangıç ve bitiş alanlarına 240 ve 270 gir.
 - Tarih ve şablonu seçerek yeni bir vardiya planla. Örnek iş emrinin vardiyasını planlamak için **Mevcut VARDIYA-01 planlansın** seçeneğini kullan. Böylece iş emrinin mevcut vardiya bağlantısı korunur.
-- Atanmış sorumlu tek bir vardiya planını gerekçeyle düzeltebilir. Planlanan bitişten sonra, bağlı açık iş emirleri tamamlanınca vardiya kapanabilir. Kapanış sonrası plan düzeltmeleri **Plan geçmişi** altında eski ve yeni saatlerle görünür.
+- Atanmış sorumlu tek bir vardiya planını gerekçeyle düzeltebilir. Planlanan bitişten sonra vardiya kapanabilir. Açık emir ve kasa sonraki vardiyada kullanılabilir. Kapanış sonrası plan düzeltmeleri **Plan geçmişi** altında eski ve yeni saatlerle görünür.
 - `operator` hesabıyla hattı seç, nedeni belirt ve duruşu başlat. Hat çalışmaya döndüğünde duruşu bitir. Geçmiş bir duruş eksikse gerçek başlangıcı, bitişi, nedeni ve geç kayıt gerekçesini gir. Gece yarısını aşan kayıt iki günün görünümünde de bulunur.
+
+## Üretim bildiriminde vardiya
+
+- Bildirim ekranında aktif üretim vardiyası görünür. Aynı iş emri ve kasa yeni vardiyada devam edebilir. İş emrine atanan vardiya ile tek tek bildirimlerin üretim vardiyası izlenebilirlik ekranında ayrı görünür.
+- Vardiya değişirken açık kalan normal bildirim formunu yenile. Önceki vardiyada üretilen parçaları **Eksik bildirim ekle** üzerinden gerçek üretim saatiyle gir. Kapanan vardiyaya kayıt ve düzeltme, o vardiyaya atanmış sorumlu tarafından yapılır.
+- İlk demo hattında henüz vardiya planı tanımlı değilse kayıtlar iş emrine atanan vardiyaya bağlanır. Hat planlandıktan sonra üretim saatini kapsayan bir vardiya gerekir. Eski bildirimler kaydedildikleri vardiyayı korur.
 
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

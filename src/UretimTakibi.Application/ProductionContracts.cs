@@ -10,7 +10,10 @@ public sealed class ProductionRuleException(ProductionError error, string messag
 }
 
 public sealed record SelectMaterial(Guid OrderId, Guid MaterialId, Guid? ExpectedPartLotId, Guid RequestId, string Actor);
-public sealed record RecordProduction(Guid OrderId, Guid PartLotId, Guid RequestId, int Good, int Scrap, string Actor);
+public sealed record RecordProduction(Guid OrderId, Guid PartLotId, Guid RequestId, int Good, int Scrap, string Actor)
+{
+    public Guid? ExpectedShiftId { get; init; }
+}
 
 public sealed record OrderSummary(Guid Id, string Number, string Product, string Line, string Shift, int Target, DateTimeOffset? ClosedAt = null, string? ClosedBy = null);
 public sealed record MaterialOption(Guid Id, string Code);
@@ -18,6 +21,8 @@ public sealed record RevisionDetails(int Version, int PreviousGood, int Previous
 
 public sealed record ReportDetails(Guid Id, int Good, int Scrap, DateTimeOffset ProducedAt, DateTimeOffset RecordedAt, string RecordedBy)
 {
+    public Guid ShiftId { get; init; }
+    public string ShiftCode { get; init; } = "";
     public int Version { get; init; }
     public int ReportedGood { get; init; }
     public int ReportedScrap { get; init; }
@@ -31,6 +36,8 @@ public sealed record OrderDetails(OrderSummary Order, IReadOnlyList<LotDetails> 
 {
     public int ActivityVersion { get; init; }
     public bool CanReportProduction { get; init; }
+    public Guid? ActiveShiftId { get; init; }
+    public string? ActiveShiftCode { get; init; }
     public bool CanClose { get; init; }
     public IReadOnlySet<Guid> EditableReports { get; init; } = new HashSet<Guid>();
     public IReadOnlySet<Guid> LotsAcceptingMissingReports { get; init; } = new HashSet<Guid>();
@@ -45,5 +52,8 @@ public interface IProductionRepository
     Task<IReadOnlyList<MaterialLot>> ListMaterialsAsync(CancellationToken cancellationToken);
     Task<MaterialLot?> GetMaterialAsync(Guid materialId, CancellationToken cancellationToken);
     Task<PartLotReview?> GetReviewAsync(Guid partLotId, CancellationToken cancellationToken);
+    Task<Shift?> FindPlannedShiftAsync(Guid lineId, DateTimeOffset producedAt, CancellationToken cancellationToken);
+    Task<bool> HasPlannedShiftsAsync(Guid lineId, CancellationToken cancellationToken);
+    Task<bool> IsLineSupervisorAsync(Guid lineId, string actorId, CancellationToken cancellationToken);
     Task<TResult> ChangeAsync<TResult>(Guid orderId, Func<WorkOrder, CancellationToken, Task<TResult>> change, CancellationToken cancellationToken);
 }

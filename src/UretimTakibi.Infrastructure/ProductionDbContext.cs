@@ -100,7 +100,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
                 .HasForeignKey(item => new { item.PartLotId, item.WorkOrderId })
                 .HasPrincipalKey(item => new { item.Id, item.WorkOrderId })
                 .OnDelete(DeleteBehavior.Restrict);
-            report.HasOne<Shift>().WithMany().HasForeignKey(item => item.ShiftId).OnDelete(DeleteBehavior.Restrict);
+            report.HasOne(item => item.Shift).WithMany().HasForeignKey(item => item.ShiftId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<ProductionRevision>(revision =>
         {

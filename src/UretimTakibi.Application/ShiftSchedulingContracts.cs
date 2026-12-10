@@ -25,7 +25,6 @@ public interface IShiftSchedulingRepository
     Task<IReadOnlyList<LineDowntime>> ListDowntimesAsync(Guid lineId, DateTimeOffset from, DateTimeOffset to, CancellationToken token);
     Task<bool> IsLineSupervisorAsync(Guid lineId, string actorId, CancellationToken token);
     Task<Shift?> GetShiftAsync(Guid lineId, Guid id, CancellationToken token);
-    Task<bool> HasOpenOrdersAsync(Guid shiftId, CancellationToken token);
     Task<bool> HasPlanOverlapAsync(Guid lineId, Guid? excludedShiftId, DateTimeOffset start, DateTimeOffset end, CancellationToken token);
     Task<LineDowntime?> FindDowntimeAsync(Guid lineId, Guid id, CancellationToken token);
     Task<bool> HasDowntimeOverlapAsync(Guid lineId, DateTimeOffset start, DateTimeOffset? end, CancellationToken token);

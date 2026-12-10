@@ -22,10 +22,6 @@ public sealed class ShiftSchedulingTests
         var initial = Assert.Single(shift.Plans);
         Assert.Equal(new DateTimeOffset(2026, 12, 8, 19, 0, 0, TimeSpan.Zero), initial.StartsAt);
         Assert.Equal(new DateTimeOffset(2026, 12, 9, 3, 0, 0, TimeSpan.Zero), initial.EndsAt);
-        store.HasOpenOrders = true;
-        await Rule(ProductionError.Conflict, () => service.CloseAsync(store.LineId, shiftId, 1, Supervisor, Cancellation));
-        Assert.Null(shift.ClosedAt);
-        store.HasOpenOrders = false;
         await service.CloseAsync(store.LineId, shiftId, 1, Supervisor, Cancellation);
         await service.ReviseAsync(store.LineId, shiftId, 1, initial.StartsAt, initial.EndsAt,
             [new(140, 160)], "Vardiya fişine göre düzeltildi.", Supervisor, Cancellation);
@@ -128,7 +124,6 @@ public sealed class ShiftSchedulingTests
     {
         public Guid LineId { get; } = Guid.NewGuid();
         public List<Shift> Shifts { get; } = [];
-        public bool HasOpenOrders { get; set; }
         public List<ShiftTemplate> Templates { get; } = [];
         public List<LineDowntime> Downtimes { get; } = [];
 
@@ -145,7 +140,6 @@ public sealed class ShiftSchedulingTests
             => Task.FromResult(actorId == Supervisor.Id);
         public Task<Shift?> GetShiftAsync(Guid lineId, Guid id, CancellationToken token)
             => Task.FromResult(Shifts.SingleOrDefault(shift => shift.Id == id));
-        public Task<bool> HasOpenOrdersAsync(Guid shiftId, CancellationToken token) => Task.FromResult(HasOpenOrders);
         public Task<bool> HasPlanOverlapAsync(Guid lineId, Guid? excludedShiftId, DateTimeOffset start, DateTimeOffset end, CancellationToken token)
             => Task.FromResult(Shifts.Where(shift => shift.Id != excludedShiftId).Select(shift => shift.Plans.MaxBy(plan => plan.Version))
                 .Any(plan => plan is not null && plan.StartsAt < end && plan.EndsAt > start));

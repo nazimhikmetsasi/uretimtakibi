@@ -4,7 +4,7 @@
     var active = Model.ActiveLot;
 }
 <h1>@Model.Order.Number</h1>
-<p>@Model.Order.Product · @Model.Order.Line · @Model.Order.Shift</p>
+<p>@Model.Order.Product · @Model.Order.Line · Atanan vardiya @Model.Order.Shift</p>
 <dl class="metrics">
     <div><dt>Hedef sağlam</dt><dd>@Model.Order.Target</dd></div>
     <div><dt>Sağlam</dt><dd>@Model.Good</dd></div>
@@ -18,6 +18,7 @@
 @if (TempData["Error"] is string error) { <p class="error" role="alert">@error</p> }
 @if (Model.CanReportProduction)
 {
+    <p>Aktif üretim vardiyası <strong>@Model.ActiveShiftCode</strong></p>
     <div class="forms">
         <section>
             <h2>Sac lotunu onayla</h2>
@@ -50,6 +51,7 @@
                 <p>Aktif kasa lotu <strong>@active.Code</strong></p>
                 <form method="post" asp-action="Record" asp-route-id="@Model.Order.Id" class="stack">
                     <input type="hidden" name="PartLotId" value="@active.Id">
+                    <input type="hidden" name="ExpectedShiftId" value="@Model.ActiveShiftId">
                     <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
                     <label for="Good">Sağlam adet</label>
                     <input type="number" id="Good" name="Good" min="0" value="0" required>
@@ -60,6 +62,10 @@
             </section>
         }
     </div>
+}
+else if (User.IsInRole(ProductionRoles.Operator) && Model.Order.ClosedAt is null)
+{
+    <p role="status">Şu an açık bir vardiya yok. Geçmiş üretim için ilgili kasa lotunun eksik bildirim bölümünü kullan.</p>
 }
 @if (Model.Order.ClosedAt is { } closedAt)
 {

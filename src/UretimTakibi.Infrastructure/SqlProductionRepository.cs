@@ -27,24 +27,34 @@ public sealed class SqlProductionRepository(ProductionDbContext database) : IPro
     public Task<PartLotReview?> GetReviewAsync(Guid partLotId, CancellationToken cancellationToken)
         => database.Set<PartLotReview>().SingleOrDefaultAsync(item => item.PartLotId == partLotId, cancellationToken);
 
+    public Task<Shift?> FindPlannedShiftAsync(Guid lineId, DateTimeOffset producedAt, CancellationToken token)
+        => database.Set<Shift>().Include(shift => shift.Supervisors)
+            .SingleOrDefaultAsync(shift => shift.LineId == lineId
+                && shift.Plans.Any(plan => plan.StartsAt <= producedAt && producedAt < plan.EndsAt
+                    && !shift.Plans.Any(later => later.Version > plan.Version)), token);
+
+    public Task<bool> HasPlannedShiftsAsync(Guid lineId, CancellationToken token)
+        => database.Set<Shift>().AnyAsync(shift => shift.LineId == lineId && shift.Plans.Any(), token);
+
+    public Task<bool> IsLineSupervisorAsync(Guid lineId, string actorId, CancellationToken token)
+        => SqlShiftSchedulingRepository.IsAssignedToLineAsync(database, lineId, actorId, token);
+
     public async Task<TResult> ChangeAsync<TResult>(
         Guid orderId, Func<WorkOrder, CancellationToken, Task<TResult>> change, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var lineId = await database.WorkOrders.Where(item => item.Id == orderId)
+            .Select(item => (Guid?)item.LineId).SingleOrDefaultAsync(cancellationToken);
+        // Take the same lock as the scheduler before choosing a shift or updating the work order.
+        if (lineId is null || !await ProductionLineLock.AcquireAsync(database, lineId.Value, cancellationToken))
+            throw new ProductionRuleException(ProductionError.NotFound, "İş emri veya üretim hattı bulunamadı.");
+
         // The SQL Server lock serializes updates and retries for one work order.
         var locked = await database.Database.SqlQuery<Guid>(
             $"""SELECT [Id] AS [Value] FROM [dbo].[WorkOrders] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId}""")
             .AnyAsync(cancellationToken);
         if (!locked)
             throw new ProductionRuleException(ProductionError.NotFound, "İş emri bulunamadı.");
-
-        // Keep a shift closure from racing a write that depends on the shift being open.
-        await database.Database.SqlQuery<Guid>(
-            $"""
-            SELECT [s].[Id] AS [Value] FROM [dbo].[Shift] AS [s] WITH (HOLDLOCK, ROWLOCK)
-            INNER JOIN [dbo].[WorkOrders] AS [w] ON [w].[ShiftId] = [s].[Id] WHERE [w].[Id] = {orderId}
-            """)
-            .SingleAsync(cancellationToken);
 
         var order = await OrderQuery().SingleAsync(item => item.Id == orderId, cancellationToken);
         var current = order.PartLots.SingleOrDefault(lot => lot.ClosedAt is null);
@@ -75,5 +85,7 @@ public sealed class SqlProductionRepository(ProductionDbContext database) : IPro
             .Include(order => order.PartLots).ThenInclude(lot => lot.MaterialLot)
             .Include(order => order.PartLots).ThenInclude(lot => lot.Review)
             .Include(order => order.Shift).ThenInclude(shift => shift.Supervisors)
+            .Include(order => order.PartLots).ThenInclude(lot => lot.Reports).ThenInclude(report => report.Shift)
+                .ThenInclude(shift => shift.Supervisors)
             .Include(order => order.PartLots).ThenInclude(lot => lot.Reports).ThenInclude(report => report.Revisions);
 }

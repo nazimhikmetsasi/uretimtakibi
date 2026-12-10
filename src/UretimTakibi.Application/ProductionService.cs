@@ -18,16 +18,26 @@ public sealed partial class ProductionService(IProductionRepository repository, 
         var alternatives = materials.Where(lot => active?.IsQuarantined == true || lot.Code != active?.MaterialCode)
             .Select(lot => new MaterialOption(lot.Id, lot.Code)).ToArray();
         var good = lots.Sum(lot => lot.Good);
+        var activeShift = actor?.IsOperator == true && order.ClosedAt is null
+            ? await ResolveShiftAsync(order, clock.GetUtcNow(), cancellationToken) : null;
+        if (activeShift?.ClosedAt is not null) activeShift = null;
+        var canEnterLateAsSupervisor = actor?.IsSupervisor == true
+            && (IsAssignedSupervisor(order.Shift, actor)
+                || await repository.IsLineSupervisorAsync(order.LineId, actor.Id, cancellationToken));
         return new(Summary(order), lots, alternatives, active, good, lots.Sum(lot => lot.Scrap), good >= order.TargetQuantity)
         {
             ActivityVersion = order.ActivityVersion,
-            CanReportProduction = actor?.IsOperator == true && IsOpen(order),
-            CanClose = actor is not null && IsAssignedSupervisor(order, actor) && order.StartedAt is not null && order.ClosedAt is null,
+            CanReportProduction = activeShift is not null,
+            ActiveShiftId = activeShift?.Id,
+            ActiveShiftCode = activeShift?.Code,
+            CanClose = actor is not null && IsAssignedSupervisor(order.Shift, actor) && order.StartedAt is not null && order.ClosedAt is null,
             EditableReports = actor is null ? new HashSet<Guid>() : order.PartLots
-                .SelectMany(lot => lot.Reports.Where(report => CanAdjust(order, lot, actor, report.RecordedBy)))
+                .SelectMany(lot => lot.Reports.Where(report => CanAdjust(order, lot, report.Shift, actor, report.RecordedBy)))
                 .Select(report => report.Id).ToHashSet(),
-            LotsAcceptingMissingReports = actor is null ? new HashSet<Guid>() : order.PartLots
-                .Where(lot => CanAdjust(order, lot, actor)).Select(lot => lot.Id).ToHashSet()
+            LotsAcceptingMissingReports = order.PartLots
+                .Where(lot => canEnterLateAsSupervisor || (actor?.IsOperator == true
+                    && order.ClosedAt is null && lot.ClosedAt is null))
+                .Select(lot => lot.Id).ToHashSet()
         };
     }
 
@@ -45,7 +55,7 @@ public sealed partial class ProductionService(IProductionRepository repository, 
                 return Details(repeated);
             }
 
-            EnsureOpen(order);
+            EnsureOrderOpen(order);
             var active = order.PartLots.SingleOrDefault(lot => lot.ClosedAt is null);
             if (active?.Id != command.ExpectedPartLotId)
                 throw Conflict("Aktif parça lotu değişti. Güncel lotu kontrol edip tekrar onayla.");
@@ -57,6 +67,7 @@ public sealed partial class ProductionService(IProductionRepository repository, 
                 throw Conflict("Bu sac lotu zaten aktif.");
 
             var now = clock.GetUtcNow();
+            await RequireOpenShiftAsync(order, now, token);
             var sequence = order.PartLots.Count == 0 ? 1 : order.PartLots.Max(lot => lot.Sequence) + 1;
             var next = new PartLot
             {
@@ -83,7 +94,7 @@ public sealed partial class ProductionService(IProductionRepository repository, 
             var repeated = ReplayedReport(order, command);
             if (repeated is not null) return Details(repeated);
 
-            EnsureOpen(order);
+            EnsureOrderOpen(order);
             var lot = FindLot(order, command.PartLotId);
             if (lot.ClosedAt is not null)
                 throw new ProductionRuleException(ProductionError.Closed, "Parça lotu kapandı. Güncel lotu kontrol et.");
@@ -91,7 +102,10 @@ public sealed partial class ProductionService(IProductionRepository repository, 
             EnsurePartLotAvailable(lot);
 
             var now = clock.GetUtcNow();
-            return AddReport(order, lot, command, now, now);
+            var shift = await RequireOpenShiftAsync(order, now, token);
+            if (command.ExpectedShiftId is { } expectedShift && expectedShift != shift.Id)
+                throw Conflict("Vardiya değişti. Önceki vardiyanın üretimini girmek için Eksik bildirim ekle seçeneğini kullan.");
+            return AddReport(order, lot, shift, command, now, now);
         }, cancellationToken);
     }
 
@@ -101,17 +115,18 @@ public sealed partial class ProductionService(IProductionRepository repository, 
         var existing = order.PartLots.SelectMany(lot => lot.Reports).SingleOrDefault(report => report.RequestId == command.RequestId);
         if (existing is not null && (existing.PartLotId != command.PartLotId || existing.GoodQuantity != command.Good
                 || existing.ScrapQuantity != command.Scrap || existing.RecordedBy != command.Actor
-                || existing.EntryReason != reason || producedAt is { } requestedTime && existing.ProducedAt != requestedTime))
+                || existing.EntryReason != reason || producedAt is { } requestedTime && existing.ProducedAt != requestedTime
+                || command.ExpectedShiftId is { } expectedShift && existing.ShiftId != expectedShift))
             throw Conflict("Bu bildirim daha önce farklı bilgilerle kaydedildi.");
         return existing;
     }
 
-    private static ReportDetails AddReport(WorkOrder order, PartLot lot, RecordProduction command,
+    private static ReportDetails AddReport(WorkOrder order, PartLot lot, Shift shift, RecordProduction command,
         DateTimeOffset producedAt, DateTimeOffset recordedAt, string? reason = null)
     {
         var report = new ProductionReport
         {
-            Id = Guid.NewGuid(), WorkOrderId = order.Id, PartLotId = lot.Id, ShiftId = order.ShiftId,
+            Id = Guid.NewGuid(), WorkOrderId = order.Id, PartLotId = lot.Id, ShiftId = shift.Id, Shift = shift,
             RequestId = command.RequestId, GoodQuantity = command.Good, ScrapQuantity = command.Scrap,
             ProducedAt = producedAt, RecordedAt = recordedAt, RecordedBy = command.Actor, EntryReason = reason
         };
@@ -148,10 +163,10 @@ public sealed partial class ProductionService(IProductionRepository repository, 
             throw Conflict("İşlem kimliği geçersiz. Sayfayı yenileyip tekrar dene.");
     }
 
-    private static void EnsureOpen(WorkOrder order)
+    private static void EnsureOrderOpen(WorkOrder order)
     {
-        if (!IsOpen(order))
-            throw new ProductionRuleException(ProductionError.Closed, "İş emri veya vardiya kapalı.");
+        if (order.ClosedAt is not null)
+            throw new ProductionRuleException(ProductionError.Closed, "İş emri kapalı.");
     }
 
     private static void EnsureMaterialAvailable(MaterialLot material)
@@ -191,6 +206,8 @@ public sealed partial class ProductionService(IProductionRepository repository, 
         return new(report.Id, reportedGood - qualityScrap, reportedScrap + qualityScrap,
             report.ProducedAt, report.RecordedAt, report.RecordedBy)
         {
+            ShiftId = report.ShiftId,
+            ShiftCode = report.Shift.Code,
             Version = revisions.LastOrDefault()?.Version ?? 0,
             EntryReason = report.EntryReason,
             Revisions = revisions,

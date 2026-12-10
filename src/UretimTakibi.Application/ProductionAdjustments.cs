@@ -30,7 +30,7 @@ public sealed partial class ProductionService
                 return Task.FromResult(Details(report));
             }
 
-            EnsureCanAdjust(order, reportLot, command.Actor, report.RecordedBy);
+            EnsureCanAdjust(order, reportLot, report.Shift, command.Actor, report.RecordedBy);
             var current = Details(report);
             if (command.ExpectedVersion != current.Version)
                 throw Conflict("Bildirim başka bir işlemle değişti. Güncel adetleri kontrol et.");
@@ -64,14 +64,18 @@ public sealed partial class ProductionService
             if (replay is not null) return Details(replay);
 
             var lot = FindLot(order, command.PartLotId);
-            EnsureCanAdjust(order, lot, command.Actor);
+
             var now = clock.GetUtcNow();
             var producedAt = command.ProducedAt.ToUniversalTime();
             if (producedAt < lot.OpenedAt || producedAt > now
                 || lot.ClosedAt is { } lotEnd && producedAt > lotEnd
-                || order.ClosedAt is { } orderEnd && producedAt > orderEnd
-                || order.Shift.ClosedAt is { } shiftEnd && producedAt > shiftEnd)
-                throw new ProductionRuleException(ProductionError.InvalidTime, "Üretim zamanı lot, iş emri ve vardiyanın açık olduğu aralıkta olmalı.");
+                || order.ClosedAt is { } orderEnd && producedAt > orderEnd)
+                throw new ProductionRuleException(ProductionError.InvalidTime, "Üretim zamanı lot ve iş emrinin açık olduğu aralıkta olmalı.");
+
+            var shift = await RequireShiftAsync(order, producedAt, cancellationToken);
+            if (shift.ClosedAt is { } shiftEnd && producedAt > shiftEnd)
+                throw new ProductionRuleException(ProductionError.InvalidTime, "Üretim zamanı vardiyanın kapanışından sonra olamaz.");
+            EnsureCanAdjust(order, lot, shift, command.Actor);
 
             var material = await GetSourceMaterialAsync(lot, cancellationToken);
             if (material.BlockedAt is { } blockedAt)
@@ -84,14 +88,14 @@ public sealed partial class ProductionService
             }
 
             EnsurePartLotAvailable(lot, producedAt);
-            return AddReport(order, lot, reportCommand, producedAt, now, reason);
+            return AddReport(order, lot, shift, reportCommand, producedAt, now, reason);
         }, token);
     }
 
     public Task<OrderSummary> CloseAsync(CloseWorkOrder command, CancellationToken token = default)
         => repository.ChangeAsync(command.OrderId, (order, _) =>
         {
-            if (!IsAssignedSupervisor(order, command.Actor))
+            if (!IsAssignedSupervisor(order.Shift, command.Actor))
                 throw Forbidden("Yalnızca bu vardiyaya atanmış sorumlu iş emrini kapatabilir.");
             if (order.ClosedAt is not null) return Task.FromResult(Summary(order));
             if (order.StartedAt is null)
@@ -116,19 +120,17 @@ public sealed partial class ProductionService
         return reason;
     }
 
-    private static bool IsAssignedSupervisor(WorkOrder order, ProductionActor actor)
-        => actor.IsSupervisor && order.Shift.Supervisors.Any(item => item.UserId == actor.Id);
+    private static bool IsAssignedSupervisor(Shift shift, ProductionActor actor)
+        => actor.IsSupervisor && shift.Supervisors.Any(item => item.UserId == actor.Id);
 
-    private static bool IsOpen(WorkOrder order) => order.ClosedAt is null && order.Shift.ClosedAt is null;
-
-    private static bool CanAdjust(WorkOrder order, PartLot lot, ProductionActor actor, string? reportOwner = null)
-        => IsOpen(order) && lot.ClosedAt is null
+    private static bool CanAdjust(WorkOrder order, PartLot lot, Shift shift, ProductionActor actor, string? reportOwner = null)
+        => order.ClosedAt is null && lot.ClosedAt is null && shift.ClosedAt is null
             ? actor.IsOperator && (reportOwner is null || reportOwner == actor.Id)
-            : IsAssignedSupervisor(order, actor);
+            : IsAssignedSupervisor(shift, actor);
 
-    private static void EnsureCanAdjust(WorkOrder order, PartLot lot, ProductionActor actor, string? reportOwner = null)
+    private static void EnsureCanAdjust(WorkOrder order, PartLot lot, Shift shift, ProductionActor actor, string? reportOwner = null)
     {
-        if (!CanAdjust(order, lot, actor, reportOwner))
+        if (!CanAdjust(order, lot, shift, actor, reportOwner))
             throw Forbidden("Açık kayıtta operatör, kapanıştan sonra atanmış vardiya sorumlusu işlem yapabilir.");
     }
 

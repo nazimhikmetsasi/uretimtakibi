@@ -46,10 +46,15 @@ public sealed class OrdersController(ProductionService service) : Controller
     {
         if (!ModelState.IsValid || form.Good is null || form.Scrap is null)
             return InvalidForm(id, "Sağlam ve hatalı adetleri tam sayı olarak doldur.");
+        if (form.ExpectedShiftId is null || form.ExpectedShiftId == Guid.Empty)
+            return InvalidForm(id, "Aktif vardiyayı görmek için sayfayı yenile.");
 
         try
         {
-            await service.RecordAsync(new(id, form.PartLotId, form.RequestId, form.Good.Value, form.Scrap.Value, Actor()), token);
+            await service.RecordAsync(new(id, form.PartLotId, form.RequestId, form.Good.Value, form.Scrap.Value, Actor())
+            {
+                ExpectedShiftId = form.ExpectedShiftId
+            }, token);
             TempData["Success"] = "Üretim bildirimi kaydedildi.";
         }
         catch (ProductionRuleException error)

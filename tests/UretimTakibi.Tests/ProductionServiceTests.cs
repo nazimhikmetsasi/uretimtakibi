@@ -90,6 +90,7 @@ public sealed partial class ProductionServiceTests
 
     private sealed class MemoryRepository : IProductionRepository
     {
+        public List<Shift> PlannedShifts { get; } = [];
         public MaterialLot First { get; } = new() { Id = Guid.NewGuid(), Code = "SAC-012" };
         public MaterialLot Second { get; } = new() { Id = Guid.NewGuid(), Code = "SAC-013" };
         public WorkOrder Order { get; } = new()
@@ -97,7 +98,7 @@ public sealed partial class ProductionServiceTests
             Id = Guid.NewGuid(), Number = "UE-024", TargetQuantity = 500,
             Line = new() { Code = "PRES-01", Name = "Örnek pres" },
             Product = new() { Code = "P-01", Name = "Sac destek parçası" },
-            Shift = new() { Code = "VARDIYA-01" }
+            Shift = new() { Id = Guid.NewGuid(), Code = "VARDIYA-01" }
         };
 
         public Task<IReadOnlyList<WorkOrder>> ListAsync(CancellationToken token) => Task.FromResult<IReadOnlyList<WorkOrder>>([Order]);
@@ -108,6 +109,15 @@ public sealed partial class ProductionServiceTests
         public Task<MaterialLot?> GetMaterialAsync(Guid id, CancellationToken token) => Task.FromResult(new[] { First, Second }.SingleOrDefault(lot => lot.Id == id));
         public Task<PartLotReview?> GetReviewAsync(Guid id, CancellationToken token)
             => Task.FromResult(Order.PartLots.SingleOrDefault(lot => lot.Id == id)?.Review);
+        public Task<Shift?> FindPlannedShiftAsync(Guid lineId, DateTimeOffset producedAt, CancellationToken token)
+            => Task.FromResult(PlannedShifts.SingleOrDefault(shift => shift.LineId == lineId
+                && shift.Plans.MaxBy(plan => plan.Version) is { } plan
+                && plan.StartsAt <= producedAt && producedAt < plan.EndsAt));
+        public Task<bool> HasPlannedShiftsAsync(Guid lineId, CancellationToken token)
+            => Task.FromResult(PlannedShifts.Any(shift => shift.LineId == lineId));
+        public Task<bool> IsLineSupervisorAsync(Guid lineId, string actorId, CancellationToken token)
+            => Task.FromResult(PlannedShifts.Any(shift => shift.LineId == lineId
+                && shift.Supervisors.Any(item => item.UserId == actorId)));
         public Task<TResult> ChangeAsync<TResult>(Guid id, Func<WorkOrder, CancellationToken, Task<TResult>> change, CancellationToken token)
             => change(Order, token);
     }

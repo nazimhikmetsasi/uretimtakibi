@@ -119,8 +119,6 @@ public sealed partial class ShiftSchedulingService(IShiftSchedulingRepository re
             var plan = CheckVersion(shift, expectedVersion);
             var now = clock.GetUtcNow();
             if (plan.EndsAt > now) throw InvalidTime("Planlanan bitişten önce vardiya kapatılamaz.");
-            if (await repository.HasOpenOrdersAsync(shiftId, ct))
-                throw Conflict("Vardiyayı kapatmadan önce bağlı açık iş emirlerini tamamla.");
             shift.ClosedAt = now;
             return shift.Id;
         }, token);

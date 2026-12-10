@@ -29,5 +29,20 @@
 - Operatör hat duruşunu nedenle başlatır, açık duruşu bitirir veya unutulan kaydı gerçek zaman aralığı ve gerekçeyle sonradan ekler. Çakışan duruşlar reddedilir. Gece yarısını aşan plan ve duruş ilgili iki tarihte görünür.
 - Doğrulama: 22/22 xUnit testi geçti. Derlemede uyarı veya hata yok. Geçici SQL Server veritabanında önceki sürümden yükseltme, mevcut lot izinin korunması, plan ve mola kaydı, yetki ve kapanış kontrolü, kapanış sonrası plan geçmişi, aynı hatta eşzamanlı duruş başlangıcı ve geceyi aşan eksik duruş doğrulandı.
 - EF Core migration `20261210064751_ShiftPlansAndDowntime`. Mevcut demo veritabanı için README’deki yerel güncelleme adımını uygula.
-- Commit ve push işlemlerini proje sahibi yapacak.
-- Sıradaki adım, her bildirimi gerçekleştiği vardiyaya bağlamak ve ardından vardiya bazında OEE hesaplamak. Mola ile duruş kesişiminde yalnızca planlanan üretim süresindeki kayıp hesaba katılacak. Elle hesaplanan %76,00 ve kalite ıskartası sonrasındaki %75,98 kabul senaryoları doğrulanacak.
+- Vardiya planı ve duruş kaydı `02945b5` ile kaydedildi. Commit ve push işlemlerini proje sahibi yürütür.
+- Sıradaki adım, sonradan girilenler dahil her üretim bildirimini üretimin gerçekleştiği saate göre vardiyaya bağlamak. Vardiya ekranında kullanılabilirlik, performans, kalite ve OEE ayrı gösterilecek. Mola ile duruş kesişiminde yalnızca planlanan üretim süresindeki kayıp hesaba katılacak. Elle hesaplanan %76,00 ve kalite ıskartası sonrasındaki %75,98 kabul senaryoları doğrulanacak.
+
+## Arayüz tasarımı hazırlığı
+
+- Arayüz tasarımı gereken aşamaya geldiğimizde Codex proje sahibine haber verir. O aşamada ihtiyaç duyulan ekranları ve önceliklerini mevcut iş akışlarına göre belirler.
+- Codex, proje sahibinin ekranları hazırlamak için kullanacağı ayrıntılı bir tasarım promptu veya PDF brief hazırlar. Her ekran için kullanıcı rolünü, amacı, gösterilecek alanları, ana işlemleri, durumları ve masaüstü ile telefon düzenini tarif eder. Hedef modern, premium, kurumsal ve responsive bir arayüzdür.
+- Proje sahibi brief'e göre ekranları hazırlar veya uygun bir şablon ya da görsel referans paylaşır. Codex, paylaşılan çalışmayı mevcut uygulamaya uyarlar.
+
+## 10 Aralık 2026 — Paket 3, üretim bildiriminin vardiya bağlantısı
+
+- Başlangıç commit’i `02945b5`. Her yeni bildirim, hatta üretim saatini kapsayan son vardiya planına bağlanır. Vardiya bitişi sonraki vardiyanın başlangıcıysa sınır anı sonraki vardiyaya aittir.
+- İş emri ve açık kasa, önceki vardiya kapansa da yeni vardiyada devam eder. Normal bildirim formu vardiya değiştiğinde yeniden onay ister. Aynı isteğin tekrarında önceki vardiya ve adetler korunur.
+- Eksik bildirim üretimin gerçekleştiği saate gider. Kapanan vardiyada geçmiş giriş ve düzeltmeyi o vardiyaya atanmış sorumlu yapar. İş emri ve izlenebilirlik ekranı her bildirimin vardiyasını gösterir.
+- Hat için henüz hiçbir vardiya planlanmadıysa demo iş emrinin mevcut vardiyası kullanılır. Hat planlandıktan sonra vardiya boşluklarında yeni bildirim reddedilir. Önceki kayıtların vardiya bağlantısı korunur.
+- Doğrulama: 24/24 xUnit testi geçti. Derlemede uyarı veya hata yok. Geçici SQL Server veritabanında eski bildirim, plan boşluğu, açık kasayla vardiya değişimi, eski form, tekrar gönderim, yetkili geç giriş ve izlenebilirlik doğrulandı. EF Core modelinde yeni migration gerektiren fark bulunmadı.
+- Sıradaki görev vardiya bazında OEE. Planlı molalar ve duruşların kesişimi hesaba katılacak. Kullanılabilirlik, performans, kalite ve OEE ayrı gösterilecek. Elle hesaplanan örnek vardiyada %76,00 ve üç ek ıskarta sonrasında %75,98 sonuçları doğrulanacak.

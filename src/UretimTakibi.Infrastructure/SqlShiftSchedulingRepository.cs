@@ -10,10 +10,8 @@ public sealed class SqlShiftSchedulingRepository(ProductionDbContext database) :
     {
         await using var transaction = await database.Database.BeginTransactionAsync(token);
         // One line lock covers both the overlap check and the write, even for the first record.
-        var locked = await database.Database.SqlQuery<Guid>(
-            $"""SELECT [Id] AS [Value] FROM [dbo].[ProductionLine] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {lineId}""")
-            .AnyAsync(token);
-        if (!locked) throw new ProductionRuleException(ProductionError.NotFound, "Üretim hattı bulunamadı.");
+        if (!await ProductionLineLock.AcquireAsync(database, lineId, token))
+            throw new ProductionRuleException(ProductionError.NotFound, "Üretim hattı bulunamadı.");
 
         var result = await change(token);
         await database.SaveChangesAsync(token);
@@ -40,14 +38,14 @@ public sealed class SqlShiftSchedulingRepository(ProductionDbContext database) :
             .OrderBy(item => item.EndedAt != null).ThenByDescending(item => item.StartedAt).ToListAsync(token);
 
     public Task<bool> IsLineSupervisorAsync(Guid lineId, string actorId, CancellationToken token)
+        => IsAssignedToLineAsync(database, lineId, actorId, token);
+
+    internal static Task<bool> IsAssignedToLineAsync(ProductionDbContext database, Guid lineId, string actorId, CancellationToken token)
         => database.Set<Shift>().AnyAsync(shift => shift.LineId == lineId
             && shift.Supervisors.Any(assignment => assignment.UserId == actorId), token);
 
     public Task<Shift?> GetShiftAsync(Guid lineId, Guid id, CancellationToken token)
         => ShiftQuery(lineId).SingleOrDefaultAsync(item => item.Id == id, token);
-
-    public Task<bool> HasOpenOrdersAsync(Guid shiftId, CancellationToken token)
-        => database.WorkOrders.AnyAsync(order => order.ShiftId == shiftId && order.ClosedAt == null, token);
 
     public Task<bool> HasPlanOverlapAsync(Guid lineId, Guid? excludedShiftId, DateTimeOffset start, DateTimeOffset end, CancellationToken token)
         => database.Set<Shift>().AnyAsync(shift => shift.LineId == lineId && shift.Id != excludedShiftId
