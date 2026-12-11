@@ -5,105 +5,192 @@
     var metrics = report.Metrics;
     var date = ShiftSchedulePage.DateInput(ProductionLocalTime.Date(report.Plan.StartsAt));
 }
-<p><a asp-action="Index" asp-route-lineId="@report.Shift.LineId" asp-route-date="@date">Vardiya planına dön</a></p>
-<h1>Vardiya OEE</h1>
-<p>@report.Shift.LineCode · @report.Shift.ShiftCode</p>
-<p>@ProductionLocalTime.Display(report.Plan.StartsAt) – @ProductionLocalTime.Display(report.Plan.EndsAt) · Plan sürümü @report.Plan.Version</p>
-@if (report.AsOf < report.Plan.StartsAt)
-{
-    <p>Vardiya henüz başlamadı.</p>
-}
-else if (report.AsOf < report.Plan.EndsAt)
-{
-    <p>Geçen süre @ProductionLocalTime.Display(report.AsOf) itibarıyla hesaplandı.</p>
-}
-@if (report.Shift.ClosedAt is { } closedAt)
-{
-    <p>Vardiya kapanışı @ProductionLocalTime.Display(closedAt)</p>
-}
+
+<!-- Geri bağlantısı -->
+<a asp-action="Index" asp-route-lineId="@report.Shift.LineId" asp-route-date="@date"
+   class="inline-flex items-center gap-1.5 text-sm text-primary hover:underline mb-4">
+    <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+    Vardiya planına dön
+</a>
+
+<div class="mb-6">
+    <p class="text-xs text-on-surface-muted uppercase tracking-wide">Üretim verimliliği</p>
+    <h1 class="font-display font-bold text-2xl md:text-3xl text-on-surface">Vardiya OEE Raporu</h1>
+    <p class="text-sm text-on-surface-muted mt-1 tabular-nums">
+        @report.Shift.LineCode · @report.Shift.ShiftCode ·
+        @ProductionLocalTime.Display(report.Plan.StartsAt) – @ProductionLocalTime.Display(report.Plan.EndsAt) · Plan sürümü @report.Plan.Version
+    </p>
+    @if (report.AsOf < report.Plan.StartsAt)
+    {
+        <p class="text-sm text-on-surface-muted mt-1">Vardiya henüz başlamadı.</p>
+    }
+    else if (report.AsOf < report.Plan.EndsAt)
+    {
+        <p class="text-sm text-on-surface-muted mt-1">Geçen süre @ProductionLocalTime.Display(report.AsOf) itibarıyla hesaplandı.</p>
+    }
+    @if (report.Shift.ClosedAt is { } closedAt)
+    {
+        <p class="text-xs text-on-surface-muted mt-1">
+            <span class="material-symbols-outlined text-[14px] align-middle">lock</span> Kapanış @ProductionLocalTime.Display(closedAt)
+        </p>
+    }
+</div>
+
 @if (metrics.Issues.Count > 0)
 {
-    <section class="error" aria-labelledby="oee-issues">
-        <h2 id="oee-issues">İncelenecek kayıtlar</h2>
-        <ul>
+    <div class="mb-6 px-4 py-3 rounded-lg bg-status-warning-bg border border-yellow-200" aria-labelledby="oee-issues">
+        <h2 id="oee-issues" class="text-sm font-medium text-status-warning-text flex items-center gap-1.5 mb-2">
+            <span class="material-symbols-outlined text-[18px]">warning</span>
+            İncelenecek kayıtlar
+        </h2>
+        <ul class="list-disc list-inside text-sm text-status-warning-text space-y-1">
             @foreach (var issue in metrics.Issues)
             {
                 <li>@ShiftOeePage.IssueText(issue)</li>
             }
         </ul>
-    </section>
-}
-<dl class="metrics">
-    <div><dt>OEE</dt><dd>@ShiftOeePage.Percent(metrics.Oee)</dd></div>
-    <div><dt>Kullanılabilirlik</dt><dd>@ShiftOeePage.Percent(metrics.Availability)</dd></div>
-    <div><dt>Performans</dt><dd>@ShiftOeePage.Percent(metrics.Performance)</dd></div>
-    <div><dt>Kalite (ideal süre ağırlıklı)</dt><dd>@ShiftOeePage.Percent(metrics.Quality)</dd></div>
-    <div><dt>Adet bazında sağlam oranı</dt><dd>@ShiftOeePage.Percent(metrics.PieceQuality)</dd></div>
-</dl>
-
-<h2>Vardiya süreleri</h2>
-<dl class="metrics">
-    <div><dt>Planlanan üretim</dt><dd>@ShiftOeePage.Minutes(metrics.PlannedSeconds) dk</dd></div>
-    <div><dt>Çalışma</dt><dd>@ShiftOeePage.Minutes(metrics.RunSeconds) dk</dd></div>
-    <div><dt>Üretim süresindeki duruş</dt><dd>@ShiftOeePage.Minutes(metrics.DowntimeSeconds) dk</dd></div>
-</dl>
-<partial name="_PlanBreaks" model="report.Plan" />
-
-<h2>Duruş nedenleri</h2>
-@if (metrics.Downtimes.Count == 0)
-{
-    <p>Bu vardiyada duruş yok.</p>
-}
-else
-{
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr><th scope="col">Neden</th><th scope="col">Vardiyaya denk gelen aralık (Türkiye)</th><th scope="col">Vardiya içindeki süre (dk)</th><th scope="col">OEE kaybı (dk)</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var stop in metrics.Downtimes)
-                {
-                    <tr>
-                        <th scope="row">@ShiftSchedulePage.CauseName(stop.Cause) @if (stop.Detail is not null) { <span>· @stop.Detail</span> }</th>
-                        <td>@ProductionLocalTime.Display(stop.StartsAt) – @ProductionLocalTime.Display(stop.EndsAt) @if (stop.IsOpen) { <span>· Açık duruş</span> }</td>
-                        <td>@ShiftOeePage.Minutes(stop.ShiftSeconds)</td>
-                        <td>@ShiftOeePage.Minutes(stop.LostSeconds)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
     </div>
 }
 
-<h2>Üretim ve lotlar</h2>
-<dl class="metrics">
-    <div><dt>Sağlam adet</dt><dd>@ShiftOeePage.Number(metrics.Good)</dd></div>
-    <div><dt>Iskarta adet</dt><dd>@ShiftOeePage.Number(metrics.Scrap)</dd></div>
-</dl>
-@if (report.Lots.Count == 0)
+<!-- OEE KPI Kartları -->
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+    <div class="bg-surface border-2 border-primary rounded-lg p-4 text-center">
+        <span class="text-xs text-on-surface-muted">OEE</span>
+        <p class="font-display font-bold text-3xl tabular-nums text-primary mt-1">@ShiftOeePage.Percent(metrics.Oee)</p>
+    </div>
+    <div class="bg-surface border border-outline rounded-lg p-4 text-center">
+        <span class="text-xs text-on-surface-muted">Kullanılabilirlik</span>
+        <p class="font-display font-bold text-2xl tabular-nums mt-1">@ShiftOeePage.Percent(metrics.Availability)</p>
+    </div>
+    <div class="bg-surface border border-outline rounded-lg p-4 text-center">
+        <span class="text-xs text-on-surface-muted">Performans</span>
+        <p class="font-display font-bold text-2xl tabular-nums mt-1">@ShiftOeePage.Percent(metrics.Performance)</p>
+    </div>
+    <div class="bg-surface border border-outline rounded-lg p-4 text-center">
+        <span class="text-xs text-on-surface-muted">Kalite</span>
+        <p class="font-display font-bold text-2xl tabular-nums mt-1">@ShiftOeePage.Percent(metrics.Quality)</p>
+    </div>
+    <div class="bg-surface border border-outline rounded-lg p-4 text-center">
+        <span class="text-xs text-on-surface-muted">Sağlam oranı</span>
+        <p class="font-display font-bold text-2xl tabular-nums mt-1">@ShiftOeePage.Percent(metrics.PieceQuality)</p>
+    </div>
+</div>
+
+<!-- Vardiya Süreleri -->
+<h2 class="font-display font-bold text-lg mb-3 flex items-center gap-2">
+    <span class="material-symbols-outlined text-primary text-[20px]">timer</span>
+    Vardiya Süreleri
+</h2>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+    <div class="bg-surface border border-outline rounded-lg p-4">
+        <span class="text-xs text-on-surface-muted">Planlanan üretim</span>
+        <p class="font-display font-bold text-xl tabular-nums mt-1">@ShiftOeePage.Minutes(metrics.PlannedSeconds) <span class="text-sm font-normal text-on-surface-muted">dk</span></p>
+    </div>
+    <div class="bg-surface border border-outline rounded-lg p-4">
+        <span class="text-xs text-on-surface-muted">Çalışma</span>
+        <p class="font-display font-bold text-xl tabular-nums mt-1 text-success">@ShiftOeePage.Minutes(metrics.RunSeconds) <span class="text-sm font-normal text-on-surface-muted">dk</span></p>
+    </div>
+    <div class="bg-surface border border-outline rounded-lg p-4">
+        <span class="text-xs text-on-surface-muted">Duruş</span>
+        <p class="font-display font-bold text-xl tabular-nums mt-1 text-danger">@ShiftOeePage.Minutes(metrics.DowntimeSeconds) <span class="text-sm font-normal text-on-surface-muted">dk</span></p>
+    </div>
+</div>
+<partial name="_PlanBreaks" model="report.Plan" />
+
+<!-- Duruş Nedenleri -->
+<h2 class="font-display font-bold text-lg mb-3 mt-6 flex items-center gap-2">
+    <span class="material-symbols-outlined text-accent text-[20px]">report_problem</span>
+    Duruş Nedenleri
+</h2>
+@if (metrics.Downtimes.Count == 0)
 {
-    <p>Bu vardiyada üretim bildirimi yok.</p>
+    <div class="mb-6 px-4 py-6 text-center text-sm text-on-surface-muted bg-surface border border-outline rounded-lg">
+        Bu vardiyada duruş yok.
+    </div>
 }
 else
 {
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr><th scope="col">İş emri</th><th scope="col">Parça lotu</th><th scope="col">İdeal çevrim (sn)</th><th scope="col">Sağlam</th><th scope="col">Iskarta</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var lot in report.Lots)
-                {
+    <div class="bg-surface border border-outline rounded-lg overflow-hidden mb-6">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-surface-subtle border-b border-outline">
                     <tr>
-                        <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@lot.OrderId">@lot.OrderNumber</a></td>
-                        <th scope="row"><a asp-controller="Trace" asp-action="Index" asp-route-lot="@lot.LotCode">@lot.LotCode</a></th>
-                        <td>@(lot.IdealCycleSeconds > 0 ? ShiftOeePage.Cycle(lot.IdealCycleSeconds) : "Tanımsız")</td>
-                        <td>@ShiftOeePage.Number(lot.Good)</td>
-                        <td>@ShiftOeePage.Number(lot.Scrap)</td>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Neden</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Aralık</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted text-right">Süre (dk)</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted text-right">OEE kaybı (dk)</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody class="divide-y divide-outline">
+                    @foreach (var stop in metrics.Downtimes)
+                    {
+                        <tr class="hover:bg-surface-subtle/50">
+                            <td class="px-4 py-3 font-medium">
+                                @ShiftSchedulePage.CauseName(stop.Cause)
+                                @if (stop.Detail is not null) { <span class="text-on-surface-muted"> · @stop.Detail</span> }
+                            </td>
+                            <td class="px-4 py-3 tabular-nums font-mono text-xs">
+                                @ProductionLocalTime.Display(stop.StartsAt) – @ProductionLocalTime.Display(stop.EndsAt)
+                                @if (stop.IsOpen) { <span class="text-danger ml-1">Açık</span> }
+                            </td>
+                            <td class="px-4 py-3 text-right tabular-nums">@ShiftOeePage.Minutes(stop.ShiftSeconds)</td>
+                            <td class="px-4 py-3 text-right tabular-nums text-danger">@ShiftOeePage.Minutes(stop.LostSeconds)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Üretim ve Lotlar -->
+<h2 class="font-display font-bold text-lg mb-3 flex items-center gap-2">
+    <span class="material-symbols-outlined text-success text-[20px]">inventory_2</span>
+    Üretim ve Lotlar
+</h2>
+<div class="grid grid-cols-2 gap-3 mb-4">
+    <div class="bg-surface border border-outline rounded-lg p-4">
+        <span class="text-xs text-on-surface-muted">Sağlam adet</span>
+        <p class="font-display font-bold text-2xl tabular-nums mt-1 text-success">@ShiftOeePage.Number(metrics.Good)</p>
+    </div>
+    <div class="bg-surface border border-outline rounded-lg p-4">
+        <span class="text-xs text-on-surface-muted">Iskarta adet</span>
+        <p class="font-display font-bold text-2xl tabular-nums mt-1 text-danger">@ShiftOeePage.Number(metrics.Scrap)</p>
+    </div>
+</div>
+@if (report.Lots.Count == 0)
+{
+    <div class="px-4 py-6 text-center text-sm text-on-surface-muted bg-surface border border-outline rounded-lg">
+        Bu vardiyada üretim bildirimi yok.
+    </div>
+}
+else
+{
+    <div class="bg-surface border border-outline rounded-lg overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-surface-subtle border-b border-outline">
+                    <tr>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">İş emri</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Parça lotu</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted text-right">İdeal çevrim (sn)</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted text-right">Sağlam</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted text-right">Iskarta</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline">
+                    @foreach (var lot in report.Lots)
+                    {
+                        <tr class="hover:bg-surface-subtle/50">
+                            <td class="px-4 py-3"><a asp-controller="Orders" asp-action="Details" asp-route-id="@lot.OrderId" class="text-primary hover:underline font-mono text-xs">@lot.OrderNumber</a></td>
+                            <td class="px-4 py-3"><a asp-controller="Trace" asp-action="Index" asp-route-lot="@lot.LotCode" class="text-primary hover:underline font-mono text-xs font-medium">@lot.LotCode</a></td>
+                            <td class="px-4 py-3 text-right tabular-nums">@(lot.IdealCycleSeconds > 0 ? ShiftOeePage.Cycle(lot.IdealCycleSeconds) : "Tanımsız")</td>
+                            <td class="px-4 py-3 text-right tabular-nums font-medium">@ShiftOeePage.Number(lot.Good)</td>
+                            <td class="px-4 py-3 text-right tabular-nums text-danger">@ShiftOeePage.Number(lot.Scrap)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 }

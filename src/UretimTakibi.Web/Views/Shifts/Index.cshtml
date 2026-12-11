@@ -1,155 +1,243 @@
 @model ShiftSchedulePage
 @{
-    ViewData["Title"] = "Vardiyalar ve duruşlar";
+    ViewData["Title"] = "Vardiyalar ve Duruşlar";
     var schedule = Model.Schedule;
     var date = ShiftSchedulePage.DateInput(schedule.Date);
 }
-<h1>Vardiyalar ve duruşlar</h1>
-@if (TempData["Error"] is string error)
-{
-    <p class="error" role="alert">@error</p>
-}
-@if (TempData["Success"] is string success)
-{
-    <p class="success" role="status">@success</p>
-}
+
+<div class="mb-6">
+    <h1 class="font-display font-bold text-2xl md:text-3xl text-on-surface">Vardiyalar ve Duruşlar</h1>
+    <p class="text-sm text-on-surface-muted mt-1">Hat bazında vardiya planı ve duruş kaydı yönetimi.</p>
+</div>
+
 @if (schedule.Line is not { } line)
 {
-    <p>Henüz üretim hattı tanımlanmamış.</p>
+    <div class="flex flex-col items-center py-20 text-center">
+        <span class="material-symbols-outlined text-[48px] text-outline mb-3">factory</span>
+        <p class="text-on-surface-muted text-sm">Henüz üretim hattı tanımlanmamış.</p>
+    </div>
     return;
 }
-<form class="schedule-filter" method="get" asp-action="Index">
-    <label>Üretim hattı
-        <select name="lineId">
+
+<!-- Filtre çubuğu -->
+<form method="get" asp-action="Index" class="flex flex-wrap items-end gap-3 mb-6 bg-surface border border-outline rounded-lg p-4">
+    <label class="flex flex-col gap-1.5 flex-1 min-w-[10rem] max-w-[15rem]">
+        <span class="text-sm font-medium">Üretim hattı</span>
+        <select name="lineId" class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
             @foreach (var item in schedule.Lines)
             {
                 <option value="@item.Id" selected="@(item.Id == line.Id)">@item.Code</option>
             }
         </select>
     </label>
-    <label>Tarih <input type="date" name="date" value="@date" required></label>
-    <button type="submit">Göster</button>
+    <label class="flex flex-col gap-1.5 flex-1 min-w-[10rem] max-w-[15rem]">
+        <span class="text-sm font-medium">Tarih</span>
+        <input type="date" name="date" value="@date" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+    </label>
+    <button type="submit" class="h-10 px-5 rounded-lg bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors">
+        Göster
+    </button>
 </form>
 
-<h2>Hat duruşları</h2>
+<!-- Hat Duruşları -->
+<h2 class="font-display font-bold text-lg mb-3 flex items-center gap-2">
+    <span class="material-symbols-outlined text-accent text-[20px]">report_problem</span>
+    Hat Duruşları
+</h2>
 @{
     var active = schedule.Downtimes.FirstOrDefault(item => item.EndedAt is null);
 }
 @if (Model.CanLogDowntime)
 {
-    <div class="forms">
-        <section>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <div class="bg-surface border border-outline rounded-lg p-5">
             @if (active is null)
             {
-                <h3>Duruş başlat</h3>
+                <h3 class="font-display font-bold text-base mb-3 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-danger text-[20px]">pause_circle</span>
+                    Duruş Başlat
+                </h3>
                 <form class="stack" method="post" asp-action="StartDowntime" asp-route-lineId="@line.Id" asp-route-date="@date">
                     <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
                     <partial name="_DowntimeCause" />
-                    <button type="submit">Duruşu başlat</button>
+                    <button type="submit" class="w-full h-10 rounded-lg bg-accent text-white text-sm font-medium hover:opacity-90 transition-opacity">
+                        Duruşu başlat
+                    </button>
                 </form>
             }
             else
             {
-                <h3>Açık duruş</h3>
-                <p>@ShiftSchedulePage.CauseName(active.Cause) · @ProductionLocalTime.Display(active.StartedAt)</p>
+                <h3 class="font-display font-bold text-base mb-3 flex items-center gap-2 text-danger">
+                    <span class="material-symbols-outlined text-[20px] animate-pulse">radio_button_checked</span>
+                    Açık Duruş
+                </h3>
+                <div class="mb-3 px-3 py-2 rounded-lg bg-status-danger-bg text-sm text-status-danger-text">
+                    @ShiftSchedulePage.CauseName(active.Cause) · @ProductionLocalTime.Display(active.StartedAt)
+                </div>
                 <form method="post" asp-action="StopDowntime" asp-route-lineId="@line.Id" asp-route-id="@active.Id" asp-route-date="@date">
-                    <button type="submit">Duruşu bitir</button>
+                    <button type="submit" class="w-full h-10 rounded-lg bg-success text-white text-sm font-medium hover:opacity-90 transition-opacity">
+                        Duruşu bitir
+                    </button>
                 </form>
             }
-        </section>
-        <section>
-            <h3>Eksik duruş ekle</h3>
+        </div>
+        <div class="bg-surface border border-outline rounded-lg p-5">
+            <h3 class="font-display font-bold text-base mb-3 flex items-center gap-2">
+                <span class="material-symbols-outlined text-on-surface-muted text-[20px]">history</span>
+                Eksik Duruş Ekle
+            </h3>
             <form class="stack" method="post" asp-action="RecordMissingDowntime" asp-route-lineId="@line.Id" asp-route-date="@date">
                 <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
-                <label>Başlangıç <input name="StartsAtLocal" type="datetime-local" required></label>
-                <label>Bitiş <input name="EndsAtLocal" type="datetime-local" required></label>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Başlangıç</span>
+                    <input name="StartsAtLocal" type="datetime-local" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Bitiş</span>
+                    <input name="EndsAtLocal" type="datetime-local" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
                 <partial name="_DowntimeCause" />
-                <label>Geç kayıt gerekçesi <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
-                <button type="submit">Eksik duruşu kaydet</button>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Geç kayıt gerekçesi</span>
+                    <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required class="rounded-lg border border-outline px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+                </label>
+                <button type="submit" class="w-full h-10 rounded-lg border border-outline text-on-surface text-sm font-medium hover:bg-surface-subtle transition-colors">
+                    Eksik duruşu kaydet
+                </button>
             </form>
-        </section>
-    </div>
-}
-@if (schedule.Downtimes.Count == 0)
-{
-    <p>Seçilen tarih için duruş kaydı yok.</p>
-}
-else
-{
-    <div class="table-wrap">
-        <table>
-            <thead><tr><th>Neden</th><th>Başlangıç</th><th>Bitiş</th><th>Süre (sa:dk:sn)</th><th>Geç kayıt gerekçesi</th></tr></thead>
-            <tbody>
-                @foreach (var downtime in schedule.Downtimes)
-                {
-                    <tr>
-                        <td>
-                            @ShiftSchedulePage.CauseName(downtime.Cause)
-                            @if (downtime.Detail is { } detail) { <div>@detail</div> }
-                        </td>
-                        <td>@ProductionLocalTime.Display(downtime.StartedAt)</td>
-                        <td>@(downtime.EndedAt is { } ended ? ProductionLocalTime.Display(ended) : "Devam ediyor")</td>
-                        <td>@($"{(int)downtime.Duration.TotalHours}:{downtime.Duration.Minutes:D2}:{downtime.Duration.Seconds:D2}")</td>
-                        <td>@(downtime.EntryReason ?? "—")</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        </div>
     </div>
 }
 
-<h2>Vardiya planı</h2>
+<!-- Duruş tablosu -->
+@if (schedule.Downtimes.Count == 0)
+{
+    <div class="mb-6 px-4 py-6 text-center text-sm text-on-surface-muted bg-surface border border-outline rounded-lg">
+        Seçilen tarih için duruş kaydı yok.
+    </div>
+}
+else
+{
+    <div class="bg-surface border border-outline rounded-lg overflow-hidden mb-6">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-surface-subtle border-b border-outline">
+                    <tr>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Neden</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Başlangıç</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Bitiş</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Süre</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Gerekçe</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline">
+                    @foreach (var downtime in schedule.Downtimes)
+                    {
+                        <tr class="hover:bg-surface-subtle/50 @(downtime.EndedAt is null ? "bg-status-danger-bg/30" : "")">
+                            <td class="px-4 py-3">
+                                @ShiftSchedulePage.CauseName(downtime.Cause)
+                                @if (downtime.Detail is { } detail) { <div class="text-xs text-on-surface-muted">@detail</div> }
+                            </td>
+                            <td class="px-4 py-3 tabular-nums font-mono text-xs">@ProductionLocalTime.Display(downtime.StartedAt)</td>
+                            <td class="px-4 py-3 tabular-nums font-mono text-xs">
+                                @if (downtime.EndedAt is { } ended) { @ProductionLocalTime.Display(ended) } else { <span class="text-danger font-medium">Devam ediyor</span> }
+                            </td>
+                            <td class="px-4 py-3 tabular-nums">@($"{(int)downtime.Duration.TotalHours}:{downtime.Duration.Minutes:D2}:{downtime.Duration.Seconds:D2}")</td>
+                            <td class="px-4 py-3 text-on-surface-muted">@(downtime.EntryReason ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Vardiya Planı -->
+<h2 class="font-display font-bold text-lg mb-3 flex items-center gap-2">
+    <span class="material-symbols-outlined text-primary text-[20px]">calendar_today</span>
+    Vardiya Planı
+</h2>
 @if (schedule.Shifts.All(shift => shift.Plans.Count == 0))
 {
-    <p>Seçilen tarih için planlı vardiya yok.</p>
+    <div class="mb-6 px-4 py-6 text-center text-sm text-on-surface-muted bg-surface border border-outline rounded-lg">
+        Seçilen tarih için planlı vardiya yok.
+    </div>
 }
 @foreach (var shift in schedule.Shifts.Where(shift => shift.Plans.Count > 0))
 {
     var plan = shift.Plans[0];
-    <article class="lot-history">
-        <h3>@shift.Code</h3>
-        <p>@ProductionLocalTime.Display(plan.StartsAt) – @ProductionLocalTime.Display(plan.EndsAt)</p>
+    <article class="bg-surface border border-outline rounded-lg p-5 mb-4">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="font-display font-bold text-base">@shift.Code</h3>
+            @if (shift.ClosedAt is not null)
+            {
+                <span class="px-2.5 py-1 rounded-full text-xs bg-status-closed-bg text-status-closed-text">Kapalı</span>
+            }
+            else
+            {
+                <span class="px-2.5 py-1 rounded-full text-xs bg-status-open-bg text-status-open-text">Aktif</span>
+            }
+        </div>
+        <p class="text-sm text-on-surface-muted tabular-nums mb-2">
+            @ProductionLocalTime.Display(plan.StartsAt) – @ProductionLocalTime.Display(plan.EndsAt)
+        </p>
         @if (shift.ClosedAt is { } closedAt)
         {
-            <p>Kapanış @ProductionLocalTime.Display(closedAt)</p>
+            <p class="text-xs text-on-surface-muted">Kapanış @ProductionLocalTime.Display(closedAt)</p>
         }
         @if (User.IsInRole(ProductionRoles.Supervisor))
         {
-            <p><a asp-action="Oee" asp-route-lineId="@line.Id" asp-route-shiftId="@shift.Id">OEE raporunu aç</a></p>
+            <a asp-action="Oee" asp-route-lineId="@line.Id" asp-route-shiftId="@shift.Id"
+               class="inline-flex items-center gap-1.5 mt-2 text-sm text-primary hover:underline">
+                <span class="material-symbols-outlined text-[16px]">bar_chart</span>
+                OEE raporunu aç
+            </a>
         }
         <partial name="_PlanBreaks" model="plan" />
-        <details>
-            <summary>Plan geçmişi</summary>
-            <ol reversed>
+
+        <details class="mt-3">
+            <summary class="text-sm text-on-surface-muted cursor-pointer hover:text-on-surface">Plan geçmişi</summary>
+            <ol reversed class="mt-2 space-y-2 pl-4 list-decimal text-sm">
                 @foreach (var revision in shift.Plans)
                 {
-                    <li>
+                    <li class="border-l-2 border-outline pl-3 py-1">
                         <strong>@(revision.Reason ?? "Şablondan açıldı")</strong>
-                        <div>@ProductionLocalTime.Display(revision.StartsAt) – @ProductionLocalTime.Display(revision.EndsAt)</div>
+                        <div class="text-on-surface-muted tabular-nums text-xs">@ProductionLocalTime.Display(revision.StartsAt) – @ProductionLocalTime.Display(revision.EndsAt)</div>
                         <partial name="_PlanBreaks" model="revision" />
-                        <small>@ProductionLocalTime.Display(revision.ChangedAt) · Kullanıcı @revision.ChangedBy</small>
+                        <small class="text-on-surface-muted text-xs">@ProductionLocalTime.Display(revision.ChangedAt) · @revision.ChangedBy</small>
                     </li>
                 }
             </ol>
         </details>
         @if (shift.CanManage)
         {
-            <details>
-                <summary>Planı gerekçeyle düzelt</summary>
-                <form class="stack" method="post" asp-action="Revise" asp-route-lineId="@line.Id" asp-route-shiftId="@shift.Id" asp-route-date="@date">
+            <details class="mt-3">
+                <summary class="text-sm text-primary cursor-pointer hover:underline">Planı gerekçeyle düzelt</summary>
+                <form class="stack mt-3" method="post" asp-action="Revise" asp-route-lineId="@line.Id" asp-route-shiftId="@shift.Id" asp-route-date="@date">
                     <input type="hidden" name="ExpectedVersion" value="@plan.Version">
-                    <label>Başlangıç <input type="datetime-local" name="StartsAtLocal" value="@ProductionLocalTime.Input(plan.StartsAt)" required></label>
-                    <label>Bitiş <input type="datetime-local" name="EndsAtLocal" value="@ProductionLocalTime.Input(plan.EndsAt)" required></label>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="text-sm font-medium">Başlangıç</span>
+                        <input type="datetime-local" name="StartsAtLocal" value="@ProductionLocalTime.Input(plan.StartsAt)" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    </label>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="text-sm font-medium">Bitiş</span>
+                        <input type="datetime-local" name="EndsAtLocal" value="@ProductionLocalTime.Input(plan.EndsAt)" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    </label>
                     <partial name="_BreakInputs" model="plan.Breaks" />
-                    <label>Değişiklik gerekçesi <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
-                    <button type="submit">Planı güncelle</button>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="text-sm font-medium">Değişiklik gerekçesi</span>
+                        <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required class="rounded-lg border border-outline px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+                    </label>
+                    <button type="submit" class="w-full h-10 rounded-lg bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors">Planı güncelle</button>
                 </form>
             </details>
             @if (shift.ClosedAt is null && plan.EndsAt <= schedule.AsOf)
             {
-                <form method="post" asp-action="Close" asp-route-lineId="@line.Id" asp-route-shiftId="@shift.Id" asp-route-date="@date">
+                <form method="post" asp-action="Close" asp-route-lineId="@line.Id" asp-route-shiftId="@shift.Id" asp-route-date="@date" class="mt-3">
                     <input type="hidden" name="ExpectedVersion" value="@plan.Version">
-                    <button type="submit">Vardiyayı kapat</button>
+                    <button type="submit" class="h-10 px-5 rounded-lg border border-outline text-on-surface text-sm font-medium hover:bg-surface-subtle transition-colors">
+                        Vardiyayı kapat
+                    </button>
                 </form>
             }
         }
@@ -157,15 +245,22 @@ else
 }
 @if (schedule.CanPlan)
 {
-    <div class="forms">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
         @if (schedule.Templates.Count > 0)
         {
-            <section>
-                <h3>Şablondan vardiya aç</h3>
+            <div class="bg-surface border border-outline rounded-lg p-5">
+                <h3 class="font-display font-bold text-base mb-3 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary text-[20px]">add_circle</span>
+                    Şablondan Vardiya Aç
+                </h3>
                 <form class="stack" method="post" asp-action="Open" asp-route-lineId="@line.Id">
-                    <label>Vardiya tarihi <input type="date" name="ShiftDate" value="@date" required></label>
-                    <label>Şablon
-                        <select name="TemplateId" required>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="text-sm font-medium">Vardiya tarihi</span>
+                        <input type="date" name="ShiftDate" value="@date" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                    </label>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="text-sm font-medium">Şablon</span>
+                        <select name="TemplateId" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
                             <option value="">Şablon seç</option>
                             @foreach (var template in schedule.Templates)
                             {
@@ -175,8 +270,9 @@ else
                     </label>
                     @if (schedule.Shifts.Any(shift => shift.CanManage && shift.Plans.Count == 0))
                     {
-                        <label>Vardiya bağlantısı
-                            <select name="ExistingShiftId">
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-sm font-medium">Vardiya bağlantısı</span>
+                            <select name="ExistingShiftId" class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
                                 <option value="">Yeni vardiya oluştur</option>
                                 @foreach (var existing in schedule.Shifts.Where(shift => shift.CanManage && shift.Plans.Count == 0))
                                 {
@@ -185,20 +281,36 @@ else
                             </select>
                         </label>
                     }
-                    <button type="submit">Vardiya planını oluştur</button>
+                    <button type="submit" class="w-full h-10 rounded-lg bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors">
+                        Vardiya planını oluştur
+                    </button>
                 </form>
-            </section>
+            </div>
         }
-        <section>
-            <h3>Vardiya şablonu ekle</h3>
+        <div class="bg-surface border border-outline rounded-lg p-5">
+            <h3 class="font-display font-bold text-base mb-3 flex items-center gap-2">
+                <span class="material-symbols-outlined text-on-surface-muted text-[20px]">bookmark_add</span>
+                Vardiya Şablonu Ekle
+            </h3>
             <form class="stack" method="post" asp-action="CreateTemplate" asp-route-lineId="@line.Id" asp-route-date="@date">
-                <label>Şablon adı <input name="Name" maxlength="@ShiftSchedulingService.MaximumTemplateNameLength" required></label>
-                <label>Başlangıç saati <input name="StartsAtLocal" type="time" required></label>
-                <label>Vardiya süresi (dakika) <input name="DurationMinutes" type="number" min="1" max="@ShiftSchedulingService.MaximumShiftMinutes" required></label>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Şablon adı</span>
+                    <input name="Name" maxlength="@ShiftSchedulingService.MaximumTemplateNameLength" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Başlangıç saati</span>
+                    <input name="StartsAtLocal" type="time" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Vardiya süresi (dakika)</span>
+                    <input name="DurationMinutes" type="number" min="1" max="@ShiftSchedulingService.MaximumShiftMinutes" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
                 <partial name="_BreakInputs" model="Array.Empty<BreakMinutes>()" />
-                <button type="submit">Şablonu kaydet</button>
+                <button type="submit" class="w-full h-10 rounded-lg border border-outline text-on-surface text-sm font-medium hover:bg-surface-subtle transition-colors">
+                    Şablonu kaydet
+                </button>
             </form>
-        </section>
+        </div>
     </div>
     <script src="~/shift-breaks.js" asp-append-version="true" defer></script>
 }

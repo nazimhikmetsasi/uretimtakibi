@@ -2,110 +2,251 @@
 @{
     ViewData["Title"] = Model.Order.Number;
     var active = Model.ActiveLot;
+    var progress = Model.Order.Target > 0 ? Math.Min(100, (int)(100.0 * Model.Good / Model.Order.Target)) : 0;
 }
-<h1>@Model.Order.Number</h1>
-<p>@Model.Order.Product · @Model.Order.Line · Atanan vardiya @Model.Order.Shift</p>
-<dl class="metrics">
-    <div><dt>Hedef sağlam</dt><dd>@Model.Order.Target</dd></div>
-    <div><dt>Sağlam</dt><dd>@Model.Good</dd></div>
-    <div><dt>Hatalı</dt><dd>@Model.Scrap</dd></div>
-</dl>
+
+<!-- Başlık -->
+<div class="mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-1">
+        <div>
+            <p class="text-xs text-on-surface-muted font-mono">@Model.Order.Number</p>
+            <h1 class="font-display font-bold text-2xl text-on-surface">@Model.Order.Product</h1>
+        </div>
+        @if (Model.Order.ClosedAt is not null)
+        {
+            <span class="shrink-0 self-start px-3 py-1 rounded-full text-xs font-medium bg-status-closed-bg text-status-closed-text">Kapalı</span>
+        }
+        else if (Model.TargetReached)
+        {
+            <span class="shrink-0 self-start px-3 py-1 rounded-full text-xs font-medium bg-status-success-bg text-status-success-text">Hedef ulaşıldı</span>
+        }
+        else
+        {
+            <span class="shrink-0 self-start px-3 py-1 rounded-full text-xs font-medium bg-status-open-bg text-status-open-text">Açık</span>
+        }
+    </div>
+    <p class="text-sm text-on-surface-muted">
+        <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">conveyor_belt</span> @Model.Order.Line</span>
+        <span class="mx-2">·</span>
+        <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">schedule</span> @Model.Order.Shift</span>
+    </p>
+</div>
+
+<!-- KPI Kartları -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+    <div class="bg-surface border border-outline rounded-lg p-4">
+        <span class="text-xs text-on-surface-muted">Hedef</span>
+        <p class="font-display font-bold text-2xl tabular-nums mt-1">@Model.Order.Target.ToString("N0")</p>
+    </div>
+    <div class="bg-surface border border-outline rounded-lg p-4">
+        <span class="text-xs text-on-surface-muted">Sağlam</span>
+        <p class="font-display font-bold text-2xl tabular-nums mt-1 text-success">@Model.Good.ToString("N0")</p>
+    </div>
+    <div class="bg-surface border border-outline rounded-lg p-4">
+        <span class="text-xs text-on-surface-muted">Hatalı</span>
+        <p class="font-display font-bold text-2xl tabular-nums mt-1 text-danger">@Model.Scrap.ToString("N0")</p>
+    </div>
+    <div class="bg-surface border border-outline rounded-lg p-4">
+        <span class="text-xs text-on-surface-muted">İlerleme</span>
+        <p class="font-display font-bold text-2xl tabular-nums mt-1">%@progress</p>
+        <div class="w-full h-1.5 bg-surface-subtle rounded-full mt-2">
+            <div class="h-1.5 rounded-full @(Model.TargetReached ? "bg-success" : "bg-primary")" style="width: @(progress)%"></div>
+        </div>
+    </div>
+</div>
+
 @if (Model.TargetReached)
 {
-    <p role="status">Hedef adede ulaşıldı.</p>
+    <div class="mb-4 px-4 py-3 rounded-lg bg-status-success-bg border border-green-200 text-status-success-text text-sm flex items-center gap-2" role="status">
+        <span class="material-symbols-outlined text-[18px]">check_circle</span>
+        Hedef adede ulaşıldı.
+    </div>
 }
-@if (TempData["Success"] is string success) { <p class="success" role="status">@success</p> }
-@if (TempData["Error"] is string error) { <p class="error" role="alert">@error</p> }
+@if (Model.Order.ClosedAt is { } closedAt)
+{
+    <div class="mb-4 px-4 py-3 rounded-lg bg-surface-subtle border border-outline text-on-surface-muted text-sm flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">lock</span>
+        İş emri kapalı — <time datetime="@closedAt.ToString("o")">@ProductionLocalTime.Display(closedAt)</time>
+    </div>
+}
+
+<!-- Operatör formları -->
 @if (Model.CanReportProduction)
 {
-    <p>Aktif üretim vardiyası <strong>@Model.ActiveShiftCode</strong></p>
-    <div class="forms">
-        <section>
-            <h2>Sac lotunu onayla</h2>
+    <p class="text-sm text-on-surface-muted mb-4">
+        Aktif üretim vardiyası <strong class="text-on-surface">@Model.ActiveShiftCode</strong>
+    </p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <!-- Sac lotu onaylama -->
+        <div class="bg-surface border border-outline rounded-lg p-5">
+            <h2 class="font-display font-bold text-base mb-3 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-[20px]">inventory_2</span>
+                Sac Lotunu Onayla
+            </h2>
             @if (active is not null)
             {
-                <p>@active.Code açık. Yeni sac onaylandığında bu parça lotu kapanır.</p>
+                <p class="text-sm text-on-surface-muted mb-3">
+                    <span class="font-mono text-on-surface">@active.Code</span> açık. Yeni sac onaylandığında kapanır.
+                </p>
             }
-            <form method="post" asp-action="SelectMaterial" asp-route-id="@Model.Order.Id" class="stack">
+            <form method="post" asp-action="SelectMaterial" asp-route-id="@Model.Order.Id" class="flex flex-col gap-3">
                 <input type="hidden" name="ExpectedPartLotId" value="@active?.Id">
                 <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
-                <label for="MaterialId">Malzeme lotu</label>
-                <select id="MaterialId" name="MaterialId" required>
-                    <option value="">Seç</option>
-                    @foreach (var item in Model.Materials)
-                    {
-                        <option value="@item.Id">@item.Code</option>
-                    }
-                </select>
-                <button type="submit">@(active is null ? "İş emrini başlat ve lotu onayla" : "Yeni lotu onayla")</button>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Malzeme lotu</span>
+                    <select name="MaterialId" required class="w-full h-11 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                        <option value="">Seç</option>
+                        @foreach (var item in Model.Materials)
+                        {
+                            <option value="@item.Id">@item.Code</option>
+                        }
+                    </select>
+                </label>
+                <button type="submit" class="w-full h-10 rounded-lg bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors">
+                    @(active is null ? "İş emrini başlat ve lotu onayla" : "Yeni lotu onayla")
+                </button>
             </form>
-        </section>
+        </div>
+
         @if (active?.IsQuarantined == true)
         {
-            <p class="error" role="status">Aktif parça lotu karantinada. Üretime devam etmek için yeni bir parça lotu aç.</p>
+            <div class="bg-status-danger-bg border border-red-200 rounded-lg p-5 flex items-start gap-3">
+                <span class="material-symbols-outlined text-danger text-[24px] shrink-0 mt-0.5">warning</span>
+                <div>
+                    <p class="text-sm font-medium text-status-danger-text">Aktif parça lotu karantinada</p>
+                    <p class="text-sm text-status-danger-text/80 mt-1">Üretime devam etmek için yeni bir parça lotu aç.</p>
+                </div>
+            </div>
         }
         @if (active is not null && !active.IsQuarantined)
         {
-            <section>
-                <h2>Üretim bildirimi</h2>
-                <p>Aktif kasa lotu <strong>@active.Code</strong></p>
-                <form method="post" asp-action="Record" asp-route-id="@Model.Order.Id" class="stack">
+            <!-- Üretim bildirimi -->
+            <div class="bg-surface border border-outline rounded-lg p-5">
+                <h2 class="font-display font-bold text-base mb-3 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-success text-[20px]">add_task</span>
+                    Üretim Bildirimi
+                </h2>
+                <p class="text-sm text-on-surface-muted mb-3">
+                    Aktif kasa lotu <span class="font-mono text-on-surface">@active.Code</span>
+                </p>
+                <form method="post" asp-action="Record" asp-route-id="@Model.Order.Id" class="flex flex-col gap-3">
                     <input type="hidden" name="PartLotId" value="@active.Id">
                     <input type="hidden" name="ExpectedShiftId" value="@Model.ActiveShiftId">
                     <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
-                    <label for="Good">Sağlam adet</label>
-                    <input type="number" id="Good" name="Good" min="0" value="0" required>
-                    <label for="Scrap">Hatalı adet</label>
-                    <input type="number" id="Scrap" name="Scrap" min="0" value="0" required>
-                    <button type="submit">Bildirimi kaydet</button>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="text-sm font-medium">Sağlam adet</span>
+                        <input type="number" name="Good" min="0" value="0" required class="w-full h-11 rounded-lg border border-outline px-3 text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                    </label>
+                    <label class="flex flex-col gap-1.5">
+                        <span class="text-sm font-medium">Hatalı adet</span>
+                        <input type="number" name="Scrap" min="0" value="0" required class="w-full h-11 rounded-lg border border-outline px-3 text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                    </label>
+                    <button type="submit" class="w-full h-10 rounded-lg bg-success text-white text-sm font-medium hover:opacity-90 transition-opacity">
+                        Bildirimi kaydet
+                    </button>
                 </form>
-            </section>
+            </div>
         }
     </div>
 }
 else if (User.IsInRole(ProductionRoles.Operator) && Model.Order.ClosedAt is null)
 {
-    <p role="status">Şu an açık bir vardiya yok. Geçmiş üretim için ilgili kasa lotunun eksik bildirim bölümünü kullan.</p>
+    <div class="mb-6 px-4 py-3 rounded-lg bg-status-warning-bg border border-yellow-200 text-status-warning-text text-sm flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px]">info</span>
+        Şu an açık bir vardiya yok. Geçmiş üretim için ilgili kasa lotunun eksik bildirim bölümünü kullan.
+    </div>
 }
-@if (Model.Order.ClosedAt is { } closedAt)
-{
-    <p><strong>İş emri kapalı.</strong> <time datetime="@closedAt.ToString("o")">@ProductionLocalTime.Display(closedAt)</time></p>
-}
+
+<!-- İş emri kapatma -->
 @if (Model.CanClose)
 {
-    <section class="lot-history">
-        <h2>İş emrini kapat</h2>
-        <p>Adetleri ve lotları kontrol et. Onay verildiğinde aktif parça lotu da kapanır.</p>
-        <form method="post" asp-action="Close" asp-route-id="@Model.Order.Id" class="stack">
+    <div class="bg-surface border-2 border-dashed border-danger/30 rounded-lg p-5 mb-6">
+        <h2 class="font-display font-bold text-base mb-2 flex items-center gap-2 text-danger">
+            <span class="material-symbols-outlined text-[20px]">lock</span>
+            İş Emrini Kapat
+        </h2>
+        <p class="text-sm text-on-surface-muted mb-4">Adetleri ve lotları kontrol et. Onay verildiğinde aktif parça lotu da kapanır.</p>
+        <form method="post" asp-action="Close" asp-route-id="@Model.Order.Id" class="flex flex-col gap-3 max-w-md">
             <input type="hidden" name="ExpectedActivityVersion" value="@Model.ActivityVersion">
-            <label class="confirmation"><input type="checkbox" name="Confirm" value="true" required> Son kontrolü yaptım</label>
-            <button type="submit">İş emrini onayla ve kapat</button>
+            <label class="confirmation flex items-center gap-2 text-sm">
+                <input type="checkbox" name="Confirm" value="true" required class="w-5 h-5 rounded border-outline text-primary focus:ring-primary">
+                Son kontrolü yaptım
+            </label>
+            <button type="submit" class="w-full h-10 rounded-lg border-2 border-danger text-danger text-sm font-medium hover:bg-danger hover:text-white transition-colors">
+                İş emrini onayla ve kapat
+            </button>
         </form>
-    </section>
+    </div>
 }
-<h2>Parça lotları</h2>
+
+<!-- Parça lotları tablosu -->
+<h2 class="font-display font-bold text-lg mb-3 flex items-center gap-2">
+    <span class="material-symbols-outlined text-primary text-[20px]">view_list</span>
+    Parça Lotları
+</h2>
 @if (Model.Lots.Count == 0)
 {
-    <p>İlk sac lotu onaylandığında burada görünecek.</p>
+    <div class="flex flex-col items-center py-12 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline mb-2">inventory</span>
+        <p class="text-sm text-on-surface-muted">İlk sac lotu onaylandığında burada görünecek.</p>
+    </div>
 }
 else
 {
-    <div class="table-wrap">
-    <table>
-        <thead><tr><th scope="col">Parça lotu</th><th scope="col">Sac lotu</th><th scope="col">Durum</th><th scope="col">Kalite</th><th scope="col">Sağlam</th><th scope="col">Hatalı</th></tr></thead>
-        <tbody>
-        @foreach (var lot in Model.Lots)
-        {
-            <tr>
-                <th scope="row">@lot.Code</th><td>@lot.MaterialCode</td><td>@(lot.ClosedAt is null ? "Açık" : "Kapalı")</td>
-                <td>@(lot.IsQuarantined ? "Karantinada" : lot.Quality is { } quality ? QualityLabels.Display(quality.Decision) : "–")</td><td>@lot.Good</td><td>@lot.Scrap</td>
-            </tr>
-        }
-        </tbody>
-    </table>
+    <div class="bg-surface border border-outline rounded-lg overflow-hidden mb-6">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-surface-subtle border-b border-outline">
+                    <tr>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Parça lotu</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Sac lotu</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Durum</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted">Kalite</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted text-right">Sağlam</th>
+                        <th class="px-4 py-3 font-medium text-on-surface-muted text-right">Hatalı</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline">
+                    @foreach (var lot in Model.Lots)
+                    {
+                        <tr class="hover:bg-surface-subtle/50">
+                            <td class="px-4 py-3 font-mono text-sm text-primary font-medium">@lot.Code</td>
+                            <td class="px-4 py-3 font-mono text-sm">@lot.MaterialCode</td>
+                            <td class="px-4 py-3">
+                                @if (lot.ClosedAt is null)
+                                {
+                                    <span class="px-2 py-0.5 rounded-full text-xs bg-status-open-bg text-status-open-text">Açık</span>
+                                }
+                                else
+                                {
+                                    <span class="px-2 py-0.5 rounded-full text-xs bg-status-closed-bg text-status-closed-text">Kapalı</span>
+                                }
+                            </td>
+                            <td class="px-4 py-3">
+                                @if (lot.IsQuarantined)
+                                {
+                                    <span class="px-2 py-0.5 rounded-full text-xs bg-status-danger-bg text-status-danger-text">Karantinada</span>
+                                }
+                                else if (lot.Quality is { } quality)
+                                {
+                                    <span class="px-2 py-0.5 rounded-full text-xs bg-status-success-bg text-status-success-text">@QualityLabels.Display(quality.Decision)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-on-surface-muted">–</span>
+                                }
+                            </td>
+                            <td class="px-4 py-3 text-right tabular-nums font-medium">@lot.Good.ToString("N0")</td>
+                            <td class="px-4 py-3 text-right tabular-nums text-danger">@lot.Scrap.ToString("N0")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 
-    <h2>Bildirimler ve düzeltmeler</h2>
+    <h2 class="font-display font-bold text-lg mb-3">Bildirimler ve Düzeltmeler</h2>
     @foreach (var lot in Model.Lots)
     {
         <partial name="_LotAdjustments" model="(Model, lot)" />

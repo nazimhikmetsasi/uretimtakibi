@@ -1,69 +1,148 @@
 @using UretimTakibi.Domain
 @model QualityOverview
-@{ ViewData["Title"] = "Lot kalite incelemesi"; }
+@{ ViewData["Title"] = "Kalite İnceleme"; }
 
-<h1>Lot kalite incelemesi</h1>
-@if (TempData["Success"] is string success) { <p class="success" role="status">@success</p> }
-@if (TempData["Error"] is string error) { <p class="error" role="alert">@error</p> }
+<div class="mb-6">
+    <h1 class="font-display font-bold text-2xl md:text-3xl text-on-surface">Kalite İnceleme</h1>
+    <p class="text-sm text-on-surface-muted mt-1">Sac lotu blokajı ve parça lotu kalite kararı.</p>
+</div>
 
-<h2>Sac lotları</h2>
+<!-- Sac Lotları -->
+<h2 class="font-display font-bold text-lg mb-3 flex items-center gap-2">
+    <span class="material-symbols-outlined text-primary text-[20px]">layers</span>
+    Sac Lotları
+</h2>
 @if (Model.Materials.Count == 0)
 {
-    <p>Gösterilecek sac lotu yok.</p>
+    <div class="mb-6 px-4 py-6 text-center text-sm text-on-surface-muted bg-surface border border-outline rounded-lg">
+        <span class="material-symbols-outlined text-[36px] text-outline block mb-2">inventory</span>
+        Gösterilecek sac lotu yok.
+    </div>
 }
-@foreach (var lot in Model.Materials)
+else
 {
-    <section class="lot-history">
-        <h3>@lot.Code</h3>
-        @if (lot.BlockedAt is { } blockedAt)
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-8">
+        @foreach (var lot in Model.Materials)
         {
-            <p><strong>Bloke</strong> · <time datetime="@blockedAt.ToString("o")">@ProductionLocalTime.Display(blockedAt)</time></p>
-            @if (lot.BlockReason is not null) { <p>@lot.BlockReason</p> }
+            <div class="bg-surface border border-outline rounded-lg p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="font-mono text-sm font-medium text-on-surface">@lot.Code</span>
+                    @if (lot.BlockedAt is not null)
+                    {
+                        <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-status-danger-bg text-status-danger-text">Bloke</span>
+                    }
+                    else
+                    {
+                        <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-status-success-bg text-status-success-text">Aktif</span>
+                    }
+                </div>
+                @if (lot.BlockedAt is { } blockedAt)
+                {
+                    <p class="text-sm text-on-surface-muted mb-1">
+                        <time datetime="@blockedAt.ToString("o")">@ProductionLocalTime.Display(blockedAt)</time>
+                    </p>
+                    @if (lot.BlockReason is not null)
+                    {
+                        <p class="text-sm text-status-danger-text">@lot.BlockReason</p>
+                    }
+                }
+                else
+                {
+                    <details class="mt-2">
+                        <summary class="text-sm text-danger cursor-pointer hover:underline flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[16px]">block</span>
+                            Sac lotunu bloke et
+                        </summary>
+                        <form method="post" asp-action="Block" asp-route-id="@lot.Id" class="stack mt-3">
+                            <label class="flex flex-col gap-1.5">
+                                <span class="text-sm font-medium">Blokaj gerekçesi</span>
+                                <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required class="rounded-lg border border-outline px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+                            </label>
+                            <button type="submit" class="w-full h-10 rounded-lg bg-danger text-white text-sm font-medium hover:opacity-90 transition-opacity">
+                                Blokajı kaydet
+                            </button>
+                        </form>
+                    </details>
+                }
+            </div>
         }
-        else
-        {
-            <details>
-                <summary>Sac lotunu bloke et</summary>
-                <form method="post" asp-action="Block" asp-route-id="@lot.Id" class="stack">
-                    <label>Blokaj gerekçesi <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
-                    <button type="submit">Blokajı kaydet</button>
-                </form>
-            </details>
-        }
-    </section>
+    </div>
 }
 
-<h2>Parça lotu incelemeleri</h2>
+<!-- Parça Lotu İncelemeleri -->
+<h2 class="font-display font-bold text-lg mb-3 flex items-center gap-2">
+    <span class="material-symbols-outlined text-accent text-[20px]">fact_check</span>
+    Parça Lotu İncelemeleri
+</h2>
 @if (Model.Reviews.Count == 0)
 {
-    <p>İnceleme kaydı yok.</p>
+    <div class="px-4 py-6 text-center text-sm text-on-surface-muted bg-surface border border-outline rounded-lg">
+        <span class="material-symbols-outlined text-[36px] text-outline block mb-2">checklist</span>
+        İnceleme kaydı yok.
+    </div>
 }
-@foreach (var review in Model.Reviews)
+else
 {
-    <section class="lot-history" data-part-lot="@review.PartCode">
-        <h3><a asp-controller="Trace" asp-action="Index" asp-route-lot="@review.PartCode">@review.PartCode</a></h3>
-        <p>Sac lotu @review.MaterialCode · İş emri <a asp-controller="Orders" asp-action="Details" asp-route-id="@review.WorkOrderId">@review.WorkOrderNumber</a></p>
-        <p><strong>@QualityLabels.Display(review.Decision)</strong></p>
-        @if (review.DecidedAt is { } decidedAt)
+    <div class="space-y-4">
+        @foreach (var review in Model.Reviews)
         {
-            <p><time datetime="@decidedAt.ToString("o")">@ProductionLocalTime.Display(decidedAt)</time> · @review.DecisionReason</p>
+            <div class="bg-surface border border-outline rounded-lg p-5" data-part-lot="@review.PartCode">
+                <div class="flex items-start justify-between gap-3 mb-3">
+                    <div>
+                        <a asp-controller="Trace" asp-action="Index" asp-route-lot="@review.PartCode"
+                           class="font-mono text-sm font-medium text-primary hover:underline">@review.PartCode</a>
+                        <p class="text-sm text-on-surface-muted mt-1">
+                            Sac lotu <span class="font-mono">@review.MaterialCode</span> ·
+                            İş emri <a asp-controller="Orders" asp-action="Details" asp-route-id="@review.WorkOrderId" class="text-primary hover:underline">@review.WorkOrderNumber</a>
+                        </p>
+                    </div>
+                    @if (review.Decision == QualityDisposition.Quarantined)
+                    {
+                        <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-status-danger-bg text-status-danger-text">Karantina</span>
+                    }
+                    else if (review.Decision == QualityDisposition.Cleared)
+                    {
+                        <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-status-success-bg text-status-success-text">Serbest</span>
+                    }
+                    else
+                    {
+                        <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-status-warning-bg text-status-warning-text">Bekliyor</span>
+                    }
+                </div>
+
+                @if (review.DecidedAt is { } decidedAt)
+                {
+                    <div class="text-sm text-on-surface-muted">
+                        <time datetime="@decidedAt.ToString("o")">@ProductionLocalTime.Display(decidedAt)</time>
+                        @if (review.DecisionReason is not null) { <span> · @review.DecisionReason</span> }
+                    </div>
+                }
+                else
+                {
+                    var waited = (long)Math.Max(0, (Model.ObservedAt - review.QueuedAt).TotalMinutes);
+                    <p class="text-sm text-on-surface-muted mb-3">
+                        <time datetime="@review.QueuedAt.ToString("o")">@ProductionLocalTime.Display(review.QueuedAt)</time> ·
+                        <span class="@(waited > 60 ? "text-danger font-medium" : waited > 30 ? "text-accent" : "")">@waited dk bekliyor</span>
+                    </p>
+                    <form method="post" asp-action="Decide" asp-route-id="@review.PartLotId" class="flex flex-col gap-3 max-w-md">
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-sm font-medium">Karar</span>
+                            <select name="Decision" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                                <option value="">Seç</option>
+                                <option value="@QualityDisposition.Quarantined">Karantinaya al</option>
+                                <option value="@QualityDisposition.Cleared">Serbest bırak</option>
+                            </select>
+                        </label>
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-sm font-medium">Karar gerekçesi</span>
+                            <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required class="rounded-lg border border-outline px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+                        </label>
+                        <button type="submit" class="w-full h-10 rounded-lg bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors">
+                            Kalite kararını kaydet
+                        </button>
+                    </form>
+                }
+            </div>
         }
-        else
-        {
-            var waited = (long)Math.Max(0, (Model.ObservedAt - review.QueuedAt).TotalMinutes);
-            <p><time datetime="@review.QueuedAt.ToString("o")">@ProductionLocalTime.Display(review.QueuedAt)</time> · @waited dk bekliyor</p>
-            <form method="post" asp-action="Decide" asp-route-id="@review.PartLotId" class="stack">
-                <label>
-                    Karar
-                    <select name="Decision" required>
-                        <option value="">Seç</option>
-                        <option value="@QualityDisposition.Quarantined">Karantinaya al</option>
-                        <option value="@QualityDisposition.Cleared">Serbest bırak</option>
-                    </select>
-                </label>
-                <label>Karar gerekçesi <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
-                <button type="submit">Kalite kararını kaydet</button>
-            </form>
-        }
-    </section>
+    </div>
 }

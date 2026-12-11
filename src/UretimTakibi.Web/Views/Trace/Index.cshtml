@@ -1,53 +1,131 @@
+@using UretimTakibi.Domain
 @model TraceDetails
-@{ ViewData["Title"] = "Lot izlenebilirliği"; }
-<h1>Lot izlenebilirliği</h1>
-<form action="/izlenebilirlik" method="get" class="stack">
-    <label for="lot">Parça lot numarası</label>
-    <input id="lot" name="lot" value="@ViewData["LotQuery"]" maxlength="48" placeholder="PL-UE-024-001" required>
-    <button type="submit">Lotu bul</button>
+@{ ViewData["Title"] = "Lot İzlenebilirliği"; }
+
+<div class="mb-6">
+    <h1 class="font-display font-bold text-2xl md:text-3xl text-on-surface">Lot İzlenebilirliği</h1>
+    <p class="text-sm text-on-surface-muted mt-1">Parça lot numarasıyla üretim geçmişi ve kalite durumu sorgulama.</p>
+</div>
+
+<!-- Arama formu -->
+<form action="/izlenebilirlik" method="get" class="flex flex-wrap items-end gap-3 mb-6 bg-surface border border-outline rounded-lg p-4">
+    <label class="flex flex-col gap-1.5 flex-1 min-w-[14rem]">
+        <span class="text-sm font-medium">Parça lot numarası</span>
+        <input id="lot" name="lot" value="@ViewData["LotQuery"]" maxlength="48" placeholder="PL-UE-024-001" required
+               class="h-10 rounded-lg border border-outline px-3 text-sm font-mono focus:border-primary focus:ring-1 focus:ring-primary">
+    </label>
+    <button type="submit" class="h-10 px-5 rounded-lg bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-[18px]">search</span>
+        Lotu bul
+    </button>
 </form>
-@if (ViewData["SearchError"] is string error) { <p class="error" role="alert">@error</p> }
+
+@if (ViewData["SearchError"] is string error)
+{
+    <div class="mb-6 px-4 py-3 rounded-lg bg-status-danger-bg text-status-danger-text text-sm flex items-center gap-2" role="alert">
+        <span class="material-symbols-outlined text-[18px]">error</span>
+        @error
+    </div>
+}
+
 @if (Model is not null)
 {
-    <h2>@Model.Lot.Code</h2>
-    <dl class="metrics">
-        <div><dt>Kaynak sac lotu</dt><dd>@Model.Lot.MaterialCode</dd></div>
-        <div><dt>İş emri</dt><dd><a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Order.Id">@Model.Order.Number</a></dd></div>
-        <div><dt>İş emrine atanan vardiya</dt><dd>@Model.Order.Shift</dd></div>
-    </dl>
+    <div class="mb-6">
+        <h2 class="font-display font-bold text-xl flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-[22px]">qr_code_2</span>
+            <span class="font-mono">@Model.Lot.Code</span>
+        </h2>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+        <div class="bg-surface border border-outline rounded-lg p-4">
+            <span class="text-xs text-on-surface-muted">Kaynak sac lotu</span>
+            <p class="font-mono text-sm font-medium mt-1">@Model.Lot.MaterialCode</p>
+        </div>
+        <div class="bg-surface border border-outline rounded-lg p-4">
+            <span class="text-xs text-on-surface-muted">İş emri</span>
+            <p class="mt-1"><a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Order.Id" class="text-primary hover:underline font-mono text-sm font-medium">@Model.Order.Number</a></p>
+        </div>
+        <div class="bg-surface border border-outline rounded-lg p-4">
+            <span class="text-xs text-on-surface-muted">Atanan vardiya</span>
+            <p class="text-sm font-medium mt-1">@Model.Order.Shift</p>
+        </div>
+    </div>
+
     @if (Model.Lot.DirectBlock is { } block)
     {
-        <h2>Doğrudan karantina</h2>
-        <p>@block.Reason · <time datetime="@block.BlockedAt.ToString("o")">@ProductionLocalTime.Display(block.BlockedAt)</time></p>
+        <div class="mb-6 px-4 py-3 rounded-lg bg-status-danger-bg border border-red-200">
+            <h3 class="text-sm font-medium text-status-danger-text flex items-center gap-1.5 mb-1">
+                <span class="material-symbols-outlined text-[18px]">gpp_bad</span>
+                Doğrudan Karantina
+            </h3>
+            <p class="text-sm text-status-danger-text">
+                @block.Reason · <time datetime="@block.BlockedAt.ToString("o")">@ProductionLocalTime.Display(block.BlockedAt)</time>
+            </p>
+        </div>
     }
+
     @if (Model.Lot.Quality is { } quality)
     {
-        <h2>Sac lotu kaynaklı inceleme</h2>
-        <p><strong>@QualityLabels.Display(quality.Decision)</strong></p>
-        @if (quality.DecisionReason is not null) { <p>@quality.DecisionReason</p> }
+        <div class="mb-6 px-4 py-3 rounded-lg @(quality.Decision == QualityDisposition.Quarantined ? "bg-status-danger-bg border border-red-200" : "bg-status-success-bg border border-green-200")">
+            <h3 class="text-sm font-medium flex items-center gap-1.5 mb-1 @(quality.Decision == QualityDisposition.Quarantined ? "text-status-danger-text" : "text-status-success-text")">
+                <span class="material-symbols-outlined text-[18px]">@(quality.Decision == QualityDisposition.Quarantined ? "shield" : "verified")</span>
+                Sac Lotu Kaynaklı İnceleme — @QualityLabels.Display(quality.Decision)
+            </h3>
+            @if (quality.DecisionReason is not null)
+            {
+                <p class="text-sm @(quality.Decision == QualityDisposition.Quarantined ? "text-status-danger-text" : "text-status-success-text")">@quality.DecisionReason</p>
+            }
+        </div>
     }
-    <h2>Üretim bildirimleri</h2>
+
+    <h2 class="font-display font-bold text-lg mb-3 flex items-center gap-2">
+        <span class="material-symbols-outlined text-success text-[20px]">inventory_2</span>
+        Üretim Bildirimleri
+    </h2>
     @if (Model.Lot.Reports.Count == 0)
     {
-        <p>Bu lotta henüz bildirim yok.</p>
+        <div class="px-4 py-6 text-center text-sm text-on-surface-muted bg-surface border border-outline rounded-lg">
+            <span class="material-symbols-outlined text-[36px] text-outline block mb-2">inbox</span>
+            Bu lotta henüz bildirim yok.
+        </div>
     }
     else
     {
-        <div class="table-wrap">
-        <table>
-            <thead><tr><th scope="col">Üretim zamanı (Türkiye)</th><th scope="col">Üretim vardiyası</th><th scope="col">Sağlam</th><th scope="col">Hatalı</th><th scope="col">Geçmiş</th></tr></thead>
-            <tbody>
-            @foreach (var report in Model.Lot.Reports)
-            {
-                <tr><td><time datetime="@report.ProducedAt.ToString("o")">@ProductionLocalTime.Display(report.ProducedAt)</time></td><td>@report.ShiftCode</td><td>@report.Good</td><td>@report.Scrap</td><td>
-                    @if (report.EntryReason is not null || report.Revisions.Count > 0)
-                    {
-                        <details><summary>Kayıt geçmişi</summary><partial name="_ReportHistory" model="report" /></details>
-                    }
-                </td></tr>
-            }
-            </tbody>
-        </table>
+        <div class="bg-surface border border-outline rounded-lg overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-surface-subtle border-b border-outline">
+                        <tr>
+                            <th class="px-4 py-3 font-medium text-on-surface-muted">Üretim zamanı</th>
+                            <th class="px-4 py-3 font-medium text-on-surface-muted">Vardiya</th>
+                            <th class="px-4 py-3 font-medium text-on-surface-muted text-right">Sağlam</th>
+                            <th class="px-4 py-3 font-medium text-on-surface-muted text-right">Hatalı</th>
+                            <th class="px-4 py-3 font-medium text-on-surface-muted">Geçmiş</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline">
+                        @foreach (var report in Model.Lot.Reports)
+                        {
+                            <tr class="hover:bg-surface-subtle/50">
+                                <td class="px-4 py-3 tabular-nums font-mono text-xs"><time datetime="@report.ProducedAt.ToString("o")">@ProductionLocalTime.Display(report.ProducedAt)</time></td>
+                                <td class="px-4 py-3">@report.ShiftCode</td>
+                                <td class="px-4 py-3 text-right tabular-nums font-medium">@report.Good</td>
+                                <td class="px-4 py-3 text-right tabular-nums text-danger">@report.Scrap</td>
+                                <td class="px-4 py-3">
+                                    @if (report.EntryReason is not null || report.Revisions.Count > 0)
+                                    {
+                                        <details>
+                                            <summary class="text-sm text-primary cursor-pointer hover:underline">Kayıt geçmişi</summary>
+                                            <partial name="_ReportHistory" model="report" />
+                                        </details>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     }
 }

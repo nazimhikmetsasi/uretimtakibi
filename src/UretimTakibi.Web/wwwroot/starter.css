@@ -1,38 +1,25 @@
-:root { color-scheme: light; font-family: system-ui, sans-serif; color: #182923; background: #f8faf9; }
-* { box-sizing: border-box; }
-body { margin: 0; line-height: 1.5; }
-header { background: #fff; border-bottom: 1px solid #becfc6; }
-nav, main { width: min(100% - 2rem, 64rem); margin-inline: auto; }
-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding-block: .75rem; }
-main { padding-block: 1rem 3rem; }
-a { color: #00594b; }
-:focus-visible { outline: 3px solid #0a6c9c; outline-offset: 3px; }
-.forms, .metrics { display: flex; flex-wrap: wrap; gap: 1rem; margin-block: 1rem; }
-.forms section, .metrics div { border: 1px solid #becfc6; background: #fff; padding: 1rem; }
-.forms section { flex: 1 1 20rem; min-width: 0; }
-.stack { display: grid; gap: .5rem; max-width: 30rem; }
-input, select, textarea, button { font: inherit; min-height: 2.75rem; border: 1px solid #71887c; border-radius: .25rem; padding: .5rem .75rem; }
-input, select, textarea { width: 100%; background: #fff; }
-button { background: #145f50; border-color: #145f50; color: #fff; cursor: pointer; }
-dt { color: #42594d; }
-dd { font-size: 1.2rem; font-weight: 650; margin: 0; }
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; text-align: left; background: #fff; }
-td, th { border: 1px solid #becfc6; padding: .6rem; }
-.orders { padding-inline-start: 1.25rem; }
-.orders span { margin-inline-start: .65rem; }
-.error { border-left: 4px solid #a13d28; padding: .5rem .75rem; }
-.success { border-left: 4px solid #145f50; padding: .5rem .75rem; }
-.lot-history { padding: .75rem 1rem; border: 1px solid #becfc6; margin-block: 1rem; background: #fff; }
-.lot-history details { margin-block: .75rem; }
-.lot-history details .stack { margin-block: .75rem 1rem; }
-summary { cursor: pointer; }
-.confirmation { display: flex; align-items: center; gap: .5rem; }
+/* Tailwind CDN handles base styles — this file covers Razor-specific patterns */
+
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* Form stacks (used by multiple views) */
+.stack { display: grid; gap: 0.5rem; max-width: 30rem; }
+
+/* Break inputs (shift break editing) */
+.break-inputs { min-width: 0; margin: 0; padding: 0.75rem; border: 1px solid #CBD5E1; border-radius: 0.5rem; }
+.break-inputs p { margin: 0 0 0.5rem; }
+.break-row { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin-bottom: 0.5rem; }
+.break-row label { flex: 1 1 7rem; }
+
+/* Legacy error/success used by TempData in individual views */
+.error { border-left: 4px solid #EF4444; padding: 0.75rem 1rem; border-radius: 0.5rem; background: #FEF2F2; color: #991B1B; }
+.success { border-left: 4px solid #10B981; padding: 0.75rem 1rem; border-radius: 0.5rem; background: #ECFDF5; color: #065F46; }
+
+/* Confirmation checkbox pattern */
+.confirmation { display: flex; align-items: center; gap: 0.5rem; }
 .confirmation input { width: 1.25rem; min-height: 1.25rem; }
 
-.schedule-filter { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-block: 1rem 2rem; }
-.schedule-filter label { flex: 1 1 11rem; max-width: 17rem; }
-.break-inputs { min-width: 0; margin: 0; padding: .65rem; border: 1px solid #becfc6; }
-.break-inputs p { margin: 0 0 .5rem; }
-.break-row { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-bottom: .5rem; }
-.break-row label { flex: 1 1 7rem; }
+/* Mobile bottom nav padding */
+@media (max-width: 767px) {
+    main { padding-bottom: 5rem !important; }
+}
