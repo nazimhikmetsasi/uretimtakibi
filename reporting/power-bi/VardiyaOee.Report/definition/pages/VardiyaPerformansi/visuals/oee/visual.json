@@ -3,11 +3,11 @@
   "name": "oee",
   "position": {
     "x": 24,
-    "y": 112,
-    "z": 1100,
-    "width": 302,
-    "height": 105,
-    "tabOrder": 1100
+    "y": 132,
+    "z": 300,
+    "width": 296,
+    "height": 104,
+    "tabOrder": 300
   },
   "visual": {
     "visualType": "card",
@@ -23,11 +23,11 @@
                       "Entity": "Vardiya"
                     }
                   },
-                  "Property": "OEE Oranı"
+                  "Property": "OEE Oranı Gösterim"
                 }
               },
-              "queryRef": "Vardiya.OEE Oranı",
-              "nativeQueryRef": "OEE Oranı"
+              "queryRef": "Vardiya.OEE Oranı Gösterim",
+              "nativeQueryRef": "OEE Oranı Gösterim"
             }
           ]
         }
@@ -48,6 +48,108 @@
               "expr": {
                 "Literal": {
                   "Value": "'OEE'"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "14D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#087563'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "fontFamily": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Segoe UI'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "29D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

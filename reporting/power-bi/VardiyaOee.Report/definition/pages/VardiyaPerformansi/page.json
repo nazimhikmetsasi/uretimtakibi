@@ -4,5 +4,123 @@
   "displayName": "Vardiya Performansı",
   "width": 1280,
   "height": 720,
-  "displayOption": "FitToPage"
+  "displayOption": "FitToPage",
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F3F5F4'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "durus_nedenleri",
+      "target": "oee",
+      "type": "NoFilter"
+    },
+    {
+      "source": "durus_nedenleri",
+      "target": "kullanilabilirlik",
+      "type": "NoFilter"
+    },
+    {
+      "source": "durus_nedenleri",
+      "target": "performans",
+      "type": "NoFilter"
+    },
+    {
+      "source": "durus_nedenleri",
+      "target": "kalite",
+      "type": "NoFilter"
+    },
+    {
+      "source": "durus_nedenleri",
+      "target": "saglam",
+      "type": "NoFilter"
+    },
+    {
+      "source": "durus_nedenleri",
+      "target": "iskarta",
+      "type": "NoFilter"
+    },
+    {
+      "source": "durus_nedenleri",
+      "target": "adet_kalite",
+      "type": "NoFilter"
+    },
+    {
+      "source": "durus_nedenleri",
+      "target": "rapor_durumu",
+      "type": "NoFilter"
+    },
+    {
+      "source": "durus_nedenleri",
+      "target": "vardiya_sureleri",
+      "type": "NoFilter"
+    },
+    {
+      "source": "lot_kalitesi",
+      "target": "oee",
+      "type": "NoFilter"
+    },
+    {
+      "source": "lot_kalitesi",
+      "target": "kullanilabilirlik",
+      "type": "NoFilter"
+    },
+    {
+      "source": "lot_kalitesi",
+      "target": "performans",
+      "type": "NoFilter"
+    },
+    {
+      "source": "lot_kalitesi",
+      "target": "kalite",
+      "type": "NoFilter"
+    },
+    {
+      "source": "lot_kalitesi",
+      "target": "saglam",
+      "type": "NoFilter"
+    },
+    {
+      "source": "lot_kalitesi",
+      "target": "iskarta",
+      "type": "NoFilter"
+    },
+    {
+      "source": "lot_kalitesi",
+      "target": "adet_kalite",
+      "type": "NoFilter"
+    },
+    {
+      "source": "lot_kalitesi",
+      "target": "rapor_durumu",
+      "type": "NoFilter"
+    },
+    {
+      "source": "lot_kalitesi",
+      "target": "vardiya_sureleri",
+      "type": "NoFilter"
+    }
+  ]
 }

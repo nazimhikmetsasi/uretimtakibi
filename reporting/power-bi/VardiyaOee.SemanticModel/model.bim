@@ -123,6 +123,13 @@
             "dataType": "string",
             "sourceColumn": "Vardiya Seçimi",
             "summarizeBy": "none"
+          },
+          {
+            "name": "Hesap Zamanı",
+            "dataType": "dateTime",
+            "sourceColumn": "Hesap Zamanı",
+            "summarizeBy": "none",
+            "isHidden": true
           }
         ],
         "measures": [
@@ -163,7 +170,41 @@
           },
           {
             "name": "Rapor Durumu",
-            "expression": "SWITCH(TRUE(), COUNTROWS('Vardiya') = 0, \"Rapor verisi yok\", NOT HASONEVALUE('Vardiya'[ShiftId]), \"OEE oranları için bir vardiya seç\", SELECTEDVALUE('Vardiya'[HasIssues]) = TRUE(), \"Veri incelemesi gerekli\", \"Vardiya seçili\")"
+            "expression": "SWITCH(TRUE(), COUNTROWS('Vardiya') = 0, \"Rapor verisi yok\", NOT HASONEVALUE('Vardiya'[ShiftId]), \"OEE oranları için bir vardiya seç\", SELECTEDVALUE('Vardiya'[HasIssues]), \"Veri incelemesi gerekli\", [Sağlam Adet] + [Iskarta Adet] = 0, \"Bu vardiyada üretim bildirimi yok\", \"Plan sürümü \" & FORMAT(SELECTEDVALUE('Vardiya'[PlanVersion]), \"0\"))"
+          },
+          {
+            "name": "OEE Oranı Gösterim",
+            "expression": "IF(NOT HASONEVALUE('Vardiya'[ShiftId]), \"—\", IF(ISBLANK([OEE Oranı]), \"Hesaplanamadı\", \"%\" & FORMAT([OEE Oranı] * 100, \"0.00\", \"tr-TR\")))"
+          },
+          {
+            "name": "Kullanılabilirlik Oranı Gösterim",
+            "expression": "IF(NOT HASONEVALUE('Vardiya'[ShiftId]), \"—\", IF(ISBLANK([Kullanılabilirlik Oranı]), \"Hesaplanamadı\", \"%\" & FORMAT([Kullanılabilirlik Oranı] * 100, \"0.00\", \"tr-TR\")))"
+          },
+          {
+            "name": "Performans Oranı Gösterim",
+            "expression": "IF(NOT HASONEVALUE('Vardiya'[ShiftId]), \"—\", IF(ISBLANK([Performans Oranı]), \"Hesaplanamadı\", \"%\" & FORMAT([Performans Oranı] * 100, \"0.00\", \"tr-TR\")))"
+          },
+          {
+            "name": "Kalite Oranı Gösterim",
+            "expression": "IF(NOT HASONEVALUE('Vardiya'[ShiftId]), \"—\", IF(ISBLANK([Kalite Oranı]), \"Hesaplanamadı\", \"%\" & FORMAT([Kalite Oranı] * 100, \"0.00\", \"tr-TR\")))"
+          },
+          {
+            "name": "Adet Bazında Kalite Gösterim",
+            "expression": "IF(NOT HASONEVALUE('Vardiya'[ShiftId]), \"—\", IF(ISBLANK([Adet Bazında Kalite]), \"Hesaplanamadı\", \"%\" & FORMAT([Adet Bazında Kalite] * 100, \"0.00\", \"tr-TR\")))"
+          },
+          {
+            "name": "Vardiya Süre Özeti",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), FORMAT(SELECTEDVALUE('Vardiya'[PlannedSeconds]) / 60, \"0.##\", \"tr-TR\") & \" dk planlanan üretim · \" & FORMAT(SELECTEDVALUE('Vardiya'[RunSeconds]) / 60, \"0.##\", \"tr-TR\") & \" dk çalışma · Hesap zamanı \" & FORMAT(SELECTEDVALUE('Vardiya'[Hesap Zamanı]), \"dd.MM.yyyy HH:mm\", \"tr-TR\"), \"Vardiya süreleri için bir vardiya seç\")"
+          },
+          {
+            "name": "Sağlam adet gösterim",
+            "isHidden": true,
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), FORMAT([Sağlam Adet], \"#,0\", \"tr-TR\"), \"—\")"
+          },
+          {
+            "name": "Iskarta adet gösterim",
+            "isHidden": true,
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), FORMAT([Iskarta Adet], \"#,0\", \"tr-TR\"), \"—\")"
           }
         ],
         "partitions": [
@@ -176,10 +217,11 @@
                 "let",
                 "    Source = Sql.Database(SqlServer, SqlDatabaseName, [CreateNavigationProperties=false]),",
                 "    View = Source{[Schema=\"reporting\", Item=\"ShiftOee\"]}[Data],",
-                "    Selected = Table.SelectColumns(View, {\"ShiftId\", \"LineCode\", \"ShiftCode\", \"ShiftDate\", \"PlanVersion\", \"HasIssues\", \"PlannedSeconds\", \"RunSeconds\", \"DowntimeSeconds\", \"Availability\", \"Performance\", \"Quality\", \"PieceQuality\", \"Oee\", \"GoodQuantity\", \"ScrapQuantity\", \"StartsAt\"}),",
+                "    Selected = Table.SelectColumns(View, {\"ShiftId\", \"LineCode\", \"ShiftCode\", \"ShiftDate\", \"PlanVersion\", \"HasIssues\", \"PlannedSeconds\", \"RunSeconds\", \"DowntimeSeconds\", \"Availability\", \"Performance\", \"Quality\", \"PieceQuality\", \"Oee\", \"GoodQuantity\", \"ScrapQuantity\", \"StartsAt\", \"CalculatedAt\"}),",
                 "    Typed = Table.TransformColumnTypes(Selected, {{\"ShiftId\", type text}, {\"LineCode\", type text}, {\"ShiftCode\", type text}, {\"ShiftDate\", type date}, {\"PlanVersion\", Int64.Type}, {\"HasIssues\", type logical}, {\"PlannedSeconds\", type number}, {\"RunSeconds\", type number}, {\"DowntimeSeconds\", type number}, {\"Availability\", type number}, {\"Performance\", type number}, {\"Quality\", type number}, {\"PieceQuality\", type number}, {\"Oee\", type number}, {\"GoodQuantity\", Int64.Type}, {\"ScrapQuantity\", Int64.Type}}, \"tr-TR\"),",
                 "    Labelled = Table.AddColumn(Typed, \"Vardiya Seçimi\", each Date.ToText([ShiftDate], \"dd.MM.yyyy\", \"tr-TR\") & \" · \" & Time.ToText(DateTime.Time(DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From([StartsAt]), 3))), \"HH:mm\", \"tr-TR\") & \" · \" & [LineCode] & \" · \" & [ShiftCode], type text),",
-                "    Result = Table.RemoveColumns(Labelled, {\"StartsAt\"})",
+                "    WithLocalTime = Table.AddColumn(Labelled, \"Hesap Zamanı\", each DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From([CalculatedAt]), 3)), type datetime),",
+                "    Result = Table.RemoveColumns(WithLocalTime, {\"StartsAt\", \"CalculatedAt\"})",
                 "in",
                 "    Result"
               ]
@@ -228,12 +270,12 @@
         "measures": [
           {
             "name": "OEE Kaybı (dk)",
-            "expression": "DIVIDE(SUM('Duruş'[LostSeconds]), 60)",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), DIVIDE(SUM('Duruş'[LostSeconds]), 60))",
             "formatString": "#,0.00"
           },
           {
             "name": "Vardiya İçi Duruş (dk)",
-            "expression": "DIVIDE(SUM('Duruş'[ShiftSeconds]), 60)",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), DIVIDE(SUM('Duruş'[ShiftSeconds]), 60))",
             "formatString": "#,0.00"
           }
         ],
@@ -304,13 +346,23 @@
         "measures": [
           {
             "name": "Lot Sağlam",
-            "expression": "SUM('Lot Kalitesi'[GoodQuantity])",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), SUM('Lot Kalitesi'[GoodQuantity]))",
             "formatString": "#,0"
           },
           {
             "name": "Lot Iskarta",
-            "expression": "SUM('Lot Kalitesi'[ScrapQuantity])",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), SUM('Lot Kalitesi'[ScrapQuantity]))",
             "formatString": "#,0"
+          },
+          {
+            "name": "Kalite Hücre Rengi",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), SWITCH(SELECTEDVALUE('Lot Kalitesi'[Kalite Durumu]), \"Karantinada\", \"#FCEBE7\", \"İnceleme bekliyor\", \"#FFF1D5\", \"Serbest\", \"#E5F3EB\", \"#E9EFEC\"))",
+            "isHidden": true
+          },
+          {
+            "name": "Kalite Yazı Rengi",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), SWITCH(SELECTEDVALUE('Lot Kalitesi'[Kalite Durumu]), \"Karantinada\", \"#9D342E\", \"İnceleme bekliyor\", \"#714200\", \"Serbest\", \"#115945\", \"#41564D\"))",
+            "isHidden": true
           }
         ],
         "partitions": [

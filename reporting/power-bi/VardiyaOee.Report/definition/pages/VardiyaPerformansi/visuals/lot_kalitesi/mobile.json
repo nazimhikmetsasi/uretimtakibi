@@ -1,0 +1,111 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainerMobileState/1.0.0/schema.json",
+  "position": {
+    "x": 8,
+    "y": 884,
+    "z": 1100,
+    "width": 344,
+    "height": 250,
+    "tabOrder": 1100
+  },
+  "objects": {
+    "columnWidth": [
+      {
+        "selector": {
+          "metadata": "Lot Kalitesi.Parça Lotu"
+        },
+        "properties": {
+          "value": {
+            "expr": {
+              "Literal": {
+                "Value": "101D"
+              }
+            }
+          }
+        }
+      },
+      {
+        "selector": {
+          "metadata": "Lot Kalitesi.İş Emri"
+        },
+        "properties": {
+          "value": {
+            "expr": {
+              "Literal": {
+                "Value": "61D"
+              }
+            }
+          }
+        }
+      },
+      {
+        "selector": {
+          "metadata": "Lot Kalitesi.Kalite Durumu"
+        },
+        "properties": {
+          "value": {
+            "expr": {
+              "Literal": {
+                "Value": "102D"
+              }
+            }
+          }
+        }
+      },
+      {
+        "selector": {
+          "metadata": "Lot Kalitesi.Lot Sağlam"
+        },
+        "properties": {
+          "value": {
+            "expr": {
+              "Literal": {
+                "Value": "36D"
+              }
+            }
+          }
+        }
+      },
+      {
+        "selector": {
+          "metadata": "Lot Kalitesi.Lot Iskarta"
+        },
+        "properties": {
+          "value": {
+            "expr": {
+              "Literal": {
+                "Value": "39D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "columnHeaders": [
+      {
+        "properties": {
+          "fontSize": {
+            "expr": {
+              "Literal": {
+                "Value": "9D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "values": [
+      {
+        "properties": {
+          "fontSize": {
+            "expr": {
+              "Literal": {
+                "Value": "9D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

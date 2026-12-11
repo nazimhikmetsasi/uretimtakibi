@@ -94,3 +94,10 @@
 - Tasarım promptu ve sentetik önizleme aynı klasörde. Örnek CSV’lerde üç ek ıskarta sonrası 10.257 sağlam, 543 ıskarta, %75,98 OEE ve 45 dk üretim kaybı gösterilir.
 - Power BI JSON dosyaları yayımlanan şemalara göre doğrulandı. Microsoft Tabular Object Model, üç tabloyu, iki ilişkiyi ve on iki ölçüyü yükledi. Power BI Desktop kurulumu bu ortamda bulunmadığı için Desktop içinde SQL yenilemesi, ekran doğrulaması ve PBIX kaydı bekliyor.
 - Tasarım akışında proje sahibi brief’e göre son görsel düzeni oluşturur. Sıradaki teknik geliştirme GitHub Actions ile CI ve tekrarlanabilir doğrulama.
+
+## 11 Aralık 2026 — Paylaşılan Power BI tasarımının uyarlanması
+
+- Stitch arşivindeki masaüstü ve telefon taslakları, mevcut `VardiyaOee.pbip` projesine yerel Power BI görselleriyle uyarlandı. Arşivdeki PNG depodaki sentetik tasarım önizlemesi olarak kullanıldı.
+- Vardiya seçici, başlık, renkler, telefon yerleşimi, lot durum biçimlendirmesi, seçimsiz vardiya mesajı ve vardiya süre özeti eklendi. SQL veri kaynağı, vardiya ilişkileri ve uygulamanın OEE hesapları kullanılmaya devam ediyor.
+- Doğrulama: 33 Power BI tanımı şemalara uydu. 13 görselin masaüstü ve telefon yerleşimi ile filtre etkileşimleri kontrol edildi. Microsoft Tabular Object Model üç tabloyu, iki ilişkiyi ve 22 ölçüyü yükledi.
+- Power BI Desktop’ta canlı yenileme ve PBIX kaydı bekliyor. Sıradaki teknik görev GitHub Actions ile otomatik derleme ve testler.
