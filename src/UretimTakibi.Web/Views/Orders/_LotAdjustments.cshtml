@@ -3,79 +3,161 @@
     var lot = Model.Lot;
     var isQuality = User.IsInRole(ProductionRoles.Quality);
 }
-<section class="lot-history">
-    <h3>@lot.Code · @lot.MaterialCode</h3>
+<div class="bg-surface border border-outline rounded-lg p-5 mb-4">
+    <div class="flex items-center justify-between mb-3">
+        <h3 class="font-mono text-sm font-medium">@lot.Code · <span class="text-on-surface-muted">@lot.MaterialCode</span></h3>
+        @if (lot.DirectBlock is not null || lot.IsQuarantined)
+        {
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-status-danger-bg text-status-danger-text">Karantina</span>
+        }
+    </div>
+
     @if (lot.DirectBlock is { } block)
     {
-        <p><strong>Doğrudan karantinada</strong> · @block.Reason
-            · <time datetime="@block.BlockedAt.ToString("o")">@ProductionLocalTime.Display(block.BlockedAt)</time></p>
+        <div class="mb-3 px-3 py-2 rounded-lg bg-status-danger-bg text-sm text-status-danger-text">
+            <strong>Doğrudan karantinada</strong> · @block.Reason
+            · <time datetime="@block.BlockedAt.ToString("o")">@ProductionLocalTime.Display(block.BlockedAt)</time>
+        </div>
     }
+
     @if (isQuality && !lot.IsQuarantined)
     {
-        <details>
-            <summary>Parça lotunu bloke et</summary>
+        <details class="mb-3">
+            <summary class="text-sm text-danger cursor-pointer hover:underline flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]">block</span>
+                Parça lotunu bloke et
+            </summary>
             <form method="post" asp-controller="Quality" asp-action="BlockPart"
-                  asp-route-orderId="@Model.Order.Order.Id" asp-route-lotId="@lot.Id" class="stack">
-                <p>Onay, bu parça lotunu karantinaya alır.</p>
-                <label>Blokaj gerekçesi <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
-                <button type="submit">Parça lotunu karantinaya al</button>
+                  asp-route-orderId="@Model.Order.Order.Id" asp-route-lotId="@lot.Id" class="stack mt-3">
+                <p class="text-sm text-on-surface-muted">Onay, bu parça lotunu karantinaya alır.</p>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Blokaj gerekçesi</span>
+                    <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required
+                              class="rounded-lg border border-outline px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+                </label>
+                <button type="submit" class="w-full h-10 rounded-lg bg-danger text-white text-sm font-medium hover:opacity-90 transition-opacity">
+                    Parça lotunu karantinaya al
+                </button>
             </form>
         </details>
     }
-    @if (lot.Reports.Count == 0) { <p>Bu lotta henüz bildirim yok.</p> }
+
+    @if (lot.Reports.Count == 0)
+    {
+        <p class="text-sm text-on-surface-muted py-2">Bu lotta henüz bildirim yok.</p>
+    }
     @foreach (var report in lot.Reports)
     {
-        <details>
-            <summary>
-                @ProductionLocalTime.Display(report.ProducedAt) · @report.ShiftCode · @report.Good sağlam / @report.Scrap hatalı
+        <details class="border-t border-outline pt-3 mt-3">
+            <summary class="text-sm cursor-pointer hover:text-primary">
+                <span class="tabular-nums font-mono text-xs">@ProductionLocalTime.Display(report.ProducedAt)</span>
+                · @report.ShiftCode
+                · <span class="font-medium">@report.Good</span> sağlam / <span class="text-danger">@report.Scrap</span> hatalı
                 @if (report.ErpDelivery is { } delivery)
                 {
-                    <span>· @(delivery.SentAt is null ? "ERP gönderimi bekliyor" : "ERP'ye gönderildi") (sürüm @delivery.Version)</span>
+                    @if (delivery.SentAt is null)
+                    {
+                        <span class="ml-1 px-2 py-0.5 rounded-full text-xs bg-status-warning-bg text-status-warning-text">ERP bekliyor (v@(delivery.Version))</span>
+                    }
+                    else
+                    {
+                        <span class="ml-1 px-2 py-0.5 rounded-full text-xs bg-status-success-bg text-status-success-text">ERP gönderildi (v@(delivery.Version))</span>
+                    }
                 }
             </summary>
-            @if (report.ErpDelivery?.LastFailure is { } deliveryFailure)
-            {
-                <p>ERP gönderimi yeniden denenecek. @deliveryFailure</p>
-            }
-            <partial name="_ReportHistory" model="report" />
-            @if (isQuality && lot.IsQuarantined && report.Good > 0 && report.Scrap < int.MaxValue)
-            {
-                <form method="post" asp-controller="Quality" asp-action="ConfirmScrap"
-                      asp-route-orderId="@Model.Order.Order.Id" asp-route-reportId="@report.Id" class="stack">
-                    <input type="hidden" name="ExpectedVersion" value="@report.Version">
-                    <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
-                    <label>Kesinleşen ek ıskarta adedi <input type="number" name="Quantity" min="1" max="@Math.Min(report.Good, int.MaxValue - report.Scrap)" required></label>
-                    <label>Gerekçe <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
-                    <button type="submit">Kesin ıskartayı kaydet</button>
-                </form>
-            }
-            @if (Model.Order.EditableReports.Contains(report.Id))
-            {
-                <form method="post" asp-action="Correct" asp-route-id="@Model.Order.Order.Id" class="stack">
-                    <input type="hidden" name="ReportId" value="@report.Id">
-                    <input type="hidden" name="ExpectedVersion" value="@report.Version">
-                    <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
-                    <label>Bildirilen sağlam adet <input type="number" name="Good" min="@report.QualityScrap" value="@report.ReportedGood" required></label>
-                    <label>Bildirilen hatalı adet <input type="number" name="Scrap" min="0" value="@report.ReportedScrap" required></label>
-                    <label>Gerekçe <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
-                    <button type="submit">Düzeltmeyi kaydet</button>
-                </form>
-            }
+            <div class="mt-3 pl-4">
+                @if (report.ErpDelivery?.LastFailure is { } deliveryFailure)
+                {
+                    <div class="mb-2 px-3 py-2 rounded-lg bg-status-warning-bg text-sm text-status-warning-text">
+                        ERP gönderimi yeniden denenecek. @deliveryFailure
+                    </div>
+                }
+                <partial name="_ReportHistory" model="report" />
+                @if (isQuality && lot.IsQuarantined && report.Good > 0 && report.Scrap < int.MaxValue)
+                {
+                    <form method="post" asp-controller="Quality" asp-action="ConfirmScrap"
+                          asp-route-orderId="@Model.Order.Order.Id" asp-route-reportId="@report.Id" class="stack mt-3 max-w-md">
+                        <input type="hidden" name="ExpectedVersion" value="@report.Version">
+                        <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-sm font-medium">Kesinleşen ek ıskarta adedi</span>
+                            <input type="number" name="Quantity" min="1" max="@Math.Min(report.Good, int.MaxValue - report.Scrap)" required
+                                   class="h-10 rounded-lg border border-outline px-3 text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                        </label>
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-sm font-medium">Gerekçe</span>
+                            <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required
+                                      class="rounded-lg border border-outline px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+                        </label>
+                        <button type="submit" class="w-full h-10 rounded-lg bg-danger text-white text-sm font-medium hover:opacity-90 transition-opacity">
+                            Kesin ıskartayı kaydet
+                        </button>
+                    </form>
+                }
+                @if (Model.Order.EditableReports.Contains(report.Id))
+                {
+                    <form method="post" asp-action="Correct" asp-route-id="@Model.Order.Order.Id" class="stack mt-3 max-w-md">
+                        <input type="hidden" name="ReportId" value="@report.Id">
+                        <input type="hidden" name="ExpectedVersion" value="@report.Version">
+                        <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-sm font-medium">Bildirilen sağlam adet</span>
+                            <input type="number" name="Good" min="@report.QualityScrap" value="@report.ReportedGood" required
+                                   class="h-10 rounded-lg border border-outline px-3 text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                        </label>
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-sm font-medium">Bildirilen hatalı adet</span>
+                            <input type="number" name="Scrap" min="0" value="@report.ReportedScrap" required
+                                   class="h-10 rounded-lg border border-outline px-3 text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                        </label>
+                        <label class="flex flex-col gap-1.5">
+                            <span class="text-sm font-medium">Gerekçe</span>
+                            <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required
+                                      class="rounded-lg border border-outline px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+                        </label>
+                        <button type="submit" class="w-full h-10 rounded-lg bg-primary text-on-primary text-sm font-medium hover:bg-primary-hover transition-colors">
+                            Düzeltmeyi kaydet
+                        </button>
+                    </form>
+                }
+            </div>
         </details>
     }
+
     @if (Model.Order.LotsAcceptingMissingReports.Contains(lot.Id))
     {
-        <details>
-            <summary>Eksik bildirim ekle</summary>
-            <form method="post" asp-action="RecordMissing" asp-route-id="@Model.Order.Order.Id" class="stack">
+        <details class="border-t border-outline pt-3 mt-3">
+            <summary class="text-sm text-primary cursor-pointer hover:underline flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px]">add_circle</span>
+                Eksik bildirim ekle
+            </summary>
+            <form method="post" asp-action="RecordMissing" asp-route-id="@Model.Order.Order.Id" class="stack mt-3 max-w-md">
                 <input type="hidden" name="PartLotId" value="@lot.Id">
                 <input type="hidden" name="RequestId" value="@Guid.NewGuid()">
-                <label>Üretim zamanı (Türkiye) <input type="datetime-local" name="ProducedAtLocal" step="1" required></label>
-                <label>Sağlam adet <input type="number" name="Good" min="0" value="0" required></label>
-                <label>Hatalı adet <input type="number" name="Scrap" min="0" value="0" required></label>
-                <label>Gerekçe <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required></textarea></label>
-                <button type="submit">Eksik bildirimi kaydet</button>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Üretim zamanı (Türkiye)</span>
+                    <input type="datetime-local" name="ProducedAtLocal" step="1" required
+                           class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Sağlam adet</span>
+                    <input type="number" name="Good" min="0" value="0" required
+                           class="h-10 rounded-lg border border-outline px-3 text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Hatalı adet</span>
+                    <input type="number" name="Scrap" min="0" value="0" required
+                           class="h-10 rounded-lg border border-outline px-3 text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1.5">
+                    <span class="text-sm font-medium">Gerekçe</span>
+                    <textarea name="Reason" maxlength="@ProductionService.MaxReasonLength" required
+                              class="rounded-lg border border-outline px-3 py-2 text-sm focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+                </label>
+                <button type="submit" class="w-full h-10 rounded-lg border border-outline text-on-surface text-sm font-medium hover:bg-surface-subtle transition-colors">
+                    Eksik bildirimi kaydet
+                </button>
             </form>
         </details>
     }
-</section>
+</div>

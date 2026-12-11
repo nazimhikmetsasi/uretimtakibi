@@ -2,18 +2,26 @@
 @{
     var rows = Model.Count == 0 ? new BreakMinutes?[] { null } : Model.Cast<BreakMinutes?>().ToArray();
 }
-<fieldset class="break-inputs" data-break-editor>
-    <legend>Planlı molalar</legend>
-    <p>Başlangıç ve bitişi vardiya başlangıcından itibaren dakika olarak gir.</p>
-    <div data-break-rows>
+<fieldset class="break-inputs border border-outline rounded-lg p-4 mt-2" data-break-editor>
+    <legend class="text-sm font-medium px-2">Planlı molalar</legend>
+    <p class="text-xs text-on-surface-muted mb-3">Başlangıç ve bitişi vardiya başlangıcından itibaren dakika olarak gir.</p>
+    <div data-break-rows class="space-y-2">
         @for (var index = 0; index < rows.Length; index++)
         {
-            <div class="break-row" data-break-row>
-                <label>Başlangıç <input name="Breaks[@index].FromMinute" data-break-field="FromMinute" type="number" min="0" max="1439" value="@rows[index]?.FromMinute"></label>
-                <label>Bitiş <input name="Breaks[@index].ToMinute" data-break-field="ToMinute" type="number" min="1" max="1440" value="@rows[index]?.ToMinute"></label>
-                <button type="button" data-break-remove hidden>Molayı çıkar</button>
+            <div class="flex flex-wrap items-end gap-3" data-break-row>
+                <label class="flex flex-col gap-1 flex-1 min-w-[7rem]">
+                    <span class="text-xs text-on-surface-muted">Başlangıç</span>
+                    <input name="Breaks[@index].FromMinute" data-break-field="FromMinute" type="number" min="0" max="1439" value="@rows[index]?.FromMinute"
+                           class="h-9 rounded-lg border border-outline px-3 text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1 flex-1 min-w-[7rem]">
+                    <span class="text-xs text-on-surface-muted">Bitiş</span>
+                    <input name="Breaks[@index].ToMinute" data-break-field="ToMinute" type="number" min="1" max="1440" value="@rows[index]?.ToMinute"
+                           class="h-9 rounded-lg border border-outline px-3 text-sm tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                </label>
+                <button type="button" data-break-remove hidden class="h-9 px-3 rounded-lg border border-outline text-danger text-xs hover:bg-status-danger-bg transition-colors">Çıkar</button>
             </div>
         }
     </div>
-    <button type="button" data-break-add hidden>Mola ekle</button>
+    <button type="button" data-break-add hidden class="mt-3 h-8 px-3 rounded-lg border border-dashed border-outline text-sm text-on-surface-muted hover:border-primary hover:text-primary transition-colors">+ Mola ekle</button>
 </fieldset>

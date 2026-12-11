@@ -1,6 +1,7 @@
 @using UretimTakibi.Domain
-<label>Duruş nedeni
-    <select name="Cause" required>
+<label class="flex flex-col gap-1.5">
+    <span class="text-sm font-medium">Duruş nedeni</span>
+    <select name="Cause" required class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
         <option value="">Neden seç</option>
         @foreach (var cause in Enum.GetValues<DowntimeCause>())
         {
@@ -8,4 +9,8 @@
         }
     </select>
 </label>
-<label>Açıklama <input name="Detail" maxlength="@ProductionService.MaxReasonLength" placeholder="Diğer nedeni seçtiğinde doldur"></label>
+<label class="flex flex-col gap-1.5">
+    <span class="text-sm font-medium">Açıklama</span>
+    <input name="Detail" maxlength="@ProductionService.MaxReasonLength" placeholder="Diğer nedeni seçtiğinde doldur"
+           class="h-10 rounded-lg border border-outline px-3 text-sm focus:border-primary focus:ring-1 focus:ring-primary">
+</label>

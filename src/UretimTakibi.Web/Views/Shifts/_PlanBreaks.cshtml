@@ -1,10 +1,13 @@
 @model ShiftPlanDetails
 @if (Model.Breaks.Count > 0)
 {
-    <ul aria-label="Planlı molalar">
+    <ul aria-label="Planlı molalar" class="mt-2 space-y-1">
         @foreach (var plannedBreak in Model.Breaks)
         {
-            <li>Mola @ProductionLocalTime.Display(Model.StartsAt.AddMinutes(plannedBreak.FromMinute)) – @ProductionLocalTime.Display(Model.StartsAt.AddMinutes(plannedBreak.ToMinute))</li>
+            <li class="flex items-center gap-1.5 text-sm text-on-surface-muted">
+                <span class="material-symbols-outlined text-[14px]">coffee</span>
+                <span class="tabular-nums">@ProductionLocalTime.Display(Model.StartsAt.AddMinutes(plannedBreak.FromMinute)) – @ProductionLocalTime.Display(Model.StartsAt.AddMinutes(plannedBreak.ToMinute))</span>
+            </li>
         }
     </ul>
 }

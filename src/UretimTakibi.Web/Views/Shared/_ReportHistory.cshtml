@@ -1,27 +1,33 @@
 @model ReportDetails
 @if (Model.EntryReason is not null)
 {
-    <p>Sonradan girildi. Gerekçe: @Model.EntryReason</p>
-    <p>Kayıt zamanı <time datetime="@Model.RecordedAt.ToString("o")">@ProductionLocalTime.Display(Model.RecordedAt)</time></p>
+    <div class="mb-2 px-3 py-2 rounded-lg bg-surface-subtle text-sm">
+        <span class="text-on-surface-muted">Sonradan girildi.</span> @Model.EntryReason
+        <div class="text-xs text-on-surface-muted mt-1">
+            Kayıt zamanı <time datetime="@Model.RecordedAt.ToString("o")">@ProductionLocalTime.Display(Model.RecordedAt)</time>
+        </div>
+    </div>
 }
 @if (Model.Revisions.Count > 0)
 {
-    <h4>Bildirim ve kalite geçmişi</h4>
-    <ul>
+    <h4 class="text-sm font-medium mt-3 mb-2">Bildirim ve kalite geçmişi</h4>
+    <ul class="space-y-2">
         @foreach (var revision in Model.Revisions)
         {
-            <li>
+            <li class="border-l-2 @(revision.AdditionalQualityScrap > 0 ? "border-danger" : "border-outline") pl-3 py-1 text-sm">
                 @if (revision.AdditionalQualityScrap > 0)
                 {
-                    <strong>Kesin ıskarta (@revision.AdditionalQualityScrap adet)</strong>
+                    <span class="font-medium text-danger">Kesin ıskarta (@revision.AdditionalQualityScrap adet)</span>
                 }
                 else
                 {
-                    <strong>Bildirilen adet düzeltmesi</strong>
+                    <span class="font-medium">Bildirilen adet düzeltmesi</span>
                 }
-                <time datetime="@revision.ChangedAt.ToString("o")">@ProductionLocalTime.Display(revision.ChangedAt)</time>
-                · @revision.PreviousGood sağlam / @revision.PreviousScrap hatalı → @revision.Good sağlam / @revision.Scrap hatalı
-                <br>@revision.Reason · Kullanıcı @revision.ChangedBy
+                <div class="text-on-surface-muted text-xs mt-1 tabular-nums">
+                    <time datetime="@revision.ChangedAt.ToString("o")">@ProductionLocalTime.Display(revision.ChangedAt)</time>
+                    · @revision.PreviousGood sağlam / @revision.PreviousScrap hatalı → <strong>@revision.Good sağlam / @revision.Scrap hatalı</strong>
+                </div>
+                <div class="text-on-surface-muted text-xs">@revision.Reason · @revision.ChangedBy</div>
             </li>
         }
     </ul>
