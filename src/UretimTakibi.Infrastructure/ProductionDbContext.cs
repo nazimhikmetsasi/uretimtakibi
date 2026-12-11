@@ -105,6 +105,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
                 .OnDelete(DeleteBehavior.Restrict);
             report.HasOne(item => item.Shift).WithMany().HasForeignKey(item => item.ShiftId).OnDelete(DeleteBehavior.Restrict);
         });
+        CompanyMapping.Map(model);
         model.Entity<ErpProductionMessage>(message =>
         {
             message.ToTable("ErpProductionOutbox", table => table.HasCheckConstraint("CK_ErpProductionOutbox_Snapshot",

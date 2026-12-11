@@ -1,5 +1,28 @@
 # Geliştirme durumu
 
+## 11 Aralık 2026 — Paket 6.1, ERP firma ve cari hesap kartı
+
+- ERP modülü başlatıldı. Firma kartı (müşteri/tedarikçi/her ikisi), yetkili kişi yönetimi ve cari hesap altyapısı tamamlandı.
+- Domain: Company, CompanyContact, CariAccount, CariTransaction entity'leri (`erp.` şeması).
+- Application: CompanyService — CRUD, aktif/pasif, yetkili ekleme/silme, validasyon. ICompanyRepository interface.
+- Infrastructure: SqlCompanyRepository, CompanyMapping (EF Fluent API), `erp.` schema. Migration: AddCompanyModule.
+- Web: CompaniesController (7 action), 3 Razor view (Index tablo+filtre, Details firma kartı+cari+yetkililer, Edit form).
+- Sidebar'a ERP bölüm başlığı ve Firmalar menü linki eklendi (masaüstü + mobil).
+- DI: Program.cs'e CompanyService ve ICompanyRepository registration.
+- 5 xUnit testi geçti: oluşturma, duplicate kod reddi, güncelleme, yetkili ekleme/silme, boş kod validasyonu.
+- UI: Mevcut Tailwind tasarım sistemiyle uyumlu. Firma tipi ve durum badge'leri, cari bakiye renk kodlaması, yetkili kartları.
+- Sonraki adım: Paket 6.2 (ürün kartı genişletme + BOM) veya Paket 6.3 (depo ve stok hareketi).
+
+## 11 Aralık 2026 — Arayüz tasarımı (Tailwind harmonizasyonu)
+
+- 8 ana Razor view + 5 partial view Tailwind CSS ile yeniden tasarlandı.
+- Tasarım sistemi: primary #1E3A5F, background #F8FAFC, accent #F59E0B, success #0C875E, danger #D83D3D.
+- Font: Mulish (display), Instrument Sans (body), Source Code Pro (mono). Material Symbols Outlined ikonları.
+- Koyu sidebar (#1E293B) + açık içerik alanı. Responsive: masaüstü ve mobil uyumlu.
+- Dönüştürülen view'lar: Login, Orders/Index, Orders/Details, Shifts/Index, Shifts/Oee, Quality/Index, Trace/Index, _Layout.
+- Dönüştürülen partial'lar: _DowntimeCause, _BreakInputs, _PlanBreaks, _LotAdjustments, _ReportHistory.
+- Build 0 hata.
+
 ## 10 Aralık 2026 — Paket 2, sac lotu blokajı ve kalite incelemesi
 
 - Paket 1’in son doğrulanan commit’i `07cb866`. Bildirim düzeltmesi, eksik bildirim ve iş emri kapanışı çalışıyor.
@@ -111,4 +134,14 @@
 - `scripts/Validate-PowerBiProject.ps1` Power BI PBIP projesinin JSON bütünlüğünü, model.bim tablo/ilişki/ölçü sayısını, sayfa ve görsel tamlığını doğrular. pwsh 7+ gerektirir.
 - `dotnet format` mevcut koddaki boşluk farklarını düzeltti (12 dosya, yalnızca whitespace).
 - Doğrulama: Build 0 uyarı/0 hata, 40/40 test, format kontrolü ve TRX çıktısı yerelde teyit edildi. Power BI doğrulama scripti yerel pwsh 7 kurulumu olmadığından CI’da test edilecek.
+- Bu dilimin commit ve push işlemlerini proje sahibi yapacak.
+
+## 11 Aralık 2026 — Arayüz tasarımı (Tailwind harmonizasyonu)
+
+- Lovable React uygulamasının ekran görüntüleri ve Stitch HTML/CSS tasarım sistemi arşivi iki kaynak olarak harmanlandı. Tailwind CSS CDN, Google Fonts (Mulish, Instrument Sans, Source Code Pro) ve Material Symbols Outlined ikonları `_Layout.cshtml`’e eklendi.
+- Koyu sidebar (#1E293B) ve açık içerik alanı (#F8FAFC) kombinasyonu tüm ekranlarda uygulandı. Rol bazlı navigasyon (Operator, Supervisor, Quality) sidebar’da gösteriliyor. Mobil alt tab çubuğu ve slide-out sidebar desteği eklendi.
+- Dönüştürülen 8 ekran: Login (iki sütunlu split), İş Emirleri (KPI kartları + card grid), İş Emri Detay (KPI + form + lot tablosu), Vardiyalar (filtre + duruş + plan kartları), OEE Raporu (5 KPI + süre/duruş/lot tabloları), Kalite İnceleme (sac lotu kartları + parça lotu inceleme), İzlenebilirlik (arama + bilgi kartları + bildirim tablosu), Layout (global sidebar + header + mobile nav).
+- Tasarım sistemi renkleri: primary #1E3A5F, accent #F59E0B, success #0C875E, danger #D83D3D. Status badge’leri: Açık (mavi), Kapalı (gri), Hedef ulaşıldı (yeşil), Karantinada (kırmızı).
+- Doğrulama: Build 0 hata. `http://localhost:5050` üzerinde Login, İş Emirleri ve sidebar demo verisiyle doğrulandı. SQL Express ve Development ortamıyla çalışıyor.
+- Kalan: `_LotAdjustments`, `_BreakInputs`, `_DowntimeCause`, `_PlanBreaks`, `_ReportHistory` partial view’ları Tailwind’e çevrilecek.
 - Bu dilimin commit ve push işlemlerini proje sahibi yapacak.

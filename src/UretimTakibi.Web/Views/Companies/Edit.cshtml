@@ -1,0 +1,99 @@
+@using UretimTakibi.Domain
+@model UretimTakibi.Web.Controllers.CompanyFormModel
+@{
+    var isNew = ViewContext.RouteData.Values["id"] is null;
+    ViewData["Title"] = isNew ? "Yeni Firma" : "Firma Düzenle";
+}
+
+<div class="max-w-2xl mx-auto space-y-6">
+    <div>
+        <a asp-action="Index" class="text-sm text-on-surface-muted hover:text-primary mb-1 inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[16px]">arrow_back</span> Firmalar
+        </a>
+        <h1 class="text-2xl font-display font-bold">@ViewData["Title"]</h1>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="px-4 py-3 rounded-lg bg-danger/10 text-danger text-sm"></div>
+    }
+
+    <form method="post" class="bg-white rounded-xl border border-outline p-6 space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Firma Kodu *</label>
+                <input asp-for="Code" maxlength="20" required
+                       class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary"
+                       placeholder="FRM-001">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Firma Tipi *</label>
+                <select asp-for="Type" class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+                    <option value="@((int)CompanyType.Customer)">Müşteri</option>
+                    <option value="@((int)CompanyType.Supplier)">Tedarikçi</option>
+                    <option value="@((int)CompanyType.Both)">Müşteri + Tedarikçi</option>
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium mb-1">Firma Ünvanı *</label>
+            <input asp-for="Title" maxlength="200" required
+                   class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary"
+                   placeholder="ABC Otomotiv San. Tic. A.Ş.">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Vergi Dairesi</label>
+                <input asp-for="TaxOffice" maxlength="100"
+                       class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Vergi No</label>
+                <input asp-for="TaxNumber" maxlength="20"
+                       class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Telefon</label>
+                <input asp-for="Phone" type="tel" maxlength="30"
+                       class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">E-posta</label>
+                <input asp-for="Email" type="email" maxlength="200"
+                       class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Şehir</label>
+                <input asp-for="City" maxlength="80"
+                       class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium mb-1">Adres</label>
+            <textarea asp-for="Address" maxlength="500" rows="2"
+                      class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary"></textarea>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium mb-1">Notlar</label>
+            <textarea asp-for="Notes" maxlength="500" rows="2"
+                      class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+            <a asp-action="Index" class="px-4 py-2 rounded-lg bg-surface-subtle text-sm font-medium hover:bg-outline/30 transition-colors">İptal</a>
+            <button type="submit" class="px-6 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors">
+                @(isNew ? "Oluştur" : "Kaydet")
+            </button>
+        </div>
+    </form>
+</div>

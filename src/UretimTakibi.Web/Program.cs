@@ -26,6 +26,8 @@ builder.Services.AddScoped<IReportingSnapshotRepository, SqlReportingSnapshotRep
 builder.Services.AddScoped<ReportingRefreshService>();
 builder.Services.AddScoped<IQualityRepository, SqlQualityRepository>();
 builder.Services.AddScoped<QualityService>();
+builder.Services.AddScoped<ICompanyRepository, SqlCompanyRepository>();
+builder.Services.AddScoped<CompanyService>();
 builder.Services.AddSingleton(TimeProvider.System);
 ErpDispatch.Configure(builder.Services, builder.Configuration);
 builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<ProductionDbContext>();
