@@ -6,3 +6,4 @@ TestResults/
 .env
 appsettings.Local.json
 graphify-out/
+.erp-simulator/

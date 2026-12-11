@@ -233,13 +233,26 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasMaxLength(28)
                         .HasColumnType("nvarchar(28)");
 
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
                     b.Property<int>("GoodQuantity")
                         .HasColumnType("int");
+
+                    b.Property<string>("LastFailure")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<Guid?>("LeaseId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("MaterialLotCode")
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("PartLotCode")
                         .IsRequired()
@@ -264,6 +277,9 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasColumnType("nvarchar(32)");
 
                     b.HasKey("ReportId", "Version");
+
+                    b.HasIndex("NextAttemptAt", "QueuedAt")
+                        .HasFilter("[SentAt] IS NULL");
 
                     b.ToTable("ErpProductionOutbox", null, t =>
                         {

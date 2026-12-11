@@ -13,4 +13,8 @@ public sealed class ErpProductionMessage
     public int ScrapQuantity { get; init; }
     public DateTimeOffset QueuedAt { get; init; }
     public DateTimeOffset? SentAt { get; set; }
+    public DateTimeOffset? NextAttemptAt { get; set; }
+    public Guid? LeaseId { get; set; }
+    public int FailedAttempts { get; set; }
+    public string? LastFailure { get; set; }
 }

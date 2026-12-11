@@ -33,6 +33,10 @@
                     <span>· @(delivery.SentAt is null ? "ERP gönderimi bekliyor" : "ERP'ye gönderildi") (sürüm @delivery.Version)</span>
                 }
             </summary>
+            @if (report.ErpDelivery?.LastFailure is { } deliveryFailure)
+            {
+                <p>ERP gönderimi yeniden denenecek. @deliveryFailure</p>
+            }
             <partial name="_ReportHistory" model="report" />
             @if (isQuality && lot.IsQuarantined && report.Good > 0 && report.Scrap < int.MaxValue)
             {

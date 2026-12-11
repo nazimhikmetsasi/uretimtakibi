@@ -72,9 +72,9 @@ Uygulamanın hesapladığı vardiya sonuçları → SQL Server raporlama görün
 
 - [x] Simülatör sentetik iş emrini HTTP ile gönderir. Dış emir numarası tekrarlanırsa aynı emir bulunur. Aynı kimlik ve farklı içerik belirsiz bir güncellemeye dönüşürse kullanıcıya veya simülatöre çakışma dön.
 - [x] İlk üretim bildirimi, eksik bildirim, adet düzeltmesi ve kesin kalite ıskartasında üretim değişikliğini ve sürümlü ERP gönderim kaydını aynı SQL işlemi içinde sakla.
-- [ ] Arka plan göndericisi bekleyen ERP kayıtlarını HTTP ile gönderir. Bağlantı hatasında tekrar dener.
-- [ ] ERP simülatörü bildirim kimliği ve sürümünü saklar. Yeni sürüm, o bildirimin tam güncel adetlerini taşır. Aynı sürüm tekrar gelirse toplam değişmez. Geç gelen eski sürüm güncel sonucu ezmez. Operatör veya sorumlu, gönderimin bekliyor veya başarılı olduğunu görebilir.
-- [ ] **Kabul:** ERP kapalıyken üretim kaydı tamamlanır. ERP açıldığında bekleyen sonuç iletilir. ERP kabul ettikten sonra yanıt kaybolsa bile ikinci gönderim çift sayılmaz. Eski sürüm en son geldiğinde ERP toplamı güncel kalır.
+- [x] Arka plan göndericisi bekleyen ERP kayıtlarını HTTP ile gönderir. Bağlantı hatasında tekrar dener.
+- [x] ERP simülatörü bildirim kimliği ve sürümünü saklar. Yeni sürüm, o bildirimin tam güncel adetlerini taşır. Aynı sürüm tekrar gelirse toplam değişmez. Geç gelen eski sürüm güncel sonucu ezmez. Operatör veya sorumlu, gönderimin bekliyor veya başarılı olduğunu görebilir.
+- [x] **Kabul:** ERP kapalıyken üretim kaydı tamamlanır. ERP açıldığında bekleyen sonuç iletilir. ERP kabul ettikten sonra yanıt kaybolsa bile ikinci gönderim çift sayılmaz. Eski sürüm en son geldiğinde ERP toplamı güncel kalır.
 - [ ] SAP öğrenme sırası PP üretim emri oluşturma ve serbest bırakma, PP üretim teyidi, ardından MM malzeme ve stok. Simülatör sözleşmesi belgelenir ve demo sentetik verilerle yürütülür. [SAP üretim emri](https://learning.sap.com/courses/applying-business-processes-in-production-planning-and-manufacturing-operations/creating-and-releasing-a-production-order_ae1491b5-551e-4e67-a60e-9180e103544d) · [SAP üretim teyidi](https://learning.sap.com/courses/manage-production-orders-in-sap-s-4hana-manufacturing/posting-confirmations-for-production-orders)
 
 ### Paket 5 — Power BI, CI ve portföy teslimi

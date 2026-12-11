@@ -110,6 +110,8 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
                 "[Version] >= 0 AND [GoodQuantity] >= 0 AND [ScrapQuantity] >= 0 AND ([GoodQuantity] > 0 OR [ScrapQuantity] > 0)"));
             message.HasKey(item => new { item.ReportId, item.Version });
             message.Property(item => item.Version).ValueGeneratedNever();
+            message.Property(item => item.LastFailure).HasMaxLength(ErpDispatchService.FailureMessageLimit);
+            message.HasIndex(item => new { item.NextAttemptAt, item.QueuedAt }).HasFilter("[SentAt] IS NULL");
             message.Property(item => item.ExternalOrderNumber).HasMaxLength(ErpOrderIntakeService.ExternalOrderLimit);
             message.Property(item => item.PartLotCode).HasMaxLength(48);
             message.Property(item => item.MaterialLotCode).HasMaxLength(32);

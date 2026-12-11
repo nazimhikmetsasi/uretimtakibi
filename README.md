@@ -106,6 +106,40 @@ Mevcut veritabanında yerel kurulumdaki `dotnet ef database update` adımını �
 
 Üretim değişikliği ve ERP gönderim kaydı SQL Server’da aynı işlemde saklanır. Her kuyruk satırı `ReportId` ve `Version` ile tekildir. İlgili emir numarasını, lot ve vardiya kodlarını, üretim zamanını ve o sürümün tüm sağlam ve ıskarta adetlerini içerir. Aynı isteğin tekrarı ikinci bir kuyruk kaydı oluşturmaz. Yerel iş emirleri üretim akışını kendi kayıtlarıyla sürdürür.
 
-Veritabanı güncellemesi, daha önce oluşturulmuş ERP bildirimlerinin son geçerli sürümünü kuyruğa alır. HTTP gönderimi ve bağlantı kesintisinde yeniden deneme ERP paketinin sonraki adımıdır.
+Veritabanı güncellemesi, daha önce oluşturulmuş ERP bildirimlerinin son geçerli sürümünü kuyruğa alır.
+
+### ERP simülatörüne sonuç gönderme
+
+Üretim uygulamasının SQL Server şemasını yerel kurulumdaki `dotnet ef database update` komutuyla güncelle. Fabrika uygulaması ve ERP simülatörü ayrı PowerShell 7 oturumlarında çalışır. Sonuç gönderimi için iki oturumda aynı, en az 32 karakterli ERP sonuç anahtarını gir. İş emri alımı için kullanılan `Erp__InboundKey` ayrı ayardır.
+
+ERP simülatörünü başlatmak için ilk oturumda çalıştır.
+
+```powershell
+$env:Erp__ProductionResultKey = Read-Host 'ERP sonuç anahtarı' -MaskInput
+dotnet run --project src/UretimTakibi.ErpSimulator -- --urls http://127.0.0.1:5165
+```
+
+Üretim uygulamasını başlatmak için ikinci oturumda çalıştır.
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:Erp__InboundKey = Read-Host 'ERP iş emri anahtarı' -MaskInput
+$env:Erp__ProductionResultKey = Read-Host 'ERP sonuç anahtarı' -MaskInput
+$env:Erp__SimulatorUrl = 'http://127.0.0.1:5165'
+dotnet run --project src/UretimTakibi.Web -- --urls http://localhost:5164
+```
+
+1. Bir ERP iş emri gönder ve normal operatör akışıyla üretim bildir.
+2. Simülatörü durdurup ikinci bir bildirim veya düzeltme kaydet. İş emrinde **ERP gönderimi bekliyor** görünür. Başarısız deneme sonrasında kayıt arka planda yeniden denenir.
+3. Simülatörü aynı depolama yoluyla tekrar başlat. İlgili bildirimin başlığı **ERP'ye gönderildi** durumuna geçer. Aynı sürümün tekrarı toplamı değiştirmez. Daha eski bir sürüm sonradan gelirse yeni adetler korunur.
+
+Simülatörün `POST /api/production-results` uç noktası, tam bildirim sürümünü `X-Erp-Key` ile alır. JSON gövdesi `reportId`, `version`, `externalOrderNumber`, `partLotCode`, `materialLotCode`, `shiftCode`, `producedAt`, `goodQuantity` ve `scrapQuantity` alanlarını taşır. HTTP 200 teyidi bildirim kimliğini, sürümü ve `applied`, `repeated` veya `stale` sonucunu döndürür. Aynı kimlik ve sürüm farklı içerikle gelirse HTTP 409 döner. Bir bildirimin güncel sürümü `GET /api/production-results/{reportId}` ile okunabilir. Emir toplamı her bildirimin yalnızca son sürümünü sayar.
+
+```powershell
+$headers = @{ 'X-Erp-Key' = $env:Erp__ProductionResultKey }
+Invoke-RestMethod 'http://127.0.0.1:5165/api/work-orders/SAT-1001/production-totals' -Headers $headers
+```
+
+Simülatörün yerel SQLite dosyası varsayılan olarak `.erp-simulator/production-results.db` yolunda, uygulamanın içerik klasörü altında oluşturulur. Özel bir yol için `ConnectionStrings__Simulator` ayarlanabilir.
 
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

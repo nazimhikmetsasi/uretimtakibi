@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using UretimTakibi.Application;
 using UretimTakibi.Infrastructure;
 using UretimTakibi.Web.Authentication;
+using UretimTakibi.Web.Integration;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Production")
@@ -22,6 +23,7 @@ builder.Services.AddScoped<ShiftOeeService>();
 builder.Services.AddScoped<IQualityRepository, SqlQualityRepository>();
 builder.Services.AddScoped<QualityService>();
 builder.Services.AddSingleton(TimeProvider.System);
+ErpDispatch.Configure(builder.Services, builder.Configuration);
 builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<ProductionDbContext>();
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ErpKeyAuthentication>(ErpKeyAuthentication.SchemeName, _ => { });

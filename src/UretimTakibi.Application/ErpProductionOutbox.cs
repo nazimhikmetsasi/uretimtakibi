@@ -28,5 +28,5 @@ public sealed partial class ProductionService
     }
 
     private static ErpDeliveryDetails DeliveryDetails(ErpProductionMessage message)
-        => new(message.Version, message.QueuedAt, message.SentAt);
+        => new(message.Version, message.QueuedAt, message.SentAt, message.LastFailure);
 }

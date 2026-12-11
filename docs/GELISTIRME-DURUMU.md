@@ -70,3 +70,12 @@
 - Migration `20261211051253_ErpProductionOutbox`, önceki ERP bildirimlerinin son geçerli sürümünü kuyruğa alır. Yerel kurulum için README’deki veritabanı güncellemesini uygula.
 - Doğrulama: 37/37 xUnit testi geçti. Geçici SQL Server veritabanında eski sürümden yükseltme, önceki bildirimin güncel adetleri, kuyruk yazım hatasında işlemin geri alınması, tekrar gönderim ve ekrandaki bekleme durumu doğrulandı.
 - Sıradaki görev, kuyruk kayıtlarını arka planda ERP simülatörüne HTTP ile göndermek. Bağlantı kesilince tekrar denenecek. Simülatör aynı bildirimin aynı sürümünü çift saymayacak ve geç gelen eski sürüm güncel adetleri ezmeyecek.
+
+## 11 Aralık 2026 — Paket 4, ERP gönderimi ve kesinti toleransı
+
+- Başlangıç commit’i `ac07f29`. Fabrika uygulaması SQL kuyruğundan bekleyen sürümü geçici olarak sahiplenir, HTTP ile yollar ve aynı bildirim ile sürüm için geçerli teyit geldiğinde gönderildi olarak işaretler. Bağlantı veya teyit hatası artan aralıklarla yeniden denenir.
+- Ayrı çalıştırılan ERP simülatörü teslim alınan sürümleri SQLite dosyasında saklar. Aynı sürüm aynı içerikle tekrar geldiğinde sonuç değişmez. Geç gelen eski sürüm, en yeni adetleri ezmez. Aynı sürüm farklı içerikle gelirse HTTP 409 döner.
+- Operatör ekranı bekleyen, tekrar denenecek ve gönderilmiş durumlarını gösterir. Simülatör API üzerinden tek bildirimin son sürümünü ve emir toplamını verir.
+- Doğrulama: 40/40 xUnit testi geçti. SQL Server, HTTP ve SQLite ile ERP kapalıyken üretim, ERP sonucu kaydettikten sonra yanıt kaybı, çift sayımı önleme, eski sürümün sonradan gelmesi, kalite revizyonu, yetki ve simülatörün yeniden başlatılması doğrulandı.
+- Fabrika migration’ı `20261211052213_ErpDispatchRetry`. Simülatör kendi SQLite migration’ını başlangıçta uygular. Çalıştırma ve API örnekleri README’de.
+- Sıradaki geliştirme Paket 5’in ilk adımı. Power BI’ın okuyacağı SQL Server raporlama görünümlerini, okuma yetkisini ve vardiya OEE raporunun veri kaynağını hazırlamak.
