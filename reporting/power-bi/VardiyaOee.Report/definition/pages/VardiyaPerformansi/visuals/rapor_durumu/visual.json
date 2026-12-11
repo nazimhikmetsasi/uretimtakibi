@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "rapor_durumu",
+  "position": {
+    "x": 801,
+    "y": 24,
+    "z": 1100,
+    "width": 455,
+    "height": 74,
+    "tabOrder": 1100
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Vardiya"
+                    }
+                  },
+                  "Property": "Rapor Durumu"
+                }
+              },
+              "queryRef": "Vardiya.Rapor Durumu",
+              "nativeQueryRef": "Rapor Durumu"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

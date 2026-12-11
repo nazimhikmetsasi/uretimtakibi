@@ -87,3 +87,10 @@
 - Doğrulama: 40/40 xUnit testi geçti. SQL Server’da %76,00 başlangıç OEE’si ve plan düzeltmesi sonrasındaki %77,70 uygulamayla eşleşti. Duruşun mola ile kesişimi, karantinadaki lotun düzeltilmiş adetleri, yeniden yayın, başarısız yayın sonrası önceki verilerin korunması ve rapor rolü doğrulandı.
 - Migration `20261211053146_PowerBiReporting`. Power BI yenilemesinden önce uygulama hesabıyla raporlama yayın komutunu çalıştır. Kurulum, rapor hesabı ve kaynak alanları README’de.
 - Sıradaki görev Power BI Desktop’ta bu üç görünümü içe alarak tek sayfalık vardiya raporunu, PBIX dosyasını ve önizlemesini hazırlamak.
+
+## 11 Aralık 2026 — Paket 5, tek sayfalık Power BI projesi ve tasarım brief’i
+
+- Başlangıç commit’i `0afbece`. `reporting/power-bi/VardiyaOee.pbip`, OEE, duruş ve lot kalite görünümlerini içe alan tek sayfalık düzenlenebilir Power BI projesi. SQL sunucu ve veritabanı Power Query parametreleridir. Oranlar yalnızca seçili bir vardiya için gösterilir.
+- Tasarım promptu ve sentetik önizleme aynı klasörde. Örnek CSV’lerde üç ek ıskarta sonrası 10.257 sağlam, 543 ıskarta, %75,98 OEE ve 45 dk üretim kaybı gösterilir.
+- Power BI JSON dosyaları yayımlanan şemalara göre doğrulandı. Microsoft Tabular Object Model, üç tabloyu, iki ilişkiyi ve on iki ölçüyü yükledi. Power BI Desktop kurulumu bu ortamda bulunmadığı için Desktop içinde SQL yenilemesi, ekran doğrulaması ve PBIX kaydı bekliyor.
+- Tasarım akışında proje sahibi brief’e göre son görsel düzeni oluşturur. Sıradaki teknik geliştirme GitHub Actions ile CI ve tekrarlanabilir doğrulama.

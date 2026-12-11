@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "oee",
+  "position": {
+    "x": 24,
+    "y": 112,
+    "z": 1100,
+    "width": 302,
+    "height": 105,
+    "tabOrder": 1100
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Vardiya"
+                    }
+                  },
+                  "Property": "OEE Oranı"
+                }
+              },
+              "queryRef": "Vardiya.OEE Oranı",
+              "nativeQueryRef": "OEE Oranı"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'OEE'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

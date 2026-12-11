@@ -1,0 +1,115 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "lot_kalitesi",
+  "position": {
+    "x": 498,
+    "y": 346,
+    "z": 1100,
+    "width": 758,
+    "height": 350,
+    "tabOrder": 1100
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Lot Kalitesi"
+                    }
+                  },
+                  "Property": "Parça Lotu"
+                }
+              },
+              "queryRef": "Lot Kalitesi.Parça Lotu",
+              "nativeQueryRef": "Parça Lotu"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Lot Kalitesi"
+                    }
+                  },
+                  "Property": "İş Emri"
+                }
+              },
+              "queryRef": "Lot Kalitesi.İş Emri",
+              "nativeQueryRef": "İş Emri"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Lot Kalitesi"
+                    }
+                  },
+                  "Property": "Kalite Durumu"
+                }
+              },
+              "queryRef": "Lot Kalitesi.Kalite Durumu",
+              "nativeQueryRef": "Kalite Durumu"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Lot Kalitesi"
+                    }
+                  },
+                  "Property": "Lot Sağlam"
+                }
+              },
+              "queryRef": "Lot Kalitesi.Lot Sağlam",
+              "nativeQueryRef": "Sağlam"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Lot Kalitesi"
+                    }
+                  },
+                  "Property": "Lot Iskarta"
+                }
+              },
+              "queryRef": "Lot Kalitesi.Lot Iskarta",
+              "nativeQueryRef": "Iskarta"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Parça lotları ve kalite durumu'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

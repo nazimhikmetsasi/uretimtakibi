@@ -1,0 +1,113 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "durus_nedenleri",
+  "position": {
+    "x": 24,
+    "y": 346,
+    "z": 1100,
+    "width": 455,
+    "height": 350,
+    "tabOrder": 1100
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Duruş"
+                    }
+                  },
+                  "Property": "Duruş Nedeni"
+                }
+              },
+              "queryRef": "Duruş.Duruş Nedeni",
+              "nativeQueryRef": "Duruş Nedeni"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Duruş"
+                    }
+                  },
+                  "Property": "OEE Kaybı (dk)"
+                }
+              },
+              "queryRef": "Duruş.OEE Kaybı (dk)",
+              "nativeQueryRef": "OEE Kaybı (dk)"
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Duruş"
+                    }
+                  },
+                  "Property": "Vardiya İçi Duruş (dk)"
+                }
+              },
+              "queryRef": "Duruş.Vardiya İçi Duruş (dk)",
+              "nativeQueryRef": "Vardiya İçi Duruş (dk)"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Duruş"
+                  }
+                },
+                "Property": "OEE Kaybı (dk)"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Duruş nedenlerine göre OEE kaybı (dk)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

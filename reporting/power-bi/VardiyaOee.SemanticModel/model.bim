@@ -1,0 +1,375 @@
+{
+  "name": "VardiyaOee",
+  "compatibilityLevel": 1601,
+  "model": {
+    "culture": "tr-TR",
+    "sourceQueryCulture": "tr-TR",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "tables": [
+      {
+        "name": "Vardiya",
+        "columns": [
+          {
+            "name": "ShiftId",
+            "dataType": "string",
+            "sourceColumn": "ShiftId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "LineCode",
+            "dataType": "string",
+            "sourceColumn": "LineCode",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ShiftCode",
+            "dataType": "string",
+            "sourceColumn": "ShiftCode",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ShiftDate",
+            "dataType": "dateTime",
+            "sourceColumn": "ShiftDate",
+            "summarizeBy": "none",
+            "formatString": "dd.MM.yyyy"
+          },
+          {
+            "name": "PlanVersion",
+            "dataType": "int64",
+            "sourceColumn": "PlanVersion",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "HasIssues",
+            "dataType": "boolean",
+            "sourceColumn": "HasIssues",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "PlannedSeconds",
+            "dataType": "double",
+            "sourceColumn": "PlannedSeconds",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "RunSeconds",
+            "dataType": "double",
+            "sourceColumn": "RunSeconds",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "DowntimeSeconds",
+            "dataType": "double",
+            "sourceColumn": "DowntimeSeconds",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Availability",
+            "dataType": "double",
+            "sourceColumn": "Availability",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Performance",
+            "dataType": "double",
+            "sourceColumn": "Performance",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Quality",
+            "dataType": "double",
+            "sourceColumn": "Quality",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "PieceQuality",
+            "dataType": "double",
+            "sourceColumn": "PieceQuality",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Oee",
+            "dataType": "double",
+            "sourceColumn": "Oee",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "GoodQuantity",
+            "dataType": "int64",
+            "sourceColumn": "GoodQuantity",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "ScrapQuantity",
+            "dataType": "int64",
+            "sourceColumn": "ScrapQuantity",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Vardiya Seçimi",
+            "dataType": "string",
+            "sourceColumn": "Vardiya Seçimi",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "OEE Oranı",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), SELECTEDVALUE('Vardiya'[Oee]))",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Kullanılabilirlik Oranı",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), SELECTEDVALUE('Vardiya'[Availability]))",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Performans Oranı",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), SELECTEDVALUE('Vardiya'[Performance]))",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Kalite Oranı",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), SELECTEDVALUE('Vardiya'[Quality]))",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Adet Bazında Kalite",
+            "expression": "IF(HASONEVALUE('Vardiya'[ShiftId]), SELECTEDVALUE('Vardiya'[PieceQuality]))",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Sağlam Adet",
+            "expression": "SUM('Vardiya'[GoodQuantity])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Iskarta Adet",
+            "expression": "SUM('Vardiya'[ScrapQuantity])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Rapor Durumu",
+            "expression": "SWITCH(TRUE(), COUNTROWS('Vardiya') = 0, \"Rapor verisi yok\", NOT HASONEVALUE('Vardiya'[ShiftId]), \"OEE oranları için bir vardiya seç\", SELECTEDVALUE('Vardiya'[HasIssues]) = TRUE(), \"Veri incelemesi gerekli\", \"Vardiya seçili\")"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Vardiya",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(SqlServer, SqlDatabaseName, [CreateNavigationProperties=false]),",
+                "    View = Source{[Schema=\"reporting\", Item=\"ShiftOee\"]}[Data],",
+                "    Selected = Table.SelectColumns(View, {\"ShiftId\", \"LineCode\", \"ShiftCode\", \"ShiftDate\", \"PlanVersion\", \"HasIssues\", \"PlannedSeconds\", \"RunSeconds\", \"DowntimeSeconds\", \"Availability\", \"Performance\", \"Quality\", \"PieceQuality\", \"Oee\", \"GoodQuantity\", \"ScrapQuantity\", \"StartsAt\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"ShiftId\", type text}, {\"LineCode\", type text}, {\"ShiftCode\", type text}, {\"ShiftDate\", type date}, {\"PlanVersion\", Int64.Type}, {\"HasIssues\", type logical}, {\"PlannedSeconds\", type number}, {\"RunSeconds\", type number}, {\"DowntimeSeconds\", type number}, {\"Availability\", type number}, {\"Performance\", type number}, {\"Quality\", type number}, {\"PieceQuality\", type number}, {\"Oee\", type number}, {\"GoodQuantity\", Int64.Type}, {\"ScrapQuantity\", Int64.Type}}, \"tr-TR\"),",
+                "    Labelled = Table.AddColumn(Typed, \"Vardiya Seçimi\", each Date.ToText([ShiftDate], \"dd.MM.yyyy\", \"tr-TR\") & \" · \" & Time.ToText(DateTime.Time(DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(DateTimeZone.From([StartsAt]), 3))), \"HH:mm\", \"tr-TR\") & \" · \" & [LineCode] & \" · \" & [ShiftCode], type text),",
+                "    Result = Table.RemoveColumns(Labelled, {\"StartsAt\"})",
+                "in",
+                "    Result"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Duruş",
+        "columns": [
+          {
+            "name": "ShiftId",
+            "dataType": "string",
+            "sourceColumn": "ShiftId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Duruş Nedeni",
+            "dataType": "string",
+            "sourceColumn": "Duruş Nedeni",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "StopCount",
+            "dataType": "int64",
+            "sourceColumn": "StopCount",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "ShiftSeconds",
+            "dataType": "double",
+            "sourceColumn": "ShiftSeconds",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "LostSeconds",
+            "dataType": "double",
+            "sourceColumn": "LostSeconds",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "measures": [
+          {
+            "name": "OEE Kaybı (dk)",
+            "expression": "DIVIDE(SUM('Duruş'[LostSeconds]), 60)",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Vardiya İçi Duruş (dk)",
+            "expression": "DIVIDE(SUM('Duruş'[ShiftSeconds]), 60)",
+            "formatString": "#,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Duruş",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(SqlServer, SqlDatabaseName, [CreateNavigationProperties=false]),",
+                "    View = Source{[Schema=\"reporting\", Item=\"ShiftDowntimeByCause\"]}[Data],",
+                "    Selected = Table.SelectColumns(View, {\"ShiftId\", \"Cause\", \"StopCount\", \"ShiftSeconds\", \"LostSeconds\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"ShiftId\", type text}, {\"Cause\", type text}, {\"StopCount\", Int64.Type}, {\"ShiftSeconds\", type number}, {\"LostSeconds\", type number}}, \"tr-TR\"),",
+                "    Labelled = Table.AddColumn(Typed, \"Duruş Nedeni\", each Record.FieldOrDefault([Breakdown=\"Arıza\", Setup=\"Kalıp değişimi / ayar\", MaterialWait=\"Malzeme bekleme\", QualityCheck=\"Kalite kontrolü\", Other=\"Diğer\"], [Cause], [Cause]), type text),",
+                "    Result = Table.RemoveColumns(Labelled, {\"Cause\"})",
+                "in",
+                "    Result"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Lot Kalitesi",
+        "columns": [
+          {
+            "name": "ShiftId",
+            "dataType": "string",
+            "sourceColumn": "ShiftId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Parça Lotu",
+            "dataType": "string",
+            "sourceColumn": "Parça Lotu",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "İş Emri",
+            "dataType": "string",
+            "sourceColumn": "İş Emri",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Kalite Durumu",
+            "dataType": "string",
+            "sourceColumn": "Kalite Durumu",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "GoodQuantity",
+            "dataType": "int64",
+            "sourceColumn": "GoodQuantity",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "ScrapQuantity",
+            "dataType": "int64",
+            "sourceColumn": "ScrapQuantity",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "measures": [
+          {
+            "name": "Lot Sağlam",
+            "expression": "SUM('Lot Kalitesi'[GoodQuantity])",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Lot Iskarta",
+            "expression": "SUM('Lot Kalitesi'[ScrapQuantity])",
+            "formatString": "#,0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Lot Kalitesi",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(SqlServer, SqlDatabaseName, [CreateNavigationProperties=false]),",
+                "    View = Source{[Schema=\"reporting\", Item=\"ShiftLotQuality\"]}[Data],",
+                "    Selected = Table.SelectColumns(View, {\"ShiftId\", \"LotCode\", \"OrderNumber\", \"QualityState\", \"GoodQuantity\", \"ScrapQuantity\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"ShiftId\", type text}, {\"LotCode\", type text}, {\"OrderNumber\", type text}, {\"QualityState\", type text}, {\"GoodQuantity\", Int64.Type}, {\"ScrapQuantity\", Int64.Type}}, \"tr-TR\"),",
+                "    Labelled = Table.AddColumn(Typed, \"Kalite Durumu\", each Record.FieldOrDefault([NoReview=\"İnceleme yok\", Pending=\"İnceleme bekliyor\", Released=\"Serbest\", Quarantined=\"Karantinada\"], [QualityState], [QualityState]), type text),",
+                "    Result = Table.RenameColumns(Table.RemoveColumns(Labelled, {\"QualityState\"}), {{\"LotCode\", \"Parça Lotu\"}, {\"OrderNumber\", \"İş Emri\"}})",
+                "in",
+                "    Result"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "expressions": [
+      {
+        "name": "SqlServer",
+        "kind": "m",
+        "expression": "\".\\SQLEXPRESS\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      },
+      {
+        "name": "SqlDatabaseName",
+        "kind": "m",
+        "expression": "\"UretimTakibi_Dev\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "relationships": [
+      {
+        "name": "Vardiya_Durus",
+        "fromTable": "Duruş",
+        "fromColumn": "ShiftId",
+        "toTable": "Vardiya",
+        "toColumn": "ShiftId",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "Vardiya_Lot",
+        "fromTable": "Lot Kalitesi",
+        "fromColumn": "ShiftId",
+        "toTable": "Vardiya",
+        "toColumn": "ShiftId",
+        "crossFilteringBehavior": "oneDirection"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"SqlServer\", \"SqlDatabaseName\", \"Vardiya\", \"Duruş\", \"Lot Kalitesi\"]"
+      }
+    ]
+  }
+}

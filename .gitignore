@@ -7,3 +7,4 @@ TestResults/
 appsettings.Local.json
 graphify-out/
 .erp-simulator/
+/reporting/power-bi/**/.pbi/

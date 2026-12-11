@@ -1,0 +1,2 @@
+ShiftId,Cause,StopCount,ShiftSeconds,LostSeconds,RefreshStartedAt
+10000000-0000-4000-8000-000000000001,Breakdown,1,4500,2700,2026-12-11T13:10:00+00:00

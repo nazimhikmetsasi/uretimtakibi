@@ -168,4 +168,12 @@ Power BI Desktop’ta SQL Server bağlayıcısıyla **Import** seç. Rapor hesab
 
 İki detay görünümünü `ShiftId` ile `ShiftOee` görünümüne bire çok ilişkiyle bağla. Süreler saniyedir. OEE ve bileşenleri oran olarak gelir. Yüzde biçimi seçildiğinde 0,76 değeri %76,00 görünür. `CalculatedAt` vardiyanın hesap anını, `RefreshStartedAt` ise üç görünümün ortak yenileme zamanını gösterir.
 
+### Tek sayfalık vardiya raporu
+
+Düzenlenebilir Power BI projesi [VardiyaOee.pbip](reporting/power-bi/VardiyaOee.pbip). Projeyi Power BI Desktop ile aç. `SqlServer` ve `SqlDatabaseName` parametreleri varsayılan yerel kurulumla eşleşir. Başka bir veritabanı kullanıyorsan Power Query’de bu iki parametreyi güncelle ve rapora ayrılmış salt okunur hesapla bağlan.
+
+Uygulama hesabıyla `--refresh-reporting` komutunu çalıştırdıktan sonra Power BI’da **Yenile** seç. **Vardiya seç** alanında bir vardiya seçince OEE kartları o vardiyanın değerlerini gösterir. Masaüstünde son düzeni kaydetmek için **Dosya → Farklı Kaydet → Power BI Raporu (.pbix)** seçeneğini kullan.
+
+[Tasarım brief’i](reporting/power-bi/TASARIM-BRIEFI.md) ekran düzenini ve kabul örneğini tarif eder. [Sentetik örnek CSV’ler](reporting/power-bi/ornek-veri) ile [tasarım önizlemesi](reporting/power-bi/onizleme.png) depoda bulunur. PBIP yenilemesinde kaynak olarak SQL Server kullanılır.
+
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.
