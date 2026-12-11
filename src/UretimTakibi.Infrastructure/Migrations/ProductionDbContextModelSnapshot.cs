@@ -631,6 +631,146 @@ namespace UretimTakibi.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.ReportingDowntime", b =>
+                {
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Cause")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<decimal>("LostSeconds")
+                        .HasPrecision(19, 7)
+                        .HasColumnType("decimal(19,7)");
+
+                    b.Property<decimal>("ShiftSeconds")
+                        .HasPrecision(19, 7)
+                        .HasColumnType("decimal(19,7)");
+
+                    b.Property<int>("StopCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("ShiftId", "Cause");
+
+                    b.ToTable("ReportingDowntimes", (string)null);
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.ReportingLotQuality", b =>
+                {
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LotCode")
+                        .HasMaxLength(48)
+                        .HasColumnType("nvarchar(48)");
+
+                    b.Property<long>("GoodQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<long>("ScrapQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("ShiftId", "LotCode");
+
+                    b.ToTable("ReportingLotQuality", (string)null);
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.ReportingShift", b =>
+                {
+                    b.Property<Guid>("ShiftId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("Availability")
+                        .HasPrecision(38, 12)
+                        .HasColumnType("decimal(38,12)");
+
+                    b.Property<DateTimeOffset>("CalculatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("DowntimeSeconds")
+                        .HasPrecision(19, 7)
+                        .HasColumnType("decimal(19,7)");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long>("GoodQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("HasIssues")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LineCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("LineId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("Oee")
+                        .HasPrecision(38, 12)
+                        .HasColumnType("decimal(38,12)");
+
+                    b.Property<decimal?>("Performance")
+                        .HasPrecision(38, 12)
+                        .HasColumnType("decimal(38,12)");
+
+                    b.Property<decimal?>("PieceQuality")
+                        .HasPrecision(38, 12)
+                        .HasColumnType("decimal(38,12)");
+
+                    b.Property<int>("PlanVersion")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PlannedSeconds")
+                        .HasPrecision(19, 7)
+                        .HasColumnType("decimal(19,7)");
+
+                    b.Property<decimal?>("Quality")
+                        .HasPrecision(38, 12)
+                        .HasColumnType("decimal(38,12)");
+
+                    b.Property<DateTimeOffset>("RefreshStartedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("RunSeconds")
+                        .HasPrecision(19, 7)
+                        .HasColumnType("decimal(19,7)");
+
+                    b.Property<long>("ScrapQuantity")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ShiftCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateOnly>("ShiftDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("ShiftId");
+
+                    b.ToTable("ReportingShifts", (string)null);
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.Shift", b =>
                 {
                     b.Property<Guid>("Id")
@@ -941,6 +1081,24 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.ReportingDowntime", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.ReportingShift", null)
+                        .WithMany("Downtimes")
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.ReportingLotQuality", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.ReportingShift", null)
+                        .WithMany("Lots")
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.Shift", b =>
                 {
                     b.HasOne("UretimTakibi.Domain.ProductionLine", null)
@@ -1074,6 +1232,13 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.Navigation("ErpMessages");
 
                     b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.ReportingShift", b =>
+                {
+                    b.Navigation("Downtimes");
+
+                    b.Navigation("Lots");
                 });
 
             modelBuilder.Entity("UretimTakibi.Domain.Shift", b =>

@@ -79,6 +79,7 @@ Uygulamanın hesapladığı vardiya sonuçları → SQL Server raporlama görün
 
 ### Paket 5 — Power BI, CI ve portföy teslimi
 
+- [x] Vardiya OEE, duruş nedeni ve lot kalitesi verilerini uygulamanın hesaplarıyla SQL Server görünümlerine yayımla. Görünümler için salt okunur rapor rolünü oluştur ve yetkiyi doğrula.
 - [ ] Power BI Desktop’ta tek sayfalık vardiya raporu hazırla. OEE ve bileşenleri, sağlam ve ıskarta adetleri, nedene göre duruş süresi ve kalite inceleme durumu gösterilir. Uygulamanın hesapladığı ölçüleri SQL Server’daki raporlama görünümlerinden içe aktar. Rapor hesabına yalnızca bu görünümleri okuma izni ver. CSV’yi sentetik örnek paylaşımında kullan. Yenileme adımını belgeleyip PBIX ve önizleme görselini depoya ekle. [Microsoft SQL Server bağlayıcısı](https://learn.microsoft.com/en-us/power-query/connectors/sql-server)
 - [ ] GitHub Actions’ta derleme ve otomatik testleri çalıştır. Gerçek SQL Server entegrasyon testleri eşzamanlılık, tekil anahtar, migration ve işlem bütünlüğünü kapsar. Yerel sentetik kurulum adımları temiz bir veritabanından doğrulanır.
 - [ ] Açık depo için README, kısa mimari şema, örnek veri, araştırma sorusu, deney tablosu ve üç dakikalık demo hazırla.

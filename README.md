@@ -142,4 +142,30 @@ Invoke-RestMethod 'http://127.0.0.1:5165/api/work-orders/SAT-1001/production-tot
 
 Simülatörün yerel SQLite dosyası varsayılan olarak `.erp-simulator/production-results.db` yolunda, uygulamanın içerik klasörü altında oluşturulur. Özel bir yol için `ConnectionStrings__Simulator` ayarlanabilir.
 
+## Power BI veri kaynağı
+
+Power BI için aynı .NET OEE hesaplayıcısı kullanılır. Son planı, duruşları, üretim bildirimlerini ve geçerli kalite adetlerini okuyan yenileme komutu, üç raporlama veri kümesini SQL Server’a tek işlemde yayımlar. Plan değişikliği veya ıskarta sonrası yeni veriyi almak için aşağıdaki yenileme komutunu Power BI yenilemesinden önce çalıştır.
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet ef database update --project src/UretimTakibi.Infrastructure --startup-project src/UretimTakibi.Web
+dotnet run --project src/UretimTakibi.Web -- --refresh-reporting
+```
+
+Uygulama hesabı veri yayımlar. SQL Server’da rapor için ayrılmış mevcut veritabanı kullanıcısını `reporting_reader` rolüne ekle. Örnekteki kullanıcı adını kendi rapor hesabınla değiştir.
+
+```sql
+ALTER ROLE [reporting_reader] ADD MEMBER [PowerBiReader];
+```
+
+Power BI Desktop’ta SQL Server bağlayıcısıyla **Import** seç. Rapor hesabına `db_datareader` veya yazma rolü verme. `reporting_reader`, aşağıdaki görünümleri okuyabilir. `dbo` tablolarına erişim sağlamaz.
+
+| Görünüm | Satır düzeyi | İçerik |
+|---|---|---|
+| `reporting.ShiftOee` | Vardiya | Hat, Türkiye saatiyle vardiya tarihi, plan sürümü, sağlam ve ıskarta adetleri, süreler, OEE ve bileşenleri |
+| `reporting.ShiftDowntimeByCause` | Vardiya ve duruş nedeni | Duruş sayısı, vardiyaya denk gelen süre ve üretim kaybı |
+| `reporting.ShiftLotQuality` | Vardiya ve parça lotu | İş emri, lot, kalite durumu ve son geçerli adetler |
+
+İki detay görünümünü `ShiftId` ile `ShiftOee` görünümüne bire çok ilişkiyle bağla. Süreler saniyedir. OEE ve bileşenleri oran olarak gelir. Yüzde biçimi seçildiğinde 0,76 değeri %76,00 görünür. `CalculatedAt` vardiyanın hesap anını, `RefreshStartedAt` ise üç görünümün ortak yenileme zamanını gösterir.
+
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

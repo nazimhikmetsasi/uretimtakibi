@@ -79,3 +79,11 @@
 - Doğrulama: 40/40 xUnit testi geçti. SQL Server, HTTP ve SQLite ile ERP kapalıyken üretim, ERP sonucu kaydettikten sonra yanıt kaybı, çift sayımı önleme, eski sürümün sonradan gelmesi, kalite revizyonu, yetki ve simülatörün yeniden başlatılması doğrulandı.
 - Fabrika migration’ı `20261211052213_ErpDispatchRetry`. Simülatör kendi SQLite migration’ını başlangıçta uygular. Çalıştırma ve API örnekleri README’de.
 - Sıradaki geliştirme Paket 5’in ilk adımı. Power BI’ın okuyacağı SQL Server raporlama görünümlerini, okuma yetkisini ve vardiya OEE raporunun veri kaynağını hazırlamak.
+
+## 11 Aralık 2026 — Paket 5, Power BI veri kaynağı
+
+- Başlangıç commit’i `76b7f09`. Uygulamanın mevcut OEE hesaplayıcısı vardiya özetini, duruş nedeni toplamlarını ve lotun kalite durumunu üretir. `--refresh-reporting` komutu üç veri kümesini SQL Server’a tek işlemde yayımlar.
+- `reporting.ShiftOee`, `reporting.ShiftDowntimeByCause` ve `reporting.ShiftLotQuality` görünümleri `ShiftId` ile ilişkilendirilir. `reporting_reader` rolü görünümleri okuyabilir. Üretim tablolarını okuyamaz ve raporlama şemasına yazamaz.
+- Doğrulama: 40/40 xUnit testi geçti. SQL Server’da %76,00 başlangıç OEE’si ve plan düzeltmesi sonrasındaki %77,70 uygulamayla eşleşti. Duruşun mola ile kesişimi, karantinadaki lotun düzeltilmiş adetleri, yeniden yayın, başarısız yayın sonrası önceki verilerin korunması ve rapor rolü doğrulandı.
+- Migration `20261211053146_PowerBiReporting`. Power BI yenilemesinden önce uygulama hesabıyla raporlama yayın komutunu çalıştır. Kurulum, rapor hesabı ve kaynak alanları README’de.
+- Sıradaki görev Power BI Desktop’ta bu üç görünümü içe alarak tek sayfalık vardiya raporunu, PBIX dosyasını ve önizlemesini hazırlamak.

@@ -7,7 +7,9 @@ using UretimTakibi.Infrastructure;
 using UretimTakibi.Web.Authentication;
 using UretimTakibi.Web.Integration;
 
-var builder = WebApplication.CreateBuilder(args);
+const string reportingCommand = "--refresh-reporting";
+var refreshReporting = args.Contains(reportingCommand, StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(arg => arg != reportingCommand).ToArray());
 var connectionString = builder.Configuration.GetConnectionString("Production")
     ?? throw new InvalidOperationException("ConnectionStrings:Production ayarı gerekli.");
 
@@ -20,6 +22,8 @@ builder.Services.AddScoped<IShiftSchedulingRepository, SqlShiftSchedulingReposit
 builder.Services.AddScoped<ShiftSchedulingService>();
 builder.Services.AddScoped<IShiftOeeRepository, SqlShiftOeeRepository>();
 builder.Services.AddScoped<ShiftOeeService>();
+builder.Services.AddScoped<IReportingSnapshotRepository, SqlReportingSnapshotRepository>();
+builder.Services.AddScoped<ReportingRefreshService>();
 builder.Services.AddScoped<IQualityRepository, SqlQualityRepository>();
 builder.Services.AddScoped<QualityService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -31,6 +35,16 @@ builder.Services.ConfigureApplicationCookie(options => options.LoginPath = "/otu
 builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
 var app = builder.Build();
+if (refreshReporting)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var result = await scope.ServiceProvider.GetRequiredService<ReportingRefreshService>()
+        .RefreshAsync(app.Lifetime.ApplicationStopping);
+    Console.WriteLine(result.Published
+        ? $"Raporlama verisi yayımlandı. Vardiya sayısı {result.ShiftCount}."
+        : "Daha yeni bir raporlama yenilemesi yayımlandı.");
+    return;
+}
 if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Demo:Seed"))
 {
     var password = app.Configuration["Demo:Password"]

@@ -32,7 +32,8 @@ public sealed class SqlShiftOeeRepository(ProductionDbContext database) : IShift
                                 join order in database.WorkOrders on report.WorkOrderId equals order.Id
                                 join lot in database.Set<PartLot>() on report.PartLotId equals lot.Id
                                 where report.ShiftId == shiftId && order.LineId == lineId
-                                select new ShiftOeeProductionSource(report, order.Number, lot.Code, order.IdealCycleSeconds))
+                                select new ShiftOeeProductionSource(report, order.Number, lot.Code, order.IdealCycleSeconds,
+                                    lot.DirectBlockedAt != null, lot.Review != null, lot.Review == null ? null : lot.Review.Decision))
             .ToListAsync(token);
 
         await transaction.CommitAsync(token);

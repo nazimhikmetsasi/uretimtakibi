@@ -29,6 +29,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
             product.HasIndex(item => item.Code).IsUnique();
         });
         ShiftSchedulingMapping.Map(model);
+        ReportingMapping.Map(model);
         model.Entity<ShiftSupervisor>(assignment =>
         {
             assignment.ToTable("ShiftSupervisors");
