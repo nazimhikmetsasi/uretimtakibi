@@ -27,6 +27,11 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
             product.Property(item => item.Name).HasMaxLength(120);
             product.Property(item => item.IdealCycleSeconds).HasPrecision(9, 3);
             product.HasIndex(item => item.Code).IsUnique();
+            product.Property(item => item.Weight).HasPrecision(18, 3);
+            product.Property(item => item.UnitCost).HasPrecision(18, 4);
+            product.Property(item => item.Category).HasMaxLength(ProductService.MaxCategoryLength);
+            product.Property(item => item.Barcode).HasMaxLength(ProductService.MaxBarcodeLength);
+            product.HasIndex(item => item.Barcode).IsUnique().HasFilter("[Barcode] IS NOT NULL");
         });
         ShiftSchedulingMapping.Map(model);
         ReportingMapping.Map(model);
@@ -106,6 +111,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
             report.HasOne(item => item.Shift).WithMany().HasForeignKey(item => item.ShiftId).OnDelete(DeleteBehavior.Restrict);
         });
         CompanyMapping.Map(model);
+        ProductMapping.Map(model);
         model.Entity<ErpProductionMessage>(message =>
         {
             message.ToTable("ErpProductionOutbox", table => table.HasCheckConstraint("CK_ErpProductionOutbox_Snapshot",

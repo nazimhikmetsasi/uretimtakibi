@@ -5,6 +5,7 @@
     var isShifts = currentController == "Shifts";
     var isQuality = currentController == "Quality";
     var isCompanies = currentController == "Companies";
+    var isProducts = currentController == "Products";
     var userName = User.Identity?.Name ?? "Kullanıcı";
     var userRole = User.IsInRole(ProductionRoles.Supervisor) ? "Vardiya Sorumlusu"
                  : User.IsInRole(ProductionRoles.Quality) ? "Kalite Sorumlusu"
@@ -116,6 +117,11 @@
                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isCompanies ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
                             <span class="material-symbols-outlined text-[20px]">business</span>
                             Firmalar
+                        </a>
+                        <a asp-controller="Products" asp-action="Index"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isProducts ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
+                            <span class="material-symbols-outlined text-[20px]">inventory_2</span>
+                            Ürünler
                         </a>
                     </div>
                 </nav>
@@ -262,6 +268,10 @@
                         <a asp-controller="Companies" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isCompanies ? "bg-primary text-white" : "text-slate-300")">
                             <span class="material-symbols-outlined text-[20px]">business</span>
                             Firmalar
+                        </a>
+                        <a asp-controller="Products" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isProducts ? "bg-primary text-white" : "text-slate-300")">
+                            <span class="material-symbols-outlined text-[20px]">inventory_2</span>
+                            Ürünler
                         </a>
                     </div>
                 </nav>

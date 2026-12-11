@@ -1,0 +1,81 @@
+@using UretimTakibi.Domain
+@model UretimTakibi.Web.Controllers.ProductFormModel
+@{
+    var isNew = ViewContext.RouteData.Values["action"]?.ToString() == "Create";
+    ViewData["Title"] = isNew ? "Yeni Ürün" : "Ürün Düzenle";
+}
+
+<div class="max-w-2xl mx-auto space-y-6">
+    <div>
+        <a asp-action="Index" class="text-sm text-on-surface-muted hover:text-primary">&larr; Ürünler</a>
+        <h1 class="text-2xl font-display font-bold mt-1">@ViewData["Title"]</h1>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="px-4 py-3 rounded-lg bg-danger/10 text-danger text-sm"></div>
+    }
+
+    <form method="post" class="rounded-xl border border-outline bg-white p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-on-surface-muted mb-1">Kod *</label>
+                <input asp-for="Code" class="w-full rounded-lg border border-outline bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary" placeholder="P-001">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-on-surface-muted mb-1">Ad *</label>
+                <input asp-for="Name" class="w-full rounded-lg border border-outline bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary" placeholder="Ürün adı">
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-on-surface-muted mb-1">Tip</label>
+                <select asp-for="Type" class="w-full rounded-lg border border-outline bg-white px-3 py-2 text-sm">
+                    <option value="@((int)ProductType.RawMaterial)">Hammadde</option>
+                    <option value="@((int)ProductType.SemiFinished)">Yarı Mamul</option>
+                    <option value="@((int)ProductType.Finished)">Mamul</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-on-surface-muted mb-1">Birim</label>
+                <select asp-for="Unit" class="w-full rounded-lg border border-outline bg-white px-3 py-2 text-sm">
+                    <option value="@((int)ProductUnit.Piece)">Adet</option>
+                    <option value="@((int)ProductUnit.Kg)">Kg</option>
+                    <option value="@((int)ProductUnit.Meter)">Metre</option>
+                </select>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-on-surface-muted mb-1">Ağırlık (kg)</label>
+                <input asp-for="Weight" type="number" step="0.001" class="w-full rounded-lg border border-outline bg-white px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-on-surface-muted mb-1">İdeal Çevrim (sn)</label>
+                <input asp-for="IdealCycleSeconds" type="number" step="0.001" class="w-full rounded-lg border border-outline bg-white px-3 py-2 text-sm">
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-on-surface-muted mb-1">Kategori</label>
+                <input asp-for="Category" class="w-full rounded-lg border border-outline bg-white px-3 py-2 text-sm" placeholder="Metal, Plastik...">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-on-surface-muted mb-1">Barkod</label>
+                <input asp-for="Barcode" class="w-full rounded-lg border border-outline bg-white px-3 py-2 text-sm font-mono" placeholder="8690000000001">
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-on-surface-muted mb-1">Birim Maliyet (₺)</label>
+                <input asp-for="UnitCost" type="number" step="0.0001" class="w-full rounded-lg border border-outline bg-white px-3 py-2 text-sm">
+            </div>
+        </div>
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="px-6 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors">
+                @(isNew ? "Oluştur" : "Kaydet")
+            </button>
+            <a asp-action="Index" class="px-6 py-2 rounded-lg border border-outline text-sm font-medium hover:bg-surface-subtle transition-colors">İptal</a>
+        </div>
+    </form>
+</div>

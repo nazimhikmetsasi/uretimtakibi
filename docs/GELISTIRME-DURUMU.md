@@ -1,5 +1,17 @@
 # Geliştirme durumu
 
+## 11 Aralık 2026 — Paket 6.2, ürün kartı genişletme ve BOM
+
+- Mevcut Product entity'sine tip (hammadde/yarı mamul/mamul), birim (adet/kg/metre), ağırlık, kategori, barkod ve birim maliyet alanları eklendi. Mevcut MES kayıtları mamul/adet olarak korundu.
+- Domain: ProductType, ProductUnit enum'ları. BomHeader, BomLine entity'leri (`erp.` şeması).
+- Application: ProductService — ürün CRUD, BOM oluşturma/sürümleme, döngü kontrolü, recursive maliyet hesabı. IProductRepository interface.
+- Infrastructure: ProductMapping (erp.BomHeaders, erp.BomLines), SqlProductRepository, Product tablosuna yeni kolonlar. Migration: AddProductExtensionsAndBom.
+- Web: ProductsController (6 action), 3 Razor view (Index tablo+filtre, Details ürün kartı+BOM+maliyet, Edit form+BOM oluşturma).
+- Sidebar'a ERP bölümüne Ürünler menü linki eklendi (masaüstü + mobil).
+- 11 xUnit testi: oluşturma, duplicate kod/barkod reddi, güncelleme, BOM oluşturma, sürümleme, hammaddeye BOM reddi, döngüsel BOM reddi, tek seviye maliyet, iç içe maliyet, boş kod validasyonu.
+- Build 0 hata, 56 test 0 fail.
+- Sonraki adım: Paket 6.3 (depo ve stok hareketi).
+
 ## 11 Aralık 2026 — Paket 6.1, ERP firma ve cari hesap kartı
 
 - ERP modülü başlatıldı. Firma kartı (müşteri/tedarikçi/her ikisi), yetkili kişi yönetimi ve cari hesap altyapısı tamamlandı.

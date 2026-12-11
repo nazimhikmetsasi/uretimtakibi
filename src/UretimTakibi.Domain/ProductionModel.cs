@@ -7,12 +7,21 @@ public sealed class ProductionLine
     public required string Name { get; init; }
 }
 
+public enum ProductType { RawMaterial = 1, SemiFinished = 2, Finished = 3 }
+public enum ProductUnit { Piece = 1, Kg = 2, Meter = 3 }
+
 public sealed class Product
 {
     public Guid Id { get; init; }
-    public required string Code { get; init; }
-    public required string Name { get; init; }
+    public required string Code { get; set; }
+    public required string Name { get; set; }
     public decimal IdealCycleSeconds { get; init; }
+    public ProductType Type { get; set; } = ProductType.Finished;
+    public ProductUnit Unit { get; set; } = ProductUnit.Piece;
+    public decimal? Weight { get; set; }
+    public string? Category { get; set; }
+    public string? Barcode { get; set; }
+    public decimal? UnitCost { get; set; }
 }
 
 public sealed class Shift
@@ -113,4 +122,29 @@ public sealed class ProductionRevision
     public required string Reason { get; init; }
     public required string ChangedBy { get; init; }
     public DateTimeOffset ChangedAt { get; init; }
+}
+
+public sealed class BomHeader
+{
+    public Guid Id { get; init; }
+    public Guid ProductId { get; init; }
+    public Product Product { get; set; } = null!;
+    public int Version { get; init; }
+    public DateTimeOffset ValidFrom { get; init; }
+    public DateTimeOffset? ValidTo { get; set; }
+    public DateTimeOffset CreatedAt { get; init; }
+    public required string CreatedBy { get; init; }
+    public string? Notes { get; set; }
+    public List<BomLine> Lines { get; init; } = [];
+}
+
+public sealed class BomLine
+{
+    public Guid Id { get; init; }
+    public Guid BomHeaderId { get; init; }
+    public Guid ComponentId { get; init; }
+    public Product Component { get; set; } = null!;
+    public decimal Quantity { get; init; }
+    public int SortOrder { get; init; }
+    public string? Notes { get; set; }
 }
