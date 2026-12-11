@@ -101,3 +101,14 @@
 - Vardiya seçici, başlık, renkler, telefon yerleşimi, lot durum biçimlendirmesi, seçimsiz vardiya mesajı ve vardiya süre özeti eklendi. SQL veri kaynağı, vardiya ilişkileri ve uygulamanın OEE hesapları kullanılmaya devam ediyor.
 - Doğrulama: 33 Power BI tanımı şemalara uydu. 13 görselin masaüstü ve telefon yerleşimi ile filtre etkileşimleri kontrol edildi. Microsoft Tabular Object Model üç tabloyu, iki ilişkiyi ve 22 ölçüyü yükledi.
 - Power BI Desktop’ta canlı yenileme ve PBIX kaydı bekliyor. Sıradaki teknik görev GitHub Actions ile otomatik derleme ve testler.
+
+## 11 Aralık 2026 — GitHub Actions CI pipeline
+
+- `.github/workflows/ci.yml` ile `main` dalına push ve PR tetikli CI oluşturuldu. Üç paralel job: derleme ve test, format kontrolü, Power BI doğrulama.
+- `global.json` .NET 10 SDK’yı sabitler. NuGet paketleri `actions/cache` ile önbelleklenir. Eşzamanlılık grubu aynı PR’da yeni push gelince eski çalışmayı iptal eder.
+- Build adımı `/p:TreatWarningsAsErrors=true /p:NuGetAudit=false` ile çalışır. Kod uyarıları hataya dönüşür; NuGet güvenlik denetimleri ayrı tutulur.
+- xUnit v3 `dotnet run` ile çalıştırılır, TRX sonuçları artifact olarak saklanır (30 gün). 40/40 test yerelde geçti.
+- `scripts/Validate-PowerBiProject.ps1` Power BI PBIP projesinin JSON bütünlüğünü, model.bim tablo/ilişki/ölçü sayısını, sayfa ve görsel tamlığını doğrular. pwsh 7+ gerektirir.
+- `dotnet format` mevcut koddaki boşluk farklarını düzeltti (12 dosya, yalnızca whitespace).
+- Doğrulama: Build 0 uyarı/0 hata, 40/40 test, format kontrolü ve TRX çıktısı yerelde teyit edildi. Power BI doğrulama scripti yerel pwsh 7 kurulumu olmadığından CI’da test edilecek.
+- Bu dilimin commit ve push işlemlerini proje sahibi yapacak.

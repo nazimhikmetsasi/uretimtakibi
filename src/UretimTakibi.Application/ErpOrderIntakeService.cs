@@ -55,9 +55,16 @@ public sealed partial class ErpOrderIntakeService(IErpOrderRepository repository
 
             var order = new WorkOrder
             {
-                Id = Guid.NewGuid(), Number = number, ExternalOrderNumber = external,
-                LineId = route.Line.Id, Line = route.Line, ProductId = route.Product.Id, Product = route.Product,
-                ShiftId = route.Shift.Id, Shift = route.Shift, TargetQuantity = request.TargetQuantity,
+                Id = Guid.NewGuid(),
+                Number = number,
+                ExternalOrderNumber = external,
+                LineId = route.Line.Id,
+                Line = route.Line,
+                ProductId = route.Product.Id,
+                Product = route.Product,
+                ShiftId = route.Shift.Id,
+                Shift = route.Shift,
+                TargetQuantity = request.TargetQuantity,
                 IdealCycleSeconds = route.Product.IdealCycleSeconds
             };
             repository.Add(order);

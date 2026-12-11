@@ -51,7 +51,10 @@ public sealed partial class ShiftSchedulingService(IShiftSchedulingRepository re
 
             var template = new ShiftTemplate
             {
-                Id = Guid.NewGuid(), LineId = lineId, Name = name, StartsAtLocal = startsAtLocal,
+                Id = Guid.NewGuid(),
+                LineId = lineId,
+                Name = name,
+                StartsAtLocal = startsAtLocal,
                 DurationMinutes = durationMinutes
             };
             template.Breaks.AddRange(plannedBreaks);
@@ -151,8 +154,14 @@ public sealed partial class ShiftSchedulingService(IShiftSchedulingRepository re
     {
         var plan = new ShiftPlan
         {
-            Id = Guid.NewGuid(), ShiftId = shift.Id, Version = version, StartsAt = start, EndsAt = end,
-            ChangedAt = clock.GetUtcNow(), ChangedBy = actorId, Reason = reason
+            Id = Guid.NewGuid(),
+            ShiftId = shift.Id,
+            Version = version,
+            StartsAt = start,
+            EndsAt = end,
+            ChangedAt = clock.GetUtcNow(),
+            ChangedBy = actorId,
+            Reason = reason
         };
         plan.Breaks.AddRange(breaks);
         shift.Plans.Add(plan);

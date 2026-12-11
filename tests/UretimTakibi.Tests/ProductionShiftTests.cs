@@ -75,7 +75,12 @@ public sealed partial class ProductionServiceTests
         shift.LineId = _repo.Order.LineId;
         shift.Plans.Add(new ShiftPlan
         {
-            Id = Guid.NewGuid(), ShiftId = shift.Id, Version = 1, StartsAt = start, EndsAt = end, ChangedBy = supervisor
+            Id = Guid.NewGuid(),
+            ShiftId = shift.Id,
+            Version = 1,
+            StartsAt = start,
+            EndsAt = end,
+            ChangedBy = supervisor
         });
         shift.Supervisors.Add(new ShiftSupervisor { ShiftId = shift.Id, UserId = supervisor });
         _repo.PlannedShifts.Add(shift);

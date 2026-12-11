@@ -71,10 +71,16 @@ public sealed partial class ProductionService(IProductionRepository repository, 
             var sequence = order.PartLots.Count == 0 ? 1 : order.PartLots.Max(lot => lot.Sequence) + 1;
             var next = new PartLot
             {
-                Id = Guid.NewGuid(), Code = $"PL-{order.Number}-{sequence:D3}", Sequence = sequence,
-                WorkOrderId = order.Id, MaterialLotId = material.Id, MaterialLot = material,
-                OpenRequestId = command.RequestId, PreviousPartLotId = active?.Id,
-                OpenedAt = now, OpenedBy = command.Actor
+                Id = Guid.NewGuid(),
+                Code = $"PL-{order.Number}-{sequence:D3}",
+                Sequence = sequence,
+                WorkOrderId = order.Id,
+                MaterialLotId = material.Id,
+                MaterialLot = material,
+                OpenRequestId = command.RequestId,
+                PreviousPartLotId = active?.Id,
+                OpenedAt = now,
+                OpenedBy = command.Actor
             };
             if (active is not null) active.ClosedAt = now;
             order.StartedAt ??= now;
@@ -126,9 +132,18 @@ public sealed partial class ProductionService(IProductionRepository repository, 
     {
         var report = new ProductionReport
         {
-            Id = Guid.NewGuid(), WorkOrderId = order.Id, PartLotId = lot.Id, ShiftId = shift.Id, Shift = shift,
-            RequestId = command.RequestId, GoodQuantity = command.Good, ScrapQuantity = command.Scrap,
-            ProducedAt = producedAt, RecordedAt = recordedAt, RecordedBy = command.Actor, EntryReason = reason
+            Id = Guid.NewGuid(),
+            WorkOrderId = order.Id,
+            PartLotId = lot.Id,
+            ShiftId = shift.Id,
+            Shift = shift,
+            RequestId = command.RequestId,
+            GoodQuantity = command.Good,
+            ScrapQuantity = command.Scrap,
+            ProducedAt = producedAt,
+            RecordedAt = recordedAt,
+            RecordedBy = command.Actor,
+            EntryReason = reason
         };
         lot.Reports.Add(report);
         return CompleteReportChange(order, lot, report, recordedAt);

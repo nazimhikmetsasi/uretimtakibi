@@ -32,25 +32,46 @@ public sealed class ReportingRefreshService(IReportingSnapshotRepository reposit
         var metrics = report.Metrics;
         var shift = new ReportingShift
         {
-            ShiftId = target.ShiftId, LineId = target.LineId, LineCode = report.Shift.LineCode, ShiftCode = report.Shift.ShiftCode,
+            ShiftId = target.ShiftId,
+            LineId = target.LineId,
+            LineCode = report.Shift.LineCode,
+            ShiftCode = report.Shift.ShiftCode,
             ShiftDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(report.Plan.StartsAt, ShiftSchedulingService.TimeZone).DateTime),
-            PlanVersion = report.Plan.Version, StartsAt = report.Plan.StartsAt, EndsAt = report.Plan.EndsAt,
-            ClosedAt = report.Shift.ClosedAt, CalculatedAt = report.AsOf, RefreshStartedAt = startedAt,
-            PlannedSeconds = metrics.PlannedSeconds, RunSeconds = metrics.RunSeconds, DowntimeSeconds = metrics.DowntimeSeconds,
-            GoodQuantity = metrics.Good, ScrapQuantity = metrics.Scrap, Availability = metrics.Availability,
-            Performance = metrics.Performance, Quality = metrics.Quality, PieceQuality = metrics.PieceQuality,
-            Oee = metrics.Oee, HasIssues = metrics.Issues.Count > 0
+            PlanVersion = report.Plan.Version,
+            StartsAt = report.Plan.StartsAt,
+            EndsAt = report.Plan.EndsAt,
+            ClosedAt = report.Shift.ClosedAt,
+            CalculatedAt = report.AsOf,
+            RefreshStartedAt = startedAt,
+            PlannedSeconds = metrics.PlannedSeconds,
+            RunSeconds = metrics.RunSeconds,
+            DowntimeSeconds = metrics.DowntimeSeconds,
+            GoodQuantity = metrics.Good,
+            ScrapQuantity = metrics.Scrap,
+            Availability = metrics.Availability,
+            Performance = metrics.Performance,
+            Quality = metrics.Quality,
+            PieceQuality = metrics.PieceQuality,
+            Oee = metrics.Oee,
+            HasIssues = metrics.Issues.Count > 0
         };
 
         shift.Downtimes.AddRange(metrics.Downtimes.GroupBy(item => item.Cause).Select(group => new ReportingDowntime
         {
-            ShiftId = shift.ShiftId, Cause = group.Key, StopCount = group.Count(),
-            ShiftSeconds = group.Sum(item => item.ShiftSeconds), LostSeconds = group.Sum(item => item.LostSeconds)
+            ShiftId = shift.ShiftId,
+            Cause = group.Key,
+            StopCount = group.Count(),
+            ShiftSeconds = group.Sum(item => item.ShiftSeconds),
+            LostSeconds = group.Sum(item => item.LostSeconds)
         }));
         shift.Lots.AddRange(report.Lots.Select(lot => new ReportingLotQuality
         {
-            ShiftId = shift.ShiftId, OrderNumber = lot.OrderNumber, LotCode = lot.LotCode, State = lot.QualityState,
-            GoodQuantity = lot.Good, ScrapQuantity = lot.Scrap
+            ShiftId = shift.ShiftId,
+            OrderNumber = lot.OrderNumber,
+            LotCode = lot.LotCode,
+            State = lot.QualityState,
+            GoodQuantity = lot.Good,
+            ScrapQuantity = lot.Scrap
         }));
         return shift;
     }

@@ -76,7 +76,11 @@ public sealed class QualityServiceTests
 
         private static PartLot Lot(string code, MaterialLot material) => new()
         {
-            Id = Guid.NewGuid(), Code = code, MaterialLotId = material.Id, MaterialLot = material, OpenedBy = "operator"
+            Id = Guid.NewGuid(),
+            Code = code,
+            MaterialLotId = material.Id,
+            MaterialLot = material,
+            OpenedBy = "operator"
         };
 
         public Task<IReadOnlyList<MaterialLot>> ListMaterialsAsync(CancellationToken token)

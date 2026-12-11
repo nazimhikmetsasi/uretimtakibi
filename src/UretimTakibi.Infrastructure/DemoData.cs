@@ -44,7 +44,10 @@ public static class DemoData
         var line = new ProductionLine { Id = Guid.NewGuid(), Code = "PRES-01", Name = "Örnek pres hattı" };
         var product = new Product
         {
-            Id = Guid.NewGuid(), Code = "P-01", Name = "Sac destek parçası", IdealCycleSeconds = 2m
+            Id = Guid.NewGuid(),
+            Code = "P-01",
+            Name = "Sac destek parçası",
+            IdealCycleSeconds = 2m
         };
         var shift = new Shift { Id = Guid.NewGuid(), Code = "VARDIYA-01", LineId = line.Id };
         database.AddRange(line, product, shift, new ShiftSupervisor { ShiftId = shift.Id, UserId = supervisor.Id },
@@ -53,8 +56,13 @@ public static class DemoData
             new MaterialLot { Id = Guid.NewGuid(), Code = "SAC-013" },
             new WorkOrder
             {
-                Id = Guid.NewGuid(), Number = "UE-024", LineId = line.Id, ProductId = product.Id, ShiftId = shift.Id,
-                TargetQuantity = 500, IdealCycleSeconds = product.IdealCycleSeconds
+                Id = Guid.NewGuid(),
+                Number = "UE-024",
+                LineId = line.Id,
+                ProductId = product.Id,
+                ShiftId = shift.Id,
+                TargetQuantity = 500,
+                IdealCycleSeconds = product.IdealCycleSeconds
             });
         await database.SaveChangesAsync(cancellationToken);
     }

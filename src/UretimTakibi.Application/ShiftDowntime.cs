@@ -60,8 +60,15 @@ public sealed partial class ShiftSchedulingService
 
             repository.Add(new LineDowntime
             {
-                LineId = lineId, Id = requestId, StartedAt = start, EndedAt = end,
-                RecordedBy = actor.Id, RecordedAt = now, Cause = cause, Detail = detail, EntryReason = reason,
+                LineId = lineId,
+                Id = requestId,
+                StartedAt = start,
+                EndedAt = end,
+                RecordedBy = actor.Id,
+                RecordedAt = now,
+                Cause = cause,
+                Detail = detail,
+                EntryReason = reason,
                 EndedBy = end is null ? null : actor.Id
             });
             return requestId;

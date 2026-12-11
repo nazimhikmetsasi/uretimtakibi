@@ -15,7 +15,8 @@ if (string.IsNullOrWhiteSpace(connectionString))
     Directory.CreateDirectory(directory);
     connectionString = new SqliteConnectionStringBuilder
     {
-        DataSource = Path.Combine(directory, "production-results.db"), DefaultTimeout = 5
+        DataSource = Path.Combine(directory, "production-results.db"),
+        DefaultTimeout = 5
     }.ToString();
 }
 

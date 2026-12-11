@@ -95,7 +95,10 @@ public sealed partial class ProductionServiceTests
         public MaterialLot Second { get; } = new() { Id = Guid.NewGuid(), Code = "SAC-013" };
         public WorkOrder Order { get; } = new()
         {
-            Id = Guid.NewGuid(), Number = "UE-024", ExternalOrderNumber = externalOrderNumber, TargetQuantity = 500,
+            Id = Guid.NewGuid(),
+            Number = "UE-024",
+            ExternalOrderNumber = externalOrderNumber,
+            TargetQuantity = 500,
             Line = new() { Code = "PRES-01", Name = "Örnek pres" },
             Product = new() { Code = "P-01", Name = "Sac destek parçası" },
             Shift = new() { Id = Guid.NewGuid(), Code = "VARDIYA-01" }

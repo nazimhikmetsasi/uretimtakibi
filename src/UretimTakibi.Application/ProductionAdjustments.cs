@@ -42,10 +42,17 @@ public sealed partial class ProductionService
             var changedAt = clock.GetUtcNow();
             report.Revisions.Add(new ProductionRevision
             {
-                Id = Guid.NewGuid(), ReportId = report.Id, RequestId = command.RequestId,
-                Version = current.Version + 1, PreviousGood = current.ReportedGood, PreviousScrap = current.ReportedScrap,
-                Good = command.Good, Scrap = command.Scrap,
-                Reason = reason, ChangedAt = changedAt, ChangedBy = command.Actor.Id
+                Id = Guid.NewGuid(),
+                ReportId = report.Id,
+                RequestId = command.RequestId,
+                Version = current.Version + 1,
+                PreviousGood = current.ReportedGood,
+                PreviousScrap = current.ReportedScrap,
+                Good = command.Good,
+                Scrap = command.Scrap,
+                Reason = reason,
+                ChangedAt = changedAt,
+                ChangedBy = command.Actor.Id
             });
             return Task.FromResult(CompleteReportChange(order, reportLot, report, changedAt));
         }, token);
