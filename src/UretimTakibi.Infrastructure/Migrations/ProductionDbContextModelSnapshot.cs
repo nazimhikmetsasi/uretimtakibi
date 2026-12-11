@@ -220,6 +220,57 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.ErpProductionMessage", b =>
+                {
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExternalOrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(28)
+                        .HasColumnType("nvarchar(28)");
+
+                    b.Property<int>("GoodQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MaterialLotCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("PartLotCode")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("nvarchar(48)");
+
+                    b.Property<DateTimeOffset>("ProducedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("QueuedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ScrapQuantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ShiftCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("ReportId", "Version");
+
+                    b.ToTable("ErpProductionOutbox", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ErpProductionOutbox_Snapshot", "[Version] >= 0 AND [GoodQuantity] >= 0 AND [ScrapQuantity] >= 0 AND ([GoodQuantity] > 0 OR [ScrapQuantity] > 0)");
+                        });
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.LineDowntime", b =>
                 {
                     b.Property<Guid>("LineId")
@@ -796,6 +847,15 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("UretimTakibi.Domain.ErpProductionMessage", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.ProductionReport", null)
+                        .WithMany("ErpMessages")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("UretimTakibi.Domain.LineDowntime", b =>
                 {
                     b.HasOne("UretimTakibi.Domain.ProductionLine", null)
@@ -995,6 +1055,8 @@ namespace UretimTakibi.Infrastructure.Migrations
 
             modelBuilder.Entity("UretimTakibi.Domain.ProductionReport", b =>
                 {
+                    b.Navigation("ErpMessages");
+
                     b.Navigation("Revisions");
                 });
 

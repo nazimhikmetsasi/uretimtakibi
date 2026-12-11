@@ -87,5 +87,7 @@ public sealed class SqlProductionRepository(ProductionDbContext database) : IPro
             .Include(order => order.Shift).ThenInclude(shift => shift.Supervisors)
             .Include(order => order.PartLots).ThenInclude(lot => lot.Reports).ThenInclude(report => report.Shift)
                 .ThenInclude(shift => shift.Supervisors)
-            .Include(order => order.PartLots).ThenInclude(lot => lot.Reports).ThenInclude(report => report.Revisions);
+            .Include(order => order.PartLots).ThenInclude(lot => lot.Reports).ThenInclude(report => report.Revisions)
+            .Include(order => order.PartLots).ThenInclude(lot => lot.Reports)
+                .ThenInclude(report => report.ErpMessages.OrderByDescending(message => message.Version).Take(1));
 }

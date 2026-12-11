@@ -104,6 +104,19 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
                 .OnDelete(DeleteBehavior.Restrict);
             report.HasOne(item => item.Shift).WithMany().HasForeignKey(item => item.ShiftId).OnDelete(DeleteBehavior.Restrict);
         });
+        model.Entity<ErpProductionMessage>(message =>
+        {
+            message.ToTable("ErpProductionOutbox", table => table.HasCheckConstraint("CK_ErpProductionOutbox_Snapshot",
+                "[Version] >= 0 AND [GoodQuantity] >= 0 AND [ScrapQuantity] >= 0 AND ([GoodQuantity] > 0 OR [ScrapQuantity] > 0)"));
+            message.HasKey(item => new { item.ReportId, item.Version });
+            message.Property(item => item.Version).ValueGeneratedNever();
+            message.Property(item => item.ExternalOrderNumber).HasMaxLength(ErpOrderIntakeService.ExternalOrderLimit);
+            message.Property(item => item.PartLotCode).HasMaxLength(48);
+            message.Property(item => item.MaterialLotCode).HasMaxLength(32);
+            message.Property(item => item.ShiftCode).HasMaxLength(32);
+            message.HasOne<ProductionReport>().WithMany(item => item.ErpMessages)
+                .HasForeignKey(item => item.ReportId).OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<ProductionRevision>(revision =>
         {
             revision.ToTable("ProductionRevisions", table => table.HasCheckConstraint("CK_ProductionRevisions_Quantities",

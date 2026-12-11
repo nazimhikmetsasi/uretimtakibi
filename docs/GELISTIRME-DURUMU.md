@@ -62,3 +62,11 @@
 - Doğrulama: 35/35 xUnit testi geçti. SQL Server ve HTTP testinde önceki veritabanından yükseltme, operatör üretim akışı, anahtar doğrulaması, beş eşzamanlı aynı gönderim ve iki farklı hattın aynı dış emir numarasını kullanma yarışı doğrulandı.
 - Migration `20261210135240_ErpWorkOrderIntake`. Yerel kurulum ve gönderim örneği README’de.
 - Sıradaki görev üretim bildirimi, eksik bildirim ve adet düzeltmesiyle ERP gönderim kaydını aynı SQL işlemi içinde oluşturmak. Sonraki dilimde bekleyen gönderimler tekrar denenecek ve ERP simülatörü bildirim sürümlerini tekilleştirecek.
+
+## 11 Aralık 2026 — Paket 4, ERP üretim sonuçları kuyruğu
+
+- Başlangıç commit’i `629c7ec`. ERP emrindeki yeni ve eksik üretim bildirimleri, adet düzeltmeleri ve kesin kalite ıskartası, kendi işleminde bir ERP gönderim kaydı oluşturur.
+- Kuyruk bir bildirimin her sürümündeki tüm sağlam ve ıskarta adetlerini saklar. Bildirim kimliği ve sürüm birlikte tekildir. Aynı istek tekrar geldiğinde ek satır oluşmaz. İş emri ekranında ilgili sürümün beklediği görülür.
+- Migration `20261211051253_ErpProductionOutbox`, önceki ERP bildirimlerinin son geçerli sürümünü kuyruğa alır. Yerel kurulum için README’deki veritabanı güncellemesini uygula.
+- Doğrulama: 37/37 xUnit testi geçti. Geçici SQL Server veritabanında eski sürümden yükseltme, önceki bildirimin güncel adetleri, kuyruk yazım hatasında işlemin geri alınması, tekrar gönderim ve ekrandaki bekleme durumu doğrulandı.
+- Sıradaki görev, kuyruk kayıtlarını arka planda ERP simülatörüne HTTP ile göndermek. Bağlantı kesilince tekrar denenecek. Simülatör aynı bildirimin aynı sürümünü çift saymayacak ve geç gelen eski sürüm güncel adetleri ezmeyecek.

@@ -26,7 +26,13 @@
     @foreach (var report in lot.Reports)
     {
         <details>
-            <summary>@ProductionLocalTime.Display(report.ProducedAt) · @report.ShiftCode · @report.Good sağlam / @report.Scrap hatalı</summary>
+            <summary>
+                @ProductionLocalTime.Display(report.ProducedAt) · @report.ShiftCode · @report.Good sağlam / @report.Scrap hatalı
+                @if (report.ErpDelivery is { } delivery)
+                {
+                    <span>· @(delivery.SentAt is null ? "ERP gönderimi bekliyor" : "ERP'ye gönderildi") (sürüm @delivery.Version)</span>
+                }
+            </summary>
             <partial name="_ReportHistory" model="report" />
             @if (isQuality && lot.IsQuarantined && report.Good > 0 && report.Scrap < int.MaxValue)
             {

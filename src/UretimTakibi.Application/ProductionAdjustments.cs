@@ -39,15 +39,15 @@ public sealed partial class ProductionService
             if (current.ReportedGood == command.Good && current.ReportedScrap == command.Scrap)
                 throw Conflict("Düzeltme için adetlerden en az birini değiştir.");
 
+            var changedAt = clock.GetUtcNow();
             report.Revisions.Add(new ProductionRevision
             {
                 Id = Guid.NewGuid(), ReportId = report.Id, RequestId = command.RequestId,
                 Version = current.Version + 1, PreviousGood = current.ReportedGood, PreviousScrap = current.ReportedScrap,
                 Good = command.Good, Scrap = command.Scrap,
-                Reason = reason, ChangedAt = clock.GetUtcNow(), ChangedBy = command.Actor.Id
+                Reason = reason, ChangedAt = changedAt, ChangedBy = command.Actor.Id
             });
-            order.ActivityVersion++;
-            return Task.FromResult(Details(report));
+            return Task.FromResult(CompleteReportChange(order, reportLot, report, changedAt));
         }, token);
     }
 

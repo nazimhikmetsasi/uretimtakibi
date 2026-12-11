@@ -100,4 +100,12 @@ dotnet run --project src/UretimTakibi.Web -- --urls http://localhost:5164
 | 409 | Bu dış emir numarası farklı içerikle kayıtlı |
 | 422 | Uygun hat, ürün veya açık vardiya bulunamadı |
 
+## ERP üretim sonuçları kuyruğu
+
+Mevcut veritabanında yerel kurulumdaki `dotnet ef database update` adımını çalıştır. ERP’den alınmış bir iş emrinde üretim bildirimi, eksik bildirim, adet düzeltmesi veya kesin kalite ıskartası kaydet. İş emrindeki bildirim başlığı **ERP gönderimi bekliyor** durumunu ve bildirimin sürümünü gösterir.
+
+Üretim değişikliği ve ERP gönderim kaydı SQL Server’da aynı işlemde saklanır. Her kuyruk satırı `ReportId` ve `Version` ile tekildir. İlgili emir numarasını, lot ve vardiya kodlarını, üretim zamanını ve o sürümün tüm sağlam ve ıskarta adetlerini içerir. Aynı isteğin tekrarı ikinci bir kuyruk kaydı oluşturmaz. Yerel iş emirleri üretim akışını kendi kayıtlarıyla sürdürür.
+
+Veritabanı güncellemesi, daha önce oluşturulmuş ERP bildirimlerinin son geçerli sürümünü kuyruğa alır. HTTP gönderimi ve bağlantı kesintisinde yeniden deneme ERP paketinin sonraki adımıdır.
+
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.

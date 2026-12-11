@@ -19,6 +19,8 @@ public sealed record OrderSummary(Guid Id, string Number, string Product, string
 public sealed record MaterialOption(Guid Id, string Code);
 public sealed record RevisionDetails(int Version, int PreviousGood, int PreviousScrap, int Good, int Scrap, string Reason, string ChangedBy, DateTimeOffset ChangedAt, int AdditionalQualityScrap = 0);
 
+public sealed record ErpDeliveryDetails(int Version, DateTimeOffset QueuedAt, DateTimeOffset? SentAt);
+
 public sealed record ReportDetails(Guid Id, int Good, int Scrap, DateTimeOffset ProducedAt, DateTimeOffset RecordedAt, string RecordedBy)
 {
     public Guid ShiftId { get; init; }
@@ -28,6 +30,7 @@ public sealed record ReportDetails(Guid Id, int Good, int Scrap, DateTimeOffset 
     public int ReportedScrap { get; init; }
     public int QualityScrap { get; init; }
     public string? EntryReason { get; init; }
+    public ErpDeliveryDetails? ErpDelivery { get; init; }
     public IReadOnlyList<RevisionDetails> Revisions { get; init; } = [];
 }
 public sealed record LotDetails(Guid Id, string Code, string MaterialCode, DateTimeOffset? ClosedAt, long Good, long Scrap, IReadOnlyList<ReportDetails> Reports, LotQualityDetails? Quality = null, PartLotBlockDetails? DirectBlock = null, bool IsQuarantined = false);

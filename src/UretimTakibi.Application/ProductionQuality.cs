@@ -61,16 +61,16 @@ public sealed partial class ProductionService
             if (command.Quantity > current.Good || command.Quantity > int.MaxValue - current.Scrap)
                 throw new ProductionRuleException(ProductionError.InvalidQuantity, "Iskarta adedi mevcut sağlam adede veya adet sınırına uygun olmalı.");
 
+            var changedAt = clock.GetUtcNow();
             report.Revisions.Add(new ProductionRevision
             {
                 Id = Guid.NewGuid(), ReportId = report.Id, RequestId = command.RequestId,
                 Version = current.Version + 1, PreviousGood = current.Good, PreviousScrap = current.Scrap,
                 Good = current.Good - command.Quantity, Scrap = current.Scrap + command.Quantity,
                 AdditionalQualityScrap = command.Quantity,
-                Reason = reason, ChangedAt = clock.GetUtcNow(), ChangedBy = command.Actor
+                Reason = reason, ChangedAt = changedAt, ChangedBy = command.Actor
             });
-            order.ActivityVersion++;
-            return Task.FromResult(Details(report));
+            return Task.FromResult(CompleteReportChange(order, lot, report, changedAt));
         }, token);
     }
 

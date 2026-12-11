@@ -131,8 +131,7 @@ public sealed partial class ProductionService(IProductionRepository repository, 
             ProducedAt = producedAt, RecordedAt = recordedAt, RecordedBy = command.Actor, EntryReason = reason
         };
         lot.Reports.Add(report);
-        order.ActivityVersion++;
-        return Details(report);
+        return CompleteReportChange(order, lot, report, recordedAt);
     }
 
     private async Task<MaterialLot> GetSourceMaterialAsync(PartLot lot, CancellationToken token)
@@ -200,12 +199,15 @@ public sealed partial class ProductionService(IProductionRepository repository, 
             .Select(item => new RevisionDetails(item.Version, item.PreviousGood, item.PreviousScrap,
                 item.Good, item.Scrap, item.Reason, item.ChangedBy, item.ChangedAt, item.AdditionalQualityScrap)).ToArray();
         var totals = ProductionReportQuantities.From(report);
+        var version = revisions.LastOrDefault()?.Version ?? 0;
+        var message = report.ErpMessages.SingleOrDefault(item => item.Version == version);
         return new(report.Id, totals.Good, totals.Scrap,
             report.ProducedAt, report.RecordedAt, report.RecordedBy)
         {
             ShiftId = report.ShiftId,
             ShiftCode = report.Shift.Code,
-            Version = revisions.LastOrDefault()?.Version ?? 0,
+            Version = version,
+            ErpDelivery = message is null ? null : DeliveryDetails(message),
             EntryReason = report.EntryReason,
             Revisions = revisions,
             ReportedGood = totals.ReportedGood,

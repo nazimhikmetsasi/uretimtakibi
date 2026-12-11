@@ -96,6 +96,7 @@ public sealed class ProductionReport
     public required string RecordedBy { get; init; }
     public string? EntryReason { get; init; }
     public List<ProductionRevision> Revisions { get; } = [];
+    public List<ErpProductionMessage> ErpMessages { get; } = [];
 }
 
 public sealed class ProductionRevision
