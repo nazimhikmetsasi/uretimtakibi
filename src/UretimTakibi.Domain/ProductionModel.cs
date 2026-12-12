@@ -22,6 +22,7 @@ public sealed class Product
     public string? Category { get; set; }
     public string? Barcode { get; set; }
     public decimal? UnitCost { get; set; }
+    public decimal? MinStockLevel { get; set; }
 }
 
 public sealed class Shift
