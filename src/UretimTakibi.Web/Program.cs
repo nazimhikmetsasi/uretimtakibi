@@ -30,6 +30,8 @@ builder.Services.AddScoped<ICompanyRepository, SqlCompanyRepository>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<IProductRepository, SqlProductRepository>();
 builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<IStockRepository, SqlStockRepository>();
+builder.Services.AddScoped<StockService>();
 builder.Services.AddSingleton(TimeProvider.System);
 ErpDispatch.Configure(builder.Services, builder.Configuration);
 builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<ProductionDbContext>();
