@@ -1,52 +1,28 @@
-@using UretimTakibi.Domain
-@using UretimTakibi.Application
 @model UretimTakibi.Application.ShipmentDetail
 @{ ViewData["Title"] = $"Sevkiyat {Model.ShipmentNo}"; }
 
 <div class="max-w-6xl mx-auto space-y-6">
     <a asp-action="Shipments" class="text-sm text-primary hover:underline">&larr; Sevkiyatlar</a>
-    <div class="flex flex-wrap items-center gap-3">
-        <h1 class="text-2xl font-display font-bold">@Model.ShipmentNo</h1>
-        <partial name="_ShipmentStatus" model="Model.Status" />
-    </div>
-    @if (TempData["Success"] is string success)
-    {
-        <p role="status" class="rounded-lg bg-success/10 px-4 py-3 text-sm text-success">@success</p>
-    }
-    @if (TempData["Error"] is string error)
-    {
-        <p role="alert" class="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">@error</p>
-    }
+    <h1 class="text-2xl font-display font-bold">@Model.ShipmentNo</h1>
 
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
             <p class="text-xs text-on-surface-muted uppercase tracking-wider">Sipariş</p>
-            <a asp-action="OrderDetails" asp-route-id="@Model.SalesOrderId" class="font-semibold text-primary hover:underline">@Model.OrderNo</a>
+            <p class="font-semibold">@Model.OrderNo</p>
         </div>
         <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
             <p class="text-xs text-on-surface-muted uppercase tracking-wider">Depo</p>
             <p class="font-semibold">@Model.WarehouseName</p>
         </div>
         <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
-            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Planlanan Sevk</p>
-            <p class="font-semibold">@(Model.PlannedFor?.ToString("dd.MM.yyyy") ?? "—")</p>
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Sevk Tarihi</p>
+            <p class="font-semibold">@Model.ShipmentDate.ToLocalTime().ToString("dd.MM.yyyy")</p>
         </div>
         <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
-            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Fiilî Sevk</p>
-            <p class="font-semibold">@(Model.Status == ShipmentStatus.Shipped
-                ? TimeZoneInfo.ConvertTime(Model.ShipmentDate, ShiftSchedulingService.TimeZone).ToString("dd.MM.yyyy HH:mm")
-                : "—")</p>
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Belge No</p>
+            <p class="font-semibold">@(Model.DocumentNo ?? "—")</p>
         </div>
     </div>
-
-    @if (Model.DocumentNo is { } documentNo)
-    {
-        <p class="text-sm">İrsaliye numarası <strong>@documentNo</strong></p>
-    }
-    @if (Model.Notes is { } notes)
-    {
-        <p class="whitespace-pre-line text-sm text-on-surface-muted">@notes</p>
-    }
 
     <div class="overflow-x-auto rounded-xl border border-outline">
         <table class="w-full text-sm">
@@ -66,41 +42,12 @@
                         <td class="px-4 py-3">@(++idx)</td>
                         <td class="px-4 py-3 font-mono text-xs">@line.ProductCode</td>
                         <td class="px-4 py-3">@line.ProductName</td>
-                        <td class="px-4 py-3 text-right font-mono">@line.Quantity.ToString("0.######")</td>
+                        <td class="px-4 py-3 text-right font-mono">@line.Quantity.ToString("N2")</td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
 
-    @if (Model.Status == ShipmentStatus.Planned)
-    {
-        <p class="text-sm text-on-surface-muted">Stok çıkışı sevkiyat onaylandığında kaydedilir.</p>
-        <div class="flex flex-wrap gap-3">
-            <form asp-action="DispatchShipment" asp-route-id="@Model.Id" method="post">
-                <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white">Sevki Onayla</button>
-            </form>
-            <form asp-action="CancelShipment" asp-route-id="@Model.Id" method="post">
-                <button type="submit" class="rounded-lg border border-outline px-4 py-2 text-sm font-medium text-danger">Planı İptal Et</button>
-            </form>
-        </div>
-    }
-    else if (Model.Status == ShipmentStatus.Shipped)
-    {
-        <div class="flex flex-wrap gap-3">
-            <a asp-action="ShipmentPdf" asp-route-id="@Model.Id" class="inline-flex rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white">İrsaliye PDF</a>
-            <a asp-action="CreateInvoice" asp-route-sevkiyatId="@Model.Id" class="inline-flex rounded-lg border border-outline px-4 py-2 text-sm font-medium">Sevkiyata Fatura Oluştur</a>
-        </div>
-        <p class="text-xs text-on-surface-muted">Sevk eden @Model.DispatchedBy</p>
-    }
-    else if (Model.CancelledAt is { } cancelledAt)
-    {
-        <p class="text-xs text-on-surface-muted">
-            İptal eden @Model.CancelledBy · @TimeZoneInfo.ConvertTime(cancelledAt, ShiftSchedulingService.TimeZone).ToString("dd.MM.yyyy HH:mm")
-        </p>
-    }
-
-    <p class="text-xs text-on-surface-muted">
-        Oluşturan @Model.CreatedBy · @TimeZoneInfo.ConvertTime(Model.CreatedAt, ShiftSchedulingService.TimeZone).ToString("dd.MM.yyyy HH:mm")
-    </p>
+    <p class="text-xs text-on-surface-muted">Oluşturan: @Model.CreatedBy — @Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
 </div>

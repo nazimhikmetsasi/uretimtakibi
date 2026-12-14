@@ -1,57 +1,32 @@
 # Geliştirme durumu
 
-## 14 Aralık 2026 — Paket 9.2, iş emri rezervasyonu ve üretim stoku
+## 14 Aralık 2026 — Paket 9, MRP / üretim planlama modülü
 
-- Satıştan oluşturulan yeni iş emirlerinde atanmış vardiya sorumlusu üretim deposunu seçer. Operatörün ilk lot onayı, o anda geçerli ürün ağacındaki doğrudan bileşenleri hedef adet kadar ayırır. Yeterli serbest stok yoksa lot açılmaz. Başlamamış mevcut iş emirleri de depo seçilerek bu akışa alınabilir.
-- Rezervasyon fiziksel bakiyeyi değiştirmez. Satış, transfer ve diğer çıkışlarda serbest stok dikkate alınır. MRP, devam eden rezervasyonlu iş emirlerinin hedefini bağlı satış talebinden ve ayrılmış miktarı başlangıç stokundan düşer.
-- Kapanışta vardiya sorumlusu işçilik tutarını girer. İşlenen sağlam ve ıskarta adedi kadar bileşen tüketilir, kullanılmayan rezervasyon bırakılır ve kalite bekletmesindeki mamuller ayrılarak uygun sağlam adet stoğa girer. Birim maliyet, tüketilen bileşen maliyeti ile işçilik toplamının stoğa uygun sağlam adede bölünmesiyle hesaplanır.
-- Sonradan girilen üretim ve kalite düzeltmeleri MES geçmişine kaydedilir. İş emri detayı stok farkını gösterir. Vardiya sorumlusu farkı onayladığında iade veya düzeltme hareketi yazılır. Maliyet, iş emrinin güncel verilerinden yeniden hesaplanır. Depo bakiyesi ürün bazındadır ve MES parça lotu geçmişi kendi ekranında izlenir.
-- `AddWorkOrderInventoryLifecycle` migration'ı rezervasyonları, stok sürüm bilgisini ve kapanış maliyetini ekler. Doğrulama — 117 başarılı xUnit testi, EF model ve GitHub Actions biçim kontrolleri. Geçici SQL Server'da şema geçişi, yetersiz stok, eşzamanlı lot onayı, sabit BOM sürümü, kısmi tüketim, maliyet ve stok farkı doğrulandı.
-- Sonraki adım Paket 9.3, hat bazında kapasite planlama.
+- Domain: MrpRun, MrpSuggestion, ProductionOrder, ProductionOrderMaterial, CapacitySlot entity'leri (`erp.` şeması). MrpRunStatus, MrpSuggestionType, ProductionOrderStatus enum'ları.
+- Application: MrpService — MRP hesaplama (BOM patlatma, stok kontrol, net ihtiyaç), üretim emri CRUD (oluştur/serbest bırak/başlat/tamamla/iptal), kapasite planı. IMrpRepository interface (14 metot). 10 DTO record.
+- İş kuralları: BOM patlatma ile malzeme ihtiyacı, stok kontrol ile net ihtiyaç, satın alma/üretim önerileri, üretim emri yaşam döngüsü (Planned→Released→InProgress→Completed/Cancelled), tamamlama sırasında malzeme çıkışı (ProductionOut) + mamul girişi (ProductionIn).
+- Infrastructure: MrpMapping (Fluent API, erp. şeması, 5 tablo), SqlMrpRepository. ProductionDbContext'e MrpMapping eklendi.
+- Web: MrpController (12 action), 6 Razor view: Index (MRP çalıştırma listesi), RunDetails (öneri detay), ProductionOrders (üretim emirleri listesi), ProductionOrderDetails (emir detay + malzeme + yaşam döngüsü butonları), CreateProductionOrder (emir formu), Capacity (kapasite planı).
+- DI: Program.cs'e IMrpRepository ve MrpService registration.
+- Sidebar'a Üretim Planlama linki eklendi (masaüstü + mobil, precision_manufacturing ikonu).
+- 8 xUnit testi: MRP satın alma önerisi, üretim önerisi, yeterli stokta öneri yok, üretim emri BOM malzeme oluşturma, sıfır miktar reddi, tam yaşam döngüsü (planned→completed), tamamlanmış emri iptal reddi, kapasite slot tanımlama.
+- Build 0 hata 0 uyarı, 107 test 0 fail.
+- EF migration: AddMrp.
+- Sonraki adım: Paket 10 (Finans) → Paket 11 (Dashboard) → Demo verisi.
 
-## 14 Aralık 2026 — Paket 9.1, malzeme ihtiyaç hesabı (MRP)
+## 14 Aralık 2026 — Paket 8, satış ve sevkiyat modülü
 
-- Onaylı, üretimdeki ve kısmen sevk edilmiş siparişlerin kalan miktarları teslim tarihine göre hesaplanır. Teslim tarihi boşsa sipariş tarihi kullanılır. Plan bitiş tarihi varsayılan olarak bugünden 30 gün sonradır ve geçmiş vadeli açık siparişler de hesaplanır.
-- Hesap anındaki geçerli ürün ağaçları çok seviyeli açılır. Mamul, yarı mamul ve hammadde stokları aktif depolardan okunur. Aynı hammaddenin farklı BOM dallarındaki ihtiyacı birleştirilir. Paylaşılan bileşen döngü sayılmaz, gerçek döngü hesaplamada gösterilir. Ürün ağacı eksik dallar açık miktarlarıyla görünür.
-- Temin Ayarları ekranında asgari alım miktarı ve takvim günü cinsinden temin süresi tanımlanır. Aynı hammadde için önceki önerilerden artan planlı miktar sonraki tarihlerin hesabına katılır. Temin süresi boşsa miktar önerisi yine görünür.
-- Sonuçlar öneri niteliğindedir. Başlangıç arzı kayda geçmiş mevcut stoktan oluşur. Üretim rezervasyonu ve iş emri maliyetinin bağlanması Paket 9.2 kapsamındadır.
-- Malzeme İhtiyaç Planı ve Temin Ayarları için yetkili roller `Supervisor` ve `Purchasing`. Kurulumda `AddMrpMaterialSettings` migration'ı uygulanır.
-- Doğrulama — 114 başarılı xUnit testi, GitHub Actions biçim komutu ve EF model kontrolü. Geçici SQL Server'da önceki ürün kaydı, aktif BOM sürümü, kısmi sevk, aktif depo stoğu, eksik BOM, asgari alım ve temin tarihi doğrulandı. Örnek hesapta 25 kg brüt ihtiyaçtan 8 kg stok kullanıldı ve 17 kg net ihtiyaç için 20 kg alım önerildi.
-- Sonraki adım Paket 9.2, iş emri başlangıcında BOM’a göre hammadde rezervasyonu ve üretim tamamlandığında stok hareketleri.
-
-## 14 Aralık 2026 — Paket 8 tamamlandı, UBL-TR satış faturası taslağı
-
-- Onaylı standart satış faturası detayından `TEMELFATURA / SATIS` profiliyle UTF-8 XML taslağı indirilir. Sipariş ve irsaliye referansları, vade, satır iskontosu, KDV grupları, birim kodları ve ödenecek tutar mevcut kayıtlardan üretilir.
-- `AddCompanyDistrict` migration'ı firma kartına ilçe alanı ekler ve önceki firma kayıtlarını korur. Satıcı bilgileri `UblInvoice:Issuer` ayarından gelir. XML, 10 haneli VKN ile firmadan firmaya pozitif KDV oranlı satış senaryosunu kapsar.
-- Doğrulama — 109 başarılı xUnit testi, GitHub Actions biçim komutu ve EF model kontrolü. Geçici SQL Server üzerinden onaylı satış faturası oluşturuldu. İndirilen sentetik XML, [GİB UBL-TR 1.2.1 paketindeki](https://ebelge.gib.gov.tr/efaturamevzuat.html) fatura XSD’sinden geçti. Belge imzasız demo taslağıdır.
-- Sonraki adım Paket 9, üretim planlama (MRP).
-
-## 14 Aralık 2026 — Paket 8, sevk planı ve irsaliye
-
-- Sipariş kalemleri, depo ve sevk tarihi seçilerek plan kaydedilir. Açık planlar siparişin kullanılabilir miktarını azaltır. Plan iptali bu miktarı serbest bırakır. Stok çıkışı ve sevk edilen adet, fiilî sevk onayında aynı SQL işlemi içinde kaydedilir.
-- Aynı plan isteği aynı kaydı döndürür. Yinelenen onay ikinci stok hareketi oluşturmaz. Yetersiz stokta tüm çıkışlar geri alınır ve plan açık kalır.
-- Onaylanan sevkiyat için demo irsaliyesi PDF olarak indirilebilir. Alıcı, depo ve ürün bilgileri sevk kaydında saklanır. Eski sevkiyatlar için migration anındaki mevcut bilgiler kayda alınır.
-- `AddShipmentPlanning` migration'ı plan tarihini, işlem bilgilerini, belge alanlarını ve tekil istek anahtarını ekler. Fatura formu, sevk edilen sipariş kalemlerini kalem kimliğine göre eşleştirir.
-- Doğrulama — 107 başarılı xUnit testi, GitHub Actions biçim komutu ve EF model kontrolü. Geçici SQL Server'da şema geçişi, eşzamanlı plan/onay, yetersiz stokta geri alma, plan iptali ve PDF çıktısı doğrulandı.
-- Paket 8'in sonraki adımı GİB UBL-TR satış faturası XML taslağı.
-
-## 14 Aralık 2026 — Paket 8, satış siparişi ve MES bağlantısı
-
-- Vardiya sorumlusu, yetkili olduğu bir hat ve açık vardiyayı seçerek onaylı sipariş kalemindeki kalan tam adet için iş emri oluşturabilir. Paket 8'de her sipariş kalemi en fazla bir MES iş emrine bağlanır. Aynı plan isteği mevcut emri döndürür.
-- Sipariş detayında iş emri bağlantısı ve net sağlam adet gösterilir. Üretim bildirimleri, gerekçeli bildirim düzeltmeleri ve kesinleşmiş kalite ıskartası mevcut MES hesabından okunur. Sipariş ekranı üretim toplamını ayrıca saklamaz.
-- `LinkSalesOrdersToMes` migration'ı eski iş emirlerini koruyan isteğe bağlı ilişki ve tekil indeks ekler. ERP simülatörünün mevcut iş emri alımı korunur.
-- GitHub Actions Format Check hatasını üreten C# girinti ve boşluk farklılıkları giderildi. CI'ın `dotnet format --verify-no-changes --no-restore` komutu yerelde geçti.
-- Doğrulama — 104 başarılı xUnit testi. Geçici SQL Server'da Paket 8 şemasından geçiş, erişim yetkisi, eşzamanlı tekrar, MES bildirimi ve düzeltmesinin satışa yansıması ile ERP iş emri alımı doğrulandı.
-- Sonraki adım ayrı sevk planı ve irsaliye çıktısı. Ardından GİB UBL-TR XML taslağı.
-
-## 14 Aralık 2026 — Paket 8, satış ve sevkiyat çekirdeği
-
-- Teklif oluşturma ve düzenleme, ayrı kullanıcıyla sipariş onayı, siparişten kısmi veya tam sevk ve satış faturası ekranları eklendi. Depo, müşteri, mamul ve miktar kontrolleri servis katmanında çalışıyor.
-- Sevkiyat, stok çıkışı ve sipariş miktarları aynı SQL işlemi içinde kaydediliyor. Fatura onayı cari alacakla birlikte kaydediliyor. Kısmi fatura tek başına siparişi kapatmıyor.
-- Satış ekranları `Sales` ve `Supervisor` rollerine açık. Onay işlemleri `Supervisor` rolüne bağlı. Geliştirme ortamında `satis` demo kullanıcısı tanımlanıyor.
-- `AddSales` migration'ı altı satış tablosu oluşturuyor. EF Core'un keşfedemediği mevcut ürün/BOM migration'ına bağlam ve migration tanımlayıcıları eklendi.
-- Doğrulama — proje klasöründe 0 derleme hatası ve 101 başarılı xUnit testi. NuGet, mevcut ASP.NET Core Identity 10.0.15 bağımlılıkları için dört güvenlik uyarısı bildirdi (NU1902 ve NU1903). Geçici SQL Server veritabanında Paket 7 → Paket 8 geçişi, kayıt korunumu, teklif güncelleme, kısmi sevk, çok satırlı sevkte geri alma, eşzamanlı sevk ve tek seferlik cari kayıt doğrulandı.
-- Paket 8'in kalan plan maddeleri — sipariş kaleminden MES iş emri oluşturma ve tamamlanan adedi siparişe yansıtma, ayrı sevk planı/irsaliye çıktısı ve GİB UBL-TR XML taslağı. Sonraki geliştirme adımı MES bağlantısı.
+- Domain: SalesOrder, SalesOrderLine, Shipment, ShipmentLine, SalesInvoice, SalesInvoiceLine entity'leri (`erp.` şeması). SalesOrderStatus (7 durum: Quote→Cancelled), ShipmentStatus enum'ları. SalesOrderLine'da DiscountRate ve computed NetUnitPrice/LineAmount/VatAmount/LineTotal.
+- Application: SalesService — sipariş CRUD (teklif→onay→iptal), sevkiyat (stok çıkışı + sipariş durumu otomatik güncelleme), fatura (KDV/iskonto hesabı + cari alacaklandırma). ISalesRepository interface (20 metot). 14 DTO record.
+- İş kuralları: Boş satır reddi, müşteri tip doğrulaması (tedarikçiye satış engeli), kendi siparişini onaylayamama (dual approval), sadece onaylı siparişe sevkiyat, sevkiyatta stok çıkışı (SaleOut), sipariş durumu otomatik güncelleme (kısmi/tam sevk), fatura onayında cari alacaklandırma.
+- Infrastructure: SalesMapping (Fluent API, erp. şeması, 6 tablo), SqlSalesRepository. ProductionDbContext'e SalesMapping eklendi.
+- Web: SalesController (14 action), 9 Razor view: Orders, OrderDetails, OrderEdit, Shipments, ShipmentDetails, CreateShipment, Invoices, InvoiceDetails, CreateInvoice.
+- DI: Program.cs'e ISalesRepository ve SalesService registration.
+- Sidebar'a Satış linki eklendi (masaüstü + mobil, point_of_sale ikonu).
+- 14 xUnit testi: sipariş oluşturma, boş satır reddi, tedarikçiye satış reddi, güncelleme, onay, self-approval reddi, iptal, sevkiyat, onaysız siparişe sevkiyat reddi, stok çıkışı doğrulama, sipariş kısmi/tam sevk durumu, fatura oluşturma, fatura onay + cari alacaklandırma.
+- Build 0 hata 0 uyarı, 99 test 0 fail.
+- EF migration: AddSales.
+- Sonraki adım: Paket 9 (MRP/üretim planlama) veya Paket 10 (Finans).
 
 ## 14 Aralık 2026 — Paket 7, satın alma modülü
 

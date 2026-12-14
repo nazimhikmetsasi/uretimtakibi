@@ -1,0 +1,69 @@
+@model IReadOnlyList<UretimTakibi.Application.ProductionOrderSummary>
+@{ ViewData["Title"] = "Üretim Emirleri"; }
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-display font-bold">Üretim Emirleri</h1>
+        <a asp-action="CreateProductionOrder" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90">
+            <span class="material-symbols-outlined text-[18px]">add</span> Yeni Üretim Emri
+        </a>
+    </div>
+
+    @if (TempData["Success"] is string success)
+    { <div class="px-4 py-3 rounded-lg bg-success/10 text-success text-sm">@success</div> }
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-16 text-on-surface-muted">
+            <span class="material-symbols-outlined text-[48px] mb-2">factory</span>
+            <p class="text-lg font-medium">Üretim emri bulunamadı</p>
+        </div>
+    }
+    else
+    {
+        <div class="overflow-x-auto rounded-xl border border-outline">
+            <table class="w-full text-sm">
+                <thead class="bg-surface-subtle border-b border-outline">
+                    <tr>
+                        <th class="text-left px-4 py-3 font-semibold">Emir No</th>
+                        <th class="text-left px-4 py-3 font-semibold">Ürün</th>
+                        <th class="text-right px-4 py-3 font-semibold">Plan</th>
+                        <th class="text-right px-4 py-3 font-semibold">Tamamlanan</th>
+                        <th class="text-left px-4 py-3 font-semibold">Başlangıç</th>
+                        <th class="text-left px-4 py-3 font-semibold">Bitiş</th>
+                        <th class="text-center px-4 py-3 font-semibold">Durum</th>
+                        <th class="px-4 py-3"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline">
+                    @foreach (var o in Model)
+                    {
+                        <tr class="hover:bg-surface-subtle/50">
+                            <td class="px-4 py-3 font-medium">@o.OrderNo</td>
+                            <td class="px-4 py-3">@o.ProductCode — @o.ProductName</td>
+                            <td class="px-4 py-3 text-right font-mono">@o.PlannedQuantity.ToString("N0")</td>
+                            <td class="px-4 py-3 text-right font-mono">@o.CompletedQuantity.ToString("N0")</td>
+                            <td class="px-4 py-3">@o.PlannedStart.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                            <td class="px-4 py-3">@o.PlannedEnd.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                            <td class="px-4 py-3 text-center">
+                                @{
+                                    var (badge, label) = o.Status switch
+                                    {
+                                        UretimTakibi.Domain.ProductionOrderStatus.Planned => ("bg-gray-100 text-gray-700", "Planlı"),
+                                        UretimTakibi.Domain.ProductionOrderStatus.Released => ("bg-blue-100 text-blue-700", "Serbest"),
+                                        UretimTakibi.Domain.ProductionOrderStatus.InProgress => ("bg-amber-100 text-amber-700", "Devam Ediyor"),
+                                        UretimTakibi.Domain.ProductionOrderStatus.Completed => ("bg-emerald-100 text-emerald-700", "Tamamlandı"),
+                                        UretimTakibi.Domain.ProductionOrderStatus.Cancelled => ("bg-red-100 text-red-700", "İptal"),
+                                        _ => ("bg-gray-100 text-gray-700", o.Status.ToString())
+                                    };
+                                }
+                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium @badge">@label</span>
+                            </td>
+                            <td class="px-4 py-3 text-right"><a asp-action="ProductionOrderDetails" asp-route-id="@o.Id" class="text-primary hover:underline text-sm">Detay</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,9 +1,5 @@
 @model UretimTakibi.Application.SalesOrderDetail
-@{
-    ViewData["Title"] = $"Sipariş {Model.OrderNo}";
-    var routes = ViewBag.ProductionRoutes as IReadOnlyList<UretimTakibi.Application.SalesProductionRoute> ?? [];
-    var canPlan = Model.CanPlanProduction && User.IsInRole(UretimTakibi.Application.ProductionRoles.Supervisor);
-}
+@{ ViewData["Title"] = $"Sipariş {Model.OrderNo}"; }
 
 <div class="max-w-6xl mx-auto space-y-6">
     <a asp-action="Orders" class="text-sm text-primary hover:underline">&larr; Siparişler</a>
@@ -63,8 +59,6 @@
                     <th class="text-right px-4 py-3 font-semibold">İskonto</th>
                     <th class="text-right px-4 py-3 font-semibold">KDV %</th>
                     <th class="text-right px-4 py-3 font-semibold">Sevk</th>
-                    <th class="text-right px-4 py-3 font-semibold">Planlı Sevk</th>
-                    <th class="text-left px-4 py-3 font-semibold">Üretim</th>
                     <th class="text-right px-4 py-3 font-semibold">Toplam</th>
                 </tr>
             </thead>
@@ -79,43 +73,7 @@
                         <td class="px-4 py-3 text-right font-mono">@line.UnitPrice.ToString("N4")</td>
                         <td class="px-4 py-3 text-right">%@((line.DiscountRate * 100).ToString("N0"))</td>
                         <td class="px-4 py-3 text-right">%@((line.VatRate * 100).ToString("N0"))</td>
-                        <td class="px-4 py-3 text-right font-mono">@line.ShippedQuantity.ToString("0.######")</td>
-                        <td class="px-4 py-3 text-right font-mono">@line.PlannedShipmentQuantity.ToString("0.######")</td>
-                        <td class="px-4 py-3 min-w-52">
-                            @if (line.Production is { } production)
-                            {
-                                <a asp-controller="Orders" asp-action="Details" asp-route-id="@production.WorkOrderId"
-                                   class="text-primary font-medium hover:underline">@production.Number</a>
-                                <p class="mt-1 text-xs text-on-surface-muted">
-                                    @production.GoodQuantity.ToString("N0") / @production.TargetQuantity.ToString("N0") sağlam adet
-                                    @if (production.ClosedAt.HasValue)
-                                    {
-                                        <span>· Kapalı</span>
-                                    }
-                                </p>
-                            }
-                            else if (canPlan && line.CanPlanProduction && routes.Count > 0)
-                            {
-                                <form asp-action="PlanProduction" asp-route-id="@Model.Id" asp-route-lineId="@line.Id"
-                                      method="post" class="flex flex-wrap items-center gap-2">
-                                    <select name="route" required aria-label="@line.ProductCode için hat ve vardiya"
-                                            class="rounded-lg border border-outline px-2 py-1.5 text-xs">
-                                        <option value="">Hat ve vardiya seç</option>
-                                        @foreach (var route in routes)
-                                        {
-                                            <option value="@($"{route.LineId:D}/{route.ShiftId:D}")">@route.LineCode · @route.ShiftCode</option>
-                                        }
-                                    </select>
-                                    <button type="submit" class="rounded-lg bg-primary px-2.5 py-1.5 text-xs font-medium text-white">
-                                        İş Emri Aç
-                                    </button>
-                                </form>
-                            }
-                            else
-                            {
-                                <span class="text-xs text-on-surface-muted">—</span>
-                            }
-                        </td>
+                        <td class="px-4 py-3 text-right font-mono">@line.ShippedQuantity.ToString("N2")</td>
                         <td class="px-4 py-3 text-right font-mono font-medium">@line.LineTotal.ToString("N2") ₺</td>
                     </tr>
                 }
@@ -126,27 +84,18 @@
     <div class="flex gap-3">
         @if (Model.Status == UretimTakibi.Domain.SalesOrderStatus.Quote)
         {
-            @if (User.IsInRole(UretimTakibi.Application.ProductionRoles.Supervisor) && User.Identity?.Name != Model.CreatedBy)
-            {
-                <form asp-action="ConfirmOrder" asp-route-id="@Model.Id" method="post">
-                    <button type="submit" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90">Onayla</button>
-                </form>
-            }
+            <form asp-action="ConfirmOrder" asp-route-id="@Model.Id" method="post">
+                <button type="submit" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90">Onayla</button>
+            </form>
             <form asp-action="CancelOrder" asp-route-id="@Model.Id" method="post">
                 <button type="submit" class="px-4 py-2 rounded-lg bg-danger/10 text-danger text-sm font-medium hover:bg-danger/20">İptal Et</button>
             </form>
         }
-        @if (Model.Status is UretimTakibi.Domain.SalesOrderStatus.Confirmed or UretimTakibi.Domain.SalesOrderStatus.InProduction or UretimTakibi.Domain.SalesOrderStatus.PartiallyShipped)
+        @if (Model.Status is UretimTakibi.Domain.SalesOrderStatus.Confirmed or UretimTakibi.Domain.SalesOrderStatus.PartiallyShipped)
         {
-            <a asp-action="CreateShipment" asp-route-siparisId="@Model.Id" class="px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent/90">Sevk Planla</a>
+            <a asp-action="CreateShipment" asp-route-siparisId="@Model.Id" class="px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent/90">Sevkiyat Oluştur</a>
         }
     </div>
-
-    @if (Model.Status is UretimTakibi.Domain.SalesOrderStatus.Confirmed or UretimTakibi.Domain.SalesOrderStatus.InProduction
-        or UretimTakibi.Domain.SalesOrderStatus.PartiallyShipped or UretimTakibi.Domain.SalesOrderStatus.Shipped)
-    {
-        <a asp-action="CreateInvoice" asp-route-siparisId="@Model.Id" class="inline-flex px-4 py-2 rounded-lg border border-outline text-sm font-medium">Siparişe Fatura Oluştur</a>
-    }
 
     @if (Model.Shipments.Count > 0)
     {
@@ -168,10 +117,8 @@
                         <tr>
                             <td class="px-4 py-3 font-medium">@s.ShipmentNo</td>
                             <td class="px-4 py-3">@s.WarehouseName</td>
-                            <td class="px-4 py-3">@(s.Status == UretimTakibi.Domain.ShipmentStatus.Shipped
-                                ? TimeZoneInfo.ConvertTime(s.ShipmentDate, UretimTakibi.Application.ShiftSchedulingService.TimeZone).ToString("dd.MM.yyyy")
-                                : s.PlannedFor?.ToString("dd.MM.yyyy") ?? "—")</td>
-                            <td class="px-4 py-3 text-center"><partial name="_ShipmentStatus" model="s.Status" /></td>
+                            <td class="px-4 py-3">@s.ShipmentDate.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                            <td class="px-4 py-3 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">Sevk Edildi</span></td>
                             <td class="px-4 py-3 text-right"><a asp-action="ShipmentDetails" asp-route-id="@s.Id" class="text-primary hover:underline text-sm">Detay</a></td>
                         </tr>
                     }

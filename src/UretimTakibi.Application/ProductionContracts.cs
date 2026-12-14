@@ -2,7 +2,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Application;
 
-public enum ProductionError { NotFound, Conflict, InvalidQuantity, BlockedMaterial, Closed, Forbidden, InvalidTime, InvalidReason, InvalidDecision, BlockedPartLot }
+public enum ProductionError { NotFound, Conflict, InvalidQuantity, BlockedMaterial, Closed, Forbidden, InvalidTime, InvalidReason, InvalidDecision, BlockedPartLot, InvalidInput }
 
 public sealed class ProductionRuleException(ProductionError error, string message) : Exception(message)
 {
@@ -42,7 +42,6 @@ public sealed record OrderDetails(OrderSummary Order, IReadOnlyList<LotDetails> 
     public Guid? ActiveShiftId { get; init; }
     public string? ActiveShiftCode { get; init; }
     public bool CanClose { get; init; }
-    public ProductionInventoryDetails Inventory { get; init; } = ProductionInventoryDetails.Empty;
     public IReadOnlySet<Guid> EditableReports { get; init; } = new HashSet<Guid>();
     public IReadOnlySet<Guid> LotsAcceptingMissingReports { get; init; } = new HashSet<Guid>();
 }

@@ -2,174 +2,357 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Application;
 
-public sealed record MrpDemand(Guid ProductId, DateOnly NeededOn, decimal Quantity);
-public sealed record MrpStock(Guid ProductId, decimal Quantity);
-public sealed record MrpComponent(Guid ParentId, Guid ComponentId, decimal Quantity);
-public sealed record MrpInputs(IReadOnlyList<MrpDemand> Demand, IReadOnlyList<Product> Products,
-    IReadOnlyList<MrpComponent> Components, IReadOnlyList<MrpStock> Stock);
+// DTOs
+public record MrpRunSummary(Guid Id, DateTimeOffset RunDate, MrpRunStatus Status, int SuggestionCount, string CreatedBy);
+public record MrpRunDetail(Guid Id, DateTimeOffset RunDate, MrpRunStatus Status, string? Notes, string CreatedBy,
+    DateTimeOffset CreatedAt, IReadOnlyList<MrpSuggestionDto> Suggestions);
+public record MrpSuggestionDto(Guid Id, Guid ProductId, string ProductCode, string ProductName,
+    MrpSuggestionType Type, decimal RequiredQuantity, decimal CurrentStock,
+    decimal NetRequirement, decimal SuggestedQuantity, DateTimeOffset NeededBy, bool IsActioned);
 
-public sealed record MrpMaterialRequirement(Guid MaterialId, string Code, string Name, ProductUnit Unit, DateOnly NeededOn,
-    decimal GrossQuantity, decimal CoveredQuantity, decimal NetQuantity, decimal PurchaseQuantity,
-    int? ProcurementLeadDays, DateOnly? OrderBy);
-public sealed record MrpMissingBom(string Code, string Name, ProductUnit Unit, DateOnly NeededOn, decimal UncoveredQuantity);
-public sealed record MrpResult(DateOnly Today, DateOnly Through, int DemandCount,
-    IReadOnlyList<MrpMaterialRequirement> Requirements, IReadOnlyList<MrpMissingBom> MissingBoms);
-public sealed record MaterialPlanningSettings(Guid MaterialId, string Code, string Name, ProductUnit Unit,
-    decimal? MinimumPurchaseQuantity, int? ProcurementLeadDays);
+public record ProductionOrderSummary(Guid Id, string OrderNo, string ProductCode, string ProductName,
+    decimal PlannedQuantity, decimal CompletedQuantity, ProductionOrderStatus Status,
+    DateTimeOffset PlannedStart, DateTimeOffset PlannedEnd);
+public record ProductionOrderDetail(Guid Id, string OrderNo, Guid ProductId, string ProductCode, string ProductName,
+    Guid? SalesOrderId, string? SalesOrderNo, decimal PlannedQuantity, decimal CompletedQuantity,
+    ProductionOrderStatus Status, DateTimeOffset PlannedStart, DateTimeOffset PlannedEnd,
+    DateTimeOffset? ActualStart, DateTimeOffset? ActualEnd, string? Notes, string CreatedBy, DateTimeOffset CreatedAt,
+    IReadOnlyList<ProductionOrderMaterialDto> Materials);
+public record ProductionOrderMaterialDto(Guid Id, string ComponentCode, string ComponentName,
+    decimal RequiredQuantity, decimal IssuedQuantity);
 
+public record CapacitySlotDto(Guid Id, Guid LineId, string LineCode, string LineName,
+    DateOnly SlotDate, decimal AvailableHours, decimal PlannedHours, decimal RemainingHours);
+
+public record SaveProductionOrder(Guid ProductId, Guid? SalesOrderId, decimal PlannedQuantity,
+    DateTimeOffset PlannedStart, DateTimeOffset PlannedEnd, string? Notes);
+
+// Repository
 public interface IMrpRepository
 {
-    Task<MrpInputs> ReadInputsAsync(DateOnly through, DateTimeOffset asOf, CancellationToken token);
-    Task<IReadOnlyList<Product>> ListRawMaterialsAsync(CancellationToken token);
-    Task<Product?> GetRawMaterialAsync(Guid id, CancellationToken token);
+    Task<MrpRun?> GetRunAsync(Guid id, CancellationToken token);
+    Task<IReadOnlyList<MrpRun>> ListRunsAsync(CancellationToken token);
+    Task AddRunAsync(MrpRun run, CancellationToken token);
+
+    Task<ProductionOrder?> GetProductionOrderAsync(Guid id, CancellationToken token);
+    Task<IReadOnlyList<ProductionOrder>> ListProductionOrdersAsync(CancellationToken token);
+    Task AddProductionOrderAsync(ProductionOrder order, CancellationToken token);
+    Task<int> GetNextProductionOrderSeqAsync(DateTimeOffset date, CancellationToken token);
+
+    Task<IReadOnlyList<CapacitySlot>> ListCapacitySlotsAsync(Guid? lineId, DateOnly from, DateOnly to, CancellationToken token);
+    Task<CapacitySlot?> GetCapacitySlotAsync(Guid lineId, DateOnly date, CancellationToken token);
+    Task AddCapacitySlotAsync(CapacitySlot slot, CancellationToken token);
+
+    Task<IReadOnlyList<SalesOrder>> GetConfirmedSalesOrdersAsync(CancellationToken token);
+    Task<BomHeader?> GetActiveBomAsync(Guid productId, DateTimeOffset asOf, CancellationToken token);
+    Task<IReadOnlyList<ProductionLine>> ListLinesAsync(CancellationToken token);
+
     Task SaveAsync(CancellationToken token);
 }
 
-public sealed class MrpService(IMrpRepository repository, TimeProvider clock)
+// Service
+public sealed class MrpService(IMrpRepository repository, StockService stockService, TimeProvider clock)
 {
-    public async Task<MrpResult> RunAsync(DateOnly? through = null, CancellationToken token = default)
+    public async Task<IReadOnlyList<MrpRunSummary>> ListRunsAsync(CancellationToken token = default)
     {
-        var now = clock.GetUtcNow();
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, ShiftSchedulingService.TimeZone).DateTime);
-        var end = through ?? today.AddDays(30);
-        var input = await repository.ReadInputsAsync(end, now, token);
-
-        try
-        {
-            return Calculate(today, end, input, token);
-        }
-        catch (OverflowException)
-        {
-            throw new ProductionRuleException(ProductionError.InvalidQuantity, "BOM üzerinden hesaplanan ihtiyaç desteklenen sayı aralığını aşıyor.");
-        }
+        var runs = await repository.ListRunsAsync(token);
+        return runs.Select(r => new MrpRunSummary(r.Id, r.RunDate, r.Status, r.Suggestions.Count, r.CreatedBy)).ToList();
     }
 
-    public async Task<IReadOnlyList<MaterialPlanningSettings>> ListMaterialSettingsAsync(CancellationToken token = default) =>
-        (await repository.ListRawMaterialsAsync(token)).Select(product => new MaterialPlanningSettings(
-            product.Id, product.Code, product.Name, product.Unit, product.MinimumPurchaseQuantity, product.ProcurementLeadDays)).ToArray();
-
-    public async Task SaveMaterialSettingsAsync(Guid materialId, decimal? minimumPurchaseQuantity, int? procurementLeadDays,
-        CancellationToken token = default)
+    public async Task<MrpRunDetail?> GetRunAsync(Guid id, CancellationToken token = default)
     {
-        var material = await repository.GetRawMaterialAsync(materialId, token)
-            ?? throw new ProductionRuleException(ProductionError.NotFound, "Hammadde bulunamadı.");
-        if (minimumPurchaseQuantity is { } minimum
-            && (minimum <= 0 || minimum >= 1_000_000_000_000m || minimum != decimal.Round(minimum, 6)
-                || (material.Unit == ProductUnit.Piece && minimum != decimal.Truncate(minimum))))
-            throw new ProductionRuleException(ProductionError.InvalidQuantity, "Asgari alım miktarı pozitif olmalı ve hammadde birimine uymalı.");
-        if (procurementLeadDays < 0)
-            throw new ProductionRuleException(ProductionError.InvalidTime, "Temin süresi negatif olamaz.");
+        var r = await repository.GetRunAsync(id, token);
+        if (r is null) return null;
+        return new MrpRunDetail(r.Id, r.RunDate, r.Status, r.Notes, r.CreatedBy, r.CreatedAt,
+            r.Suggestions.Select(s => new MrpSuggestionDto(s.Id, s.ProductId,
+                s.Product.Code, s.Product.Name, s.Type, s.RequiredQuantity, s.CurrentStock,
+                s.NetRequirement, s.SuggestedQuantity, s.NeededBy, s.IsActioned)).ToList());
+    }
 
-        material.MinimumPurchaseQuantity = minimumPurchaseQuantity;
-        material.ProcurementLeadDays = procurementLeadDays;
+    public async Task<MrpRun> RunMrpAsync(string createdBy, CancellationToken token = default)
+    {
+        var now = clock.GetUtcNow();
+        var run = new MrpRun
+        {
+            Id = Guid.CreateVersion7(),
+            RunDate = now,
+            CreatedBy = createdBy,
+            CreatedAt = now
+        };
+
+        var orders = await repository.GetConfirmedSalesOrdersAsync(token);
+        var suggestions = new List<MrpSuggestion>();
+
+        // Group demand by product
+        var demand = new Dictionary<Guid, (decimal qty, DateTimeOffset neededBy, Guid? salesOrderId)>();
+        foreach (var order in orders)
+        {
+            foreach (var line in order.Lines)
+            {
+                var remaining = line.Quantity - line.ShippedQuantity;
+                if (remaining <= 0) continue;
+
+                if (demand.TryGetValue(line.ProductId, out var existing))
+                    demand[line.ProductId] = (existing.qty + remaining,
+                        existing.neededBy < (order.RequestedDeliveryDate ?? order.OrderDate) ? existing.neededBy : (order.RequestedDeliveryDate ?? order.OrderDate),
+                        null);
+                else
+                    demand[line.ProductId] = (remaining, order.RequestedDeliveryDate ?? order.OrderDate, order.Id);
+            }
+        }
+
+        // For each demanded product, check BOM and stock
+        foreach (var (productId, (qty, neededBy, salesOrderId)) in demand)
+        {
+            var bom = await repository.GetActiveBomAsync(productId, now, token);
+
+            if (bom is not null)
+            {
+                // BOM explosion: calculate component needs
+                foreach (var bomLine in bom.Lines)
+                {
+                    var componentNeed = qty * bomLine.Quantity;
+                    var balances = await stockService.GetBalancesAsync(productId: bomLine.ComponentId, token: token);
+                    var currentStock = balances.Sum(b => b.Quantity);
+                    var net = componentNeed - currentStock;
+
+                    if (net > 0)
+                    {
+                        suggestions.Add(new MrpSuggestion
+                        {
+                            Id = Guid.CreateVersion7(),
+                            MrpRunId = run.Id,
+                            ProductId = bomLine.ComponentId,
+                            Type = MrpSuggestionType.Purchase,
+                            RequiredQuantity = componentNeed,
+                            CurrentStock = currentStock,
+                            NetRequirement = net,
+                            SuggestedQuantity = net,
+                            NeededBy = neededBy,
+                            SalesOrderId = salesOrderId
+                        });
+                    }
+                }
+
+                // Production suggestion for the finished product
+                var finishedBalances = await stockService.GetBalancesAsync(productId: productId, token: token);
+                var finishedStock = finishedBalances.Sum(b => b.Quantity);
+                var finishedNet = qty - finishedStock;
+
+                if (finishedNet > 0)
+                {
+                    suggestions.Add(new MrpSuggestion
+                    {
+                        Id = Guid.CreateVersion7(),
+                        MrpRunId = run.Id,
+                        ProductId = productId,
+                        Type = MrpSuggestionType.Production,
+                        RequiredQuantity = qty,
+                        CurrentStock = finishedStock,
+                        NetRequirement = finishedNet,
+                        SuggestedQuantity = finishedNet,
+                        NeededBy = neededBy,
+                        SalesOrderId = salesOrderId
+                    });
+                }
+            }
+            else
+            {
+                // No BOM — treat as direct purchase/production need
+                var balances = await stockService.GetBalancesAsync(productId: productId, token: token);
+                var currentStock = balances.Sum(b => b.Quantity);
+                var net = qty - currentStock;
+
+                if (net > 0)
+                {
+                    suggestions.Add(new MrpSuggestion
+                    {
+                        Id = Guid.CreateVersion7(),
+                        MrpRunId = run.Id,
+                        ProductId = productId,
+                        Type = MrpSuggestionType.Purchase,
+                        RequiredQuantity = qty,
+                        CurrentStock = currentStock,
+                        NetRequirement = net,
+                        SuggestedQuantity = net,
+                        NeededBy = neededBy,
+                        SalesOrderId = salesOrderId
+                    });
+                }
+            }
+        }
+
+        run.Suggestions.AddRange(suggestions);
+        run.Status = MrpRunStatus.Completed;
+
+        await repository.AddRunAsync(run, token);
+        await repository.SaveAsync(token);
+        return run;
+    }
+
+    // --- Production Orders ---
+
+    public async Task<IReadOnlyList<ProductionOrderSummary>> ListProductionOrdersAsync(CancellationToken token = default)
+    {
+        var orders = await repository.ListProductionOrdersAsync(token);
+        return orders.Select(o => new ProductionOrderSummary(o.Id, o.OrderNo,
+            o.Product.Code, o.Product.Name, o.PlannedQuantity, o.CompletedQuantity,
+            o.Status, o.PlannedStart, o.PlannedEnd)).ToList();
+    }
+
+    public async Task<ProductionOrderDetail?> GetProductionOrderAsync(Guid id, CancellationToken token = default)
+    {
+        var o = await repository.GetProductionOrderAsync(id, token);
+        if (o is null) return null;
+        return new ProductionOrderDetail(o.Id, o.OrderNo, o.ProductId, o.Product.Code, o.Product.Name,
+            o.SalesOrderId, o.SalesOrder?.OrderNo, o.PlannedQuantity, o.CompletedQuantity,
+            o.Status, o.PlannedStart, o.PlannedEnd, o.ActualStart, o.ActualEnd,
+            o.Notes, o.CreatedBy, o.CreatedAt,
+            o.Materials.Select(m => new ProductionOrderMaterialDto(m.Id,
+                m.Component.Code, m.Component.Name, m.RequiredQuantity, m.IssuedQuantity)).ToList());
+    }
+
+    public async Task<ProductionOrder> CreateProductionOrderAsync(SaveProductionOrder dto, string createdBy, CancellationToken token = default)
+    {
+        if (dto.PlannedQuantity <= 0)
+            throw new ProductionRuleException(ProductionError.InvalidInput, "Planlanan miktar sıfırdan büyük olmalı.");
+
+        var now = clock.GetUtcNow();
+        var seq = await repository.GetNextProductionOrderSeqAsync(now, token);
+        var orderNo = $"PO-{now:yyyyMMdd}-{seq:D4}";
+
+        var bom = await repository.GetActiveBomAsync(dto.ProductId, now, token);
+
+        var materials = new List<ProductionOrderMaterial>();
+        if (bom is not null)
+        {
+            foreach (var line in bom.Lines)
+            {
+                materials.Add(new ProductionOrderMaterial
+                {
+                    Id = Guid.CreateVersion7(),
+                    ComponentId = line.ComponentId,
+                    RequiredQuantity = dto.PlannedQuantity * line.Quantity
+                });
+            }
+        }
+
+        var order = new ProductionOrder
+        {
+            Id = Guid.CreateVersion7(),
+            OrderNo = orderNo,
+            ProductId = dto.ProductId,
+            SalesOrderId = dto.SalesOrderId,
+            BomHeaderId = bom?.Id,
+            PlannedQuantity = dto.PlannedQuantity,
+            Status = ProductionOrderStatus.Planned,
+            PlannedStart = dto.PlannedStart,
+            PlannedEnd = dto.PlannedEnd,
+            Notes = dto.Notes,
+            CreatedBy = createdBy,
+            CreatedAt = now,
+            Materials = materials
+        };
+
+        await repository.AddProductionOrderAsync(order, token);
+        await repository.SaveAsync(token);
+        return order;
+    }
+
+    public async Task ReleaseProductionOrderAsync(Guid id, string releasedBy, CancellationToken token = default)
+    {
+        var order = await repository.GetProductionOrderAsync(id, token)
+            ?? throw new ProductionRuleException(ProductionError.NotFound, "Üretim emri bulunamadı.");
+        if (order.Status != ProductionOrderStatus.Planned)
+            throw new ProductionRuleException(ProductionError.Conflict, "Sadece planlanan üretim emri serbest bırakılabilir.");
+
+        order.Status = ProductionOrderStatus.Released;
         await repository.SaveAsync(token);
     }
 
-    private static MrpResult Calculate(DateOnly today, DateOnly through, MrpInputs input, CancellationToken token)
+    public async Task StartProductionOrderAsync(Guid id, CancellationToken token = default)
     {
-        var products = input.Products.ToDictionary(product => product.Id);
-        var components = input.Components.Where(line => products[line.ParentId].Type != ProductType.RawMaterial)
-            .ToLookup(line => line.ParentId);
-        var orderedProducts = SortReachableProducts(input.Demand.Select(item => item.ProductId), components, products, token);
-        var available = input.Stock.ToDictionary(stock => stock.ProductId, stock => stock.Quantity);
-        var requirements = new List<MrpMaterialRequirement>();
-        var missingBoms = new List<MrpMissingBom>();
+        var order = await repository.GetProductionOrderAsync(id, token)
+            ?? throw new ProductionRuleException(ProductionError.NotFound, "Üretim emri bulunamadı.");
+        if (order.Status != ProductionOrderStatus.Released)
+            throw new ProductionRuleException(ProductionError.Conflict, "Sadece serbest bırakılmış üretim emri başlatılabilir.");
 
-        foreach (var day in input.Demand.GroupBy(item => item.NeededOn).OrderBy(group => group.Key))
-        {
-            token.ThrowIfCancellationRequested();
-            var demand = day.GroupBy(item => item.ProductId)
-                .ToDictionary(group => group.Key, group => group.Sum(item => item.Quantity));
-            foreach (var productId in orderedProducts)
-            {
-                if (!demand.TryGetValue(productId, out var gross) || gross <= 0)
-                    continue;
-
-                var product = products[productId];
-                var onHand = available.GetValueOrDefault(productId);
-                var covered = Math.Min(onHand, gross);
-                var net = gross - covered;
-                available[productId] = onHand - covered;
-
-                if (product.Type == ProductType.RawMaterial)
-                {
-                    var requirement = MaterialRequirement(product, day.Key, gross, covered, net);
-                    requirements.Add(requirement);
-                    available[productId] += requirement.PurchaseQuantity - net;
-                }
-                else if (net > 0)
-                {
-                    if (!components.Contains(productId))
-                        missingBoms.Add(new(product.Code, product.Name, product.Unit, day.Key, net));
-                    foreach (var component in components[productId])
-                        demand[component.ComponentId] = demand.GetValueOrDefault(component.ComponentId) + net * component.Quantity;
-                }
-            }
-        }
-
-        return new(today, through, input.Demand.Count,
-            requirements.OrderBy(item => item.NeededOn).ThenBy(item => item.Code).ToArray(),
-            missingBoms.OrderBy(item => item.NeededOn).ThenBy(item => item.Code).ToArray());
+        order.Status = ProductionOrderStatus.InProgress;
+        order.ActualStart = clock.GetUtcNow();
+        await repository.SaveAsync(token);
     }
 
-    private static MrpMaterialRequirement MaterialRequirement(Product product, DateOnly neededOn, decimal gross,
-        decimal covered, decimal net)
+    public async Task CompleteProductionOrderAsync(Guid id, decimal completedQuantity, Guid warehouseId,
+        string completedBy, CancellationToken token = default)
     {
-        var purchase = 0m;
-        DateOnly? orderBy = null;
-        if (net > 0)
+        var order = await repository.GetProductionOrderAsync(id, token)
+            ?? throw new ProductionRuleException(ProductionError.NotFound, "Üretim emri bulunamadı.");
+        if (order.Status != ProductionOrderStatus.InProgress)
+            throw new ProductionRuleException(ProductionError.Conflict, "Sadece devam eden üretim emri tamamlanabilir.");
+        if (completedQuantity <= 0)
+            throw new ProductionRuleException(ProductionError.InvalidQuantity, "Tamamlanan miktar sıfırdan büyük olmalı.");
+
+        order.CompletedQuantity = completedQuantity;
+        order.Status = ProductionOrderStatus.Completed;
+        order.ActualEnd = clock.GetUtcNow();
+
+        // Material consumption (issue from stock)
+        foreach (var mat in order.Materials)
         {
-            var quantity = Math.Max(net, product.MinimumPurchaseQuantity.GetValueOrDefault());
-            purchase = product.Unit == ProductUnit.Piece ? decimal.Ceiling(quantity)
-                : decimal.Round(quantity, 6, MidpointRounding.ToPositiveInfinity);
-            if (product.ProcurementLeadDays is { } days && days <= neededOn.DayNumber)
-                orderBy = neededOn.AddDays(-days);
+            var ratio = completedQuantity / order.PlannedQuantity;
+            var issueQty = mat.RequiredQuantity * ratio;
+            await stockService.CreateMovementAsync(new SaveStockMovement(
+                warehouseId, mat.ComponentId, StockMovementType.ProductionOut,
+                issueQty, 0, order.OrderNo, "ProductionOrder", order.Id, $"Üretim emri: {order.OrderNo}"), completedBy, token);
+            mat.IssuedQuantity = issueQty;
         }
 
-        return new(product.Id, product.Code, product.Name, product.Unit, neededOn, gross, covered,
-            net, purchase, product.ProcurementLeadDays, orderBy);
+        // Finished goods into stock
+        await stockService.CreateMovementAsync(new SaveStockMovement(
+            warehouseId, order.ProductId, StockMovementType.ProductionIn,
+            completedQuantity, 0, order.OrderNo, "ProductionOrder", order.Id, $"Üretim emri: {order.OrderNo}"), completedBy, token);
+
+        await repository.SaveAsync(token);
     }
 
-    private static IReadOnlyList<Guid> SortReachableProducts(IEnumerable<Guid> roots, ILookup<Guid, MrpComponent> components,
-        IReadOnlyDictionary<Guid, Product> products, CancellationToken token)
+    public async Task CancelProductionOrderAsync(Guid id, CancellationToken token = default)
     {
-        var reachable = roots.ToHashSet();
-        var pending = new Queue<Guid>(reachable);
-        var parentCounts = reachable.ToDictionary(id => id, _ => 0);
+        var order = await repository.GetProductionOrderAsync(id, token)
+            ?? throw new ProductionRuleException(ProductionError.NotFound, "Üretim emri bulunamadı.");
+        if (order.Status is ProductionOrderStatus.Completed or ProductionOrderStatus.Cancelled)
+            throw new ProductionRuleException(ProductionError.Conflict, "Tamamlanmış veya iptal edilmiş üretim emri iptal edilemez.");
 
-        // Discover the BOMs reached by demand so unrelated products cannot block the run.
-        while (pending.TryDequeue(out var parentId))
+        order.Status = ProductionOrderStatus.Cancelled;
+        await repository.SaveAsync(token);
+    }
+
+    // --- Capacity ---
+
+    public async Task<IReadOnlyList<CapacitySlotDto>> ListCapacityAsync(Guid? lineId, DateOnly from, DateOnly to, CancellationToken token = default)
+    {
+        var slots = await repository.ListCapacitySlotsAsync(lineId, from, to, token);
+        return slots.Select(s => new CapacitySlotDto(s.Id, s.LineId,
+            s.Line.Code, s.Line.Name, s.SlotDate, s.AvailableHours, s.PlannedHours, s.RemainingHours)).ToList();
+    }
+
+    public async Task InitializeCapacityAsync(Guid lineId, DateOnly from, DateOnly to, decimal dailyHours, string createdBy, CancellationToken token = default)
+    {
+        for (var d = from; d <= to; d = d.AddDays(1))
         {
-            token.ThrowIfCancellationRequested();
-            foreach (var line in components[parentId])
+            var existing = await repository.GetCapacitySlotAsync(lineId, d, token);
+            if (existing is not null)
             {
-                if (reachable.Add(line.ComponentId))
-                    pending.Enqueue(line.ComponentId);
-                parentCounts[line.ComponentId] = parentCounts.GetValueOrDefault(line.ComponentId) + 1;
+                existing.AvailableHours = dailyHours;
+                continue;
             }
-        }
-
-        var ready = new Queue<Guid>(parentCounts.Where(pair => pair.Value == 0).Select(pair => pair.Key));
-        var result = new List<Guid>(reachable.Count);
-        while (ready.TryDequeue(out var id))
-        {
-            result.Add(id);
-            foreach (var line in components[id])
+            await repository.AddCapacitySlotAsync(new CapacitySlot
             {
-                parentCounts[line.ComponentId]--;
-                if (parentCounts[line.ComponentId] == 0)
-                    ready.Enqueue(line.ComponentId);
-            }
+                Id = Guid.CreateVersion7(),
+                LineId = lineId,
+                SlotDate = d,
+                AvailableHours = dailyHours
+            }, token);
         }
-
-        if (result.Count != reachable.Count)
-        {
-            var affected = string.Join(", ", parentCounts.Where(pair => pair.Value > 0)
-                .Select(pair => products[pair.Key].Code).Order().Take(5));
-            throw new ProductionRuleException(ProductionError.Conflict,
-                $"Siparişlere bağlı ürün ağaçlarında döngü var. İlgili ürünleri kontrol edin: {affected}.");
-        }
-
-        return result;
+        await repository.SaveAsync(token);
     }
 }

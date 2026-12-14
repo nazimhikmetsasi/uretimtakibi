@@ -1,0 +1,98 @@
+@model UretimTakibi.Application.MrpRunDetail
+@{ ViewData["Title"] = "MRP Sonuçları"; }
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <a asp-action="Index" class="text-sm text-primary hover:underline">&larr; MRP Hesaplamaları</a>
+    <h1 class="text-2xl font-display font-bold">MRP Sonuçları — @Model.RunDate.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Durum</p>
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">Tamamlandı</span>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Öneri Sayısı</p>
+            <p class="text-2xl font-bold">@Model.Suggestions.Count</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Oluşturan</p>
+            <p class="font-semibold">@Model.CreatedBy</p>
+        </div>
+    </div>
+
+    @if (Model.Suggestions.Count == 0)
+    {
+        <div class="text-center py-12 text-on-surface-muted">
+            <span class="material-symbols-outlined text-[48px] mb-2">check_circle</span>
+            <p class="text-lg font-medium">Tüm stoklar yeterli, öneri yok</p>
+        </div>
+    }
+    else
+    {
+        <h2 class="text-lg font-semibold">Satın Alma Önerileri</h2>
+        var purchases = Model.Suggestions.Where(s => s.Type == UretimTakibi.Domain.MrpSuggestionType.Purchase).ToList();
+        @if (purchases.Count > 0)
+        {
+            <div class="overflow-x-auto rounded-xl border border-outline">
+                <table class="w-full text-sm">
+                    <thead class="bg-surface-subtle border-b border-outline">
+                        <tr>
+                            <th class="text-left px-4 py-3 font-semibold">Ürün</th>
+                            <th class="text-right px-4 py-3 font-semibold">İhtiyaç</th>
+                            <th class="text-right px-4 py-3 font-semibold">Mevcut Stok</th>
+                            <th class="text-right px-4 py-3 font-semibold">Net İhtiyaç</th>
+                            <th class="text-right px-4 py-3 font-semibold">Önerilen</th>
+                            <th class="text-left px-4 py-3 font-semibold">Gerekli Tarih</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline">
+                        @foreach (var s in purchases)
+                        {
+                            <tr>
+                                <td class="px-4 py-3">@s.ProductCode — @s.ProductName</td>
+                                <td class="px-4 py-3 text-right font-mono">@s.RequiredQuantity.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right font-mono">@s.CurrentStock.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right font-mono font-medium text-danger">@s.NetRequirement.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right font-mono font-bold">@s.SuggestedQuantity.ToString("N2")</td>
+                                <td class="px-4 py-3">@s.NeededBy.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else { <p class="text-sm text-on-surface-muted">Satın alma önerisi yok.</p> }
+
+        <h2 class="text-lg font-semibold">Üretim Önerileri</h2>
+        var productions = Model.Suggestions.Where(s => s.Type == UretimTakibi.Domain.MrpSuggestionType.Production).ToList();
+        @if (productions.Count > 0)
+        {
+            <div class="overflow-x-auto rounded-xl border border-outline">
+                <table class="w-full text-sm">
+                    <thead class="bg-surface-subtle border-b border-outline">
+                        <tr>
+                            <th class="text-left px-4 py-3 font-semibold">Ürün</th>
+                            <th class="text-right px-4 py-3 font-semibold">İhtiyaç</th>
+                            <th class="text-right px-4 py-3 font-semibold">Mevcut Stok</th>
+                            <th class="text-right px-4 py-3 font-semibold">Net İhtiyaç</th>
+                            <th class="text-left px-4 py-3 font-semibold">Gerekli Tarih</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline">
+                        @foreach (var s in productions)
+                        {
+                            <tr>
+                                <td class="px-4 py-3">@s.ProductCode — @s.ProductName</td>
+                                <td class="px-4 py-3 text-right font-mono">@s.RequiredQuantity.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right font-mono">@s.CurrentStock.ToString("N2")</td>
+                                <td class="px-4 py-3 text-right font-mono font-medium text-danger">@s.NetRequirement.ToString("N2")</td>
+                                <td class="px-4 py-3">@s.NeededBy.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else { <p class="text-sm text-on-surface-muted">Üretim önerisi yok.</p> }
+    }
+</div>

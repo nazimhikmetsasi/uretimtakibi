@@ -11,9 +11,6 @@
     var isPurchasing = currentController == "Purchasing";
     var isSales = currentController == "Sales";
     var isMrp = currentController == "Mrp";
-    var canPlanMaterials = User.IsInRole(ProductionRoles.Supervisor) || User.IsInRole(ProductionRoles.Purchasing);
-    var canSeeSales = User.IsInRole(UretimTakibi.Application.ProductionRoles.Sales)
-        || User.IsInRole(UretimTakibi.Application.ProductionRoles.Supervisor);
     var userName = User.Identity?.Name ?? "Kullanıcı";
     var userRole = User.IsInRole(ProductionRoles.Supervisor) ? "Vardiya Sorumlusu"
                  : User.IsInRole(ProductionRoles.Quality) ? "Kalite Sorumlusu"
@@ -146,22 +143,16 @@
                             <span class="material-symbols-outlined text-[20px]">shopping_cart</span>
                             Satın Alma
                         </a>
-                        @if (canPlanMaterials)
-                        {
-                            <a asp-controller="Mrp" asp-action="Index"
-                               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isMrp ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                                <span class="material-symbols-outlined text-[20px]">fact_check</span>
-                                Malzeme İhtiyaç Planı
-                            </a>
-                        }
-                        @if (canSeeSales)
-                        {
-                            <a asp-controller="Sales" asp-action="Orders"
-                               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isSales ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                                <span class="material-symbols-outlined text-[20px]">local_shipping</span>
-                                Satış ve Sevkiyat
-                            </a>
-                        }
+                        <a asp-controller="Sales" asp-action="Orders"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isSales ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
+                            <span class="material-symbols-outlined text-[20px]">point_of_sale</span>
+                            Satış
+                        </a>
+                        <a asp-controller="Mrp" asp-action="Index"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isMrp ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
+                            <span class="material-symbols-outlined text-[20px]">precision_manufacturing</span>
+                            Üretim Planlama
+                        </a>
                     </div>
                 </nav>
             </div>
@@ -324,22 +315,14 @@
                             <span class="material-symbols-outlined text-[20px]">shopping_cart</span>
                             Satın Alma
                         </a>
-                        @if (canPlanMaterials)
-                        {
-                            <a asp-controller="Mrp" asp-action="Index"
-                               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isMrp ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                                <span class="material-symbols-outlined text-[20px]">fact_check</span>
-                                Malzeme İhtiyaç Planı
-                            </a>
-                        }
-                        @if (canSeeSales)
-                        {
-                            <a asp-controller="Sales" asp-action="Orders"
-                               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isSales ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                                <span class="material-symbols-outlined text-[20px]">local_shipping</span>
-                                Satış ve Sevkiyat
-                            </a>
-                        }
+                        <a asp-controller="Sales" asp-action="Orders" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isSales ? "bg-primary text-white" : "text-slate-300")">
+                            <span class="material-symbols-outlined text-[20px]">point_of_sale</span>
+                            Satış
+                        </a>
+                        <a asp-controller="Mrp" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isMrp ? "bg-primary text-white" : "text-slate-300")">
+                            <span class="material-symbols-outlined text-[20px]">precision_manufacturing</span>
+                            Üretim Planlama
+                        </a>
                     </div>
                 </nav>
             </div>

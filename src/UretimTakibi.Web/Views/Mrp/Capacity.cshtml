@@ -1,0 +1,66 @@
+@model IReadOnlyList<UretimTakibi.Application.CapacitySlotDto>
+@{ ViewData["Title"] = "Kapasite Planı";
+   var from = (DateOnly)ViewBag.From;
+   var to = (DateOnly)ViewBag.To;
+}
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <a asp-action="Index" class="text-sm text-primary hover:underline">&larr; MRP</a>
+    <h1 class="text-2xl font-display font-bold">Kapasite Planı</h1>
+    <p class="text-sm text-on-surface-muted">@from.ToString("dd.MM.yyyy") — @to.ToString("dd.MM.yyyy")</p>
+
+    @if (TempData["Success"] is string success)
+    { <div class="px-4 py-3 rounded-lg bg-success/10 text-success text-sm">@success</div> }
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-16 text-on-surface-muted">
+            <span class="material-symbols-outlined text-[48px] mb-2">event_note</span>
+            <p class="text-lg font-medium">Kapasite tanımı bulunamadı</p>
+            <p class="text-sm mt-2">Aşağıdaki formu kullanarak hat kapasitesini tanımlayın.</p>
+        </div>
+    }
+    else
+    {
+        var grouped = Model.GroupBy(s => s.LineName).ToList();
+        @foreach (var group in grouped)
+        {
+            <h2 class="text-lg font-semibold">@group.Key</h2>
+            <div class="grid grid-cols-7 gap-2">
+                @foreach (var slot in group.OrderBy(s => s.SlotDate))
+                {
+                    var pct = slot.AvailableHours > 0 ? slot.PlannedHours / slot.AvailableHours * 100 : 0;
+                    var color = pct > 90 ? "bg-red-500" : pct > 70 ? "bg-amber-500" : "bg-emerald-500";
+                    <div class="bg-white rounded-xl border border-outline p-3 text-center space-y-2">
+                        <p class="text-xs font-medium">@slot.SlotDate.ToString("dd.MM")</p>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="@color h-2 rounded-full" style="width: @(Math.Min(pct, 100))%"></div>
+                        </div>
+                        <p class="text-xs text-on-surface-muted">@slot.PlannedHours.ToString("N1")/@slot.AvailableHours.ToString("N1") saat</p>
+                    </div>
+                }
+            </div>
+        }
+    }
+
+    <h2 class="text-lg font-semibold">Kapasite Tanımla</h2>
+    <form asp-action="InitCapacity" method="post" class="flex flex-wrap items-end gap-3">
+        <div>
+            <label class="block text-xs font-medium mb-1">Hat ID</label>
+            <input type="text" name="lineId" placeholder="GUID" class="w-72 rounded-lg border border-outline px-3 py-2 text-sm">
+        </div>
+        <div>
+            <label class="block text-xs font-medium mb-1">Başlangıç</label>
+            <input type="date" name="fromDate" class="rounded-lg border border-outline px-3 py-2 text-sm">
+        </div>
+        <div>
+            <label class="block text-xs font-medium mb-1">Bitiş</label>
+            <input type="date" name="toDate" class="rounded-lg border border-outline px-3 py-2 text-sm">
+        </div>
+        <div>
+            <label class="block text-xs font-medium mb-1">Günlük Saat</label>
+            <input type="number" step="0.5" name="dailyHours" value="8" class="w-20 rounded-lg border border-outline px-3 py-2 text-sm text-right">
+        </div>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90">Tanımla</button>
+    </form>
+</div>

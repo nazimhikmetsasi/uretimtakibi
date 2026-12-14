@@ -345,5 +345,23 @@ internal sealed class InMemoryStockRepository : IStockRepository
     public Task<BomHeader?> GetActiveBomAsync(Guid productId, CancellationToken token) =>
         Task.FromResult(_boms.FirstOrDefault(b => b.ProductId == productId && b.ValidTo is null));
 
+    public void SeedBalance(Guid warehouseId, Guid productId, decimal quantity)
+    {
+        var existing = _balances.FirstOrDefault(b => b.WarehouseId == warehouseId && b.ProductId == productId);
+        if (existing is not null)
+        {
+            existing.Quantity = quantity;
+            return;
+        }
+        _balances.Add(new StockBalance
+        {
+            Id = Guid.CreateVersion7(),
+            WarehouseId = warehouseId,
+            ProductId = productId,
+            Quantity = quantity,
+            UnitCost = 10m
+        });
+    }
+
     public Task SaveAsync(CancellationToken token) => Task.CompletedTask;
 }

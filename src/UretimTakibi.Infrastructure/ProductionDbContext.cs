@@ -25,7 +25,6 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
         {
             product.Property(item => item.Code).HasMaxLength(32);
             product.Property(item => item.Name).HasMaxLength(120);
-            product.Property(item => item.MinimumPurchaseQuantity).HasPrecision(18, 6);
             product.Property(item => item.IdealCycleSeconds).HasPrecision(9, 3);
             product.HasIndex(item => item.Code).IsUnique();
             product.Property(item => item.Weight).HasPrecision(18, 3);
@@ -61,9 +60,6 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
             order.HasIndex(item => item.Number).IsUnique();
             order.Property(item => item.ExternalOrderNumber).HasMaxLength(ErpOrderIntakeService.ExternalOrderLimit);
             order.HasIndex(item => item.ExternalOrderNumber).IsUnique();
-            order.HasIndex(item => item.SalesOrderLineId).IsUnique();
-            order.HasOne<SalesOrderLine>().WithOne().HasForeignKey<WorkOrder>(item => item.SalesOrderLineId)
-                .OnDelete(DeleteBehavior.Restrict);
             order.HasIndex(item => item.LineId).IsUnique().HasFilter("[StartedAt] IS NOT NULL AND [ClosedAt] IS NULL");
             order.HasOne(item => item.Line).WithMany().HasForeignKey(item => item.LineId).OnDelete(DeleteBehavior.Restrict);
             order.HasOne(item => item.Product).WithMany().HasForeignKey(item => item.ProductId).OnDelete(DeleteBehavior.Restrict);
@@ -119,6 +115,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
         StockMapping.Map(model);
         PurchasingMapping.Map(model);
         SalesMapping.Map(model);
+        MrpMapping.Map(model);
         model.Entity<Product>().Property(p => p.MinStockLevel).HasPrecision(18, 6);
         model.Entity<ErpProductionMessage>(message =>
         {

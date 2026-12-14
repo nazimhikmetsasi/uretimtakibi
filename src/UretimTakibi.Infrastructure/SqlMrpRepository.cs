@@ -1,5 +1,3 @@
-using System.Data;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using UretimTakibi.Application;
 using UretimTakibi.Domain;
@@ -8,54 +6,77 @@ namespace UretimTakibi.Infrastructure;
 
 public sealed class SqlMrpRepository(ProductionDbContext db) : IMrpRepository
 {
-    public async Task<MrpInputs> ReadInputsAsync(DateOnly through, DateTimeOffset asOf, CancellationToken token)
+    public async Task<MrpRun?> GetRunAsync(Guid id, CancellationToken token) =>
+        await db.Set<MrpRun>()
+            .Include(r => r.Suggestions).ThenInclude(s => s.Product)
+            .FirstOrDefaultAsync(r => r.Id == id, token);
+
+    public async Task<IReadOnlyList<MrpRun>> ListRunsAsync(CancellationToken token) =>
+        await db.Set<MrpRun>()
+            .Include(r => r.Suggestions)
+            .OrderByDescending(r => r.RunDate)
+            .ToListAsync(token);
+
+    public async Task AddRunAsync(MrpRun run, CancellationToken token) =>
+        await db.Set<MrpRun>().AddAsync(run, token);
+
+    public async Task<ProductionOrder?> GetProductionOrderAsync(Guid id, CancellationToken token) =>
+        await db.Set<ProductionOrder>()
+            .Include(o => o.Product)
+            .Include(o => o.SalesOrder)
+            .Include(o => o.BomHeader)
+            .Include(o => o.Materials).ThenInclude(m => m.Component)
+            .FirstOrDefaultAsync(o => o.Id == id, token);
+
+    public async Task<IReadOnlyList<ProductionOrder>> ListProductionOrdersAsync(CancellationToken token) =>
+        await db.Set<ProductionOrder>()
+            .Include(o => o.Product)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToListAsync(token);
+
+    public async Task AddProductionOrderAsync(ProductionOrder order, CancellationToken token) =>
+        await db.Set<ProductionOrder>().AddAsync(order, token);
+
+    public async Task<int> GetNextProductionOrderSeqAsync(DateTimeOffset date, CancellationToken token)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
-        try
-        {
-            var end = through.ToDateTime(TimeOnly.MinValue);
-            var orders = await (
-                from order in db.Set<SalesOrder>()
-                from line in order.Lines
-                let due = order.RequestedDeliveryDate ?? order.OrderDate
-                where (order.Status == SalesOrderStatus.Confirmed || order.Status == SalesOrderStatus.InProduction
-                       || order.Status == SalesOrderStatus.PartiallyShipped)
-                    && due.Date <= end && line.Quantity > line.ShippedQuantity
-                let scheduled = db.WorkOrders.Where(workOrder => workOrder.SalesOrderLineId == line.Id
-                    && workOrder.Inventory != null && workOrder.Inventory.ReservedAt != null && workOrder.Inventory.PostedAt == null)
-                    .Select(workOrder => (decimal?)workOrder.TargetQuantity).FirstOrDefault() ?? 0m
-                let quantity = line.Quantity - line.ShippedQuantity - scheduled
-                where quantity > 0
-                select new { line.ProductId, Due = due, Quantity = quantity })
-                .ToListAsync(token);
-            var demand = orders.Select(row => new MrpDemand(row.ProductId,
-                DateOnly.FromDateTime(row.Due.Date), row.Quantity)).ToArray();
-
-            var boms = db.Set<BomHeader>().Where(bom => bom.ValidFrom <= asOf && (bom.ValidTo == null || asOf < bom.ValidTo));
-            var components = await boms.Where(bom => !boms.Any(other => other.ProductId == bom.ProductId && other.Version > bom.Version))
-                .SelectMany(bom => bom.Lines.Select(line => new MrpComponent(bom.ProductId, line.ComponentId, line.Quantity)))
-                .ToListAsync(token);
-            var products = await db.Set<Product>().AsNoTracking().ToListAsync(token);
-            var stock = await db.Set<StockBalance>().Where(row => row.Warehouse.IsActive && row.Quantity > row.ReservedQuantity)
-                .GroupBy(row => row.ProductId).Select(group => new MrpStock(group.Key, group.Sum(row => row.Quantity - row.ReservedQuantity)))
-                .ToListAsync(token);
-
-            await transaction.CommitAsync(token);
-            return new(demand, products, components, stock);
-        }
-        catch (SqlException error) when (error.Number == 1205)
-        {
-            throw new ProductionRuleException(ProductionError.Conflict,
-                "Stok veya sipariş verisi aynı anda güncellendi. İhtiyacı yeniden hesaplayın.");
-        }
+        var prefix = $"PO-{date:yyyyMMdd}-";
+        var last = await db.Set<ProductionOrder>()
+            .Where(o => o.OrderNo.StartsWith(prefix))
+            .OrderByDescending(o => o.OrderNo)
+            .Select(o => o.OrderNo)
+            .FirstOrDefaultAsync(token);
+        if (last is null) return 1;
+        return int.TryParse(last[prefix.Length..], out var n) ? n + 1 : 1;
     }
 
-    public async Task<IReadOnlyList<Product>> ListRawMaterialsAsync(CancellationToken token) =>
-        await db.Set<Product>().AsNoTracking().Where(product => product.Type == ProductType.RawMaterial)
-            .OrderBy(product => product.Code).ToListAsync(token);
+    public async Task<IReadOnlyList<CapacitySlot>> ListCapacitySlotsAsync(Guid? lineId, DateOnly from, DateOnly to, CancellationToken token) =>
+        await db.Set<CapacitySlot>()
+            .Include(s => s.Line)
+            .Where(s => (!lineId.HasValue || s.LineId == lineId) && s.SlotDate >= from && s.SlotDate <= to)
+            .OrderBy(s => s.SlotDate).ThenBy(s => s.LineId)
+            .ToListAsync(token);
 
-    public Task<Product?> GetRawMaterialAsync(Guid id, CancellationToken token) =>
-        db.Set<Product>().SingleOrDefaultAsync(product => product.Id == id && product.Type == ProductType.RawMaterial, token);
+    public async Task<CapacitySlot?> GetCapacitySlotAsync(Guid lineId, DateOnly date, CancellationToken token) =>
+        await db.Set<CapacitySlot>().FirstOrDefaultAsync(s => s.LineId == lineId && s.SlotDate == date, token);
 
-    public async Task SaveAsync(CancellationToken token) => await db.SaveChangesAsync(token);
+    public async Task AddCapacitySlotAsync(CapacitySlot slot, CancellationToken token) =>
+        await db.Set<CapacitySlot>().AddAsync(slot, token);
+
+    public async Task<IReadOnlyList<SalesOrder>> GetConfirmedSalesOrdersAsync(CancellationToken token) =>
+        await db.Set<SalesOrder>()
+            .Include(o => o.Lines).ThenInclude(l => l.Product)
+            .Where(o => o.Status == SalesOrderStatus.Confirmed || o.Status == SalesOrderStatus.InProduction)
+            .ToListAsync(token);
+
+    public async Task<BomHeader?> GetActiveBomAsync(Guid productId, DateTimeOffset asOf, CancellationToken token) =>
+        await db.Set<BomHeader>()
+            .Include(b => b.Lines).ThenInclude(l => l.Component)
+            .Where(b => b.ProductId == productId && b.ValidFrom <= asOf && (b.ValidTo == null || b.ValidTo > asOf))
+            .OrderByDescending(b => b.Version)
+            .FirstOrDefaultAsync(token);
+
+    public async Task<IReadOnlyList<ProductionLine>> ListLinesAsync(CancellationToken token) =>
+        await db.Set<ProductionLine>().OrderBy(l => l.Code).ToListAsync(token);
+
+    public Task SaveAsync(CancellationToken token) => db.SaveChangesAsync(token);
 }
