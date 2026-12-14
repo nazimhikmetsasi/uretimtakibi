@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -6,6 +7,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace UretimTakibi.Infrastructure.Migrations
 {
     /// <inheritdoc />
+    [DbContext(typeof(ProductionDbContext))]
+    [Migration("20261211112208_AddProductExtensionsAndBom")]
     public partial class AddProductExtensionsAndBom : Migration
     {
         /// <inheritdoc />

@@ -1,5 +1,14 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Paket 8, satış ve sevkiyat çekirdeği
+
+- Teklif oluşturma ve düzenleme, ayrı kullanıcıyla sipariş onayı, siparişten kısmi veya tam sevk ve satış faturası ekranları eklendi. Depo, müşteri, mamul ve miktar kontrolleri servis katmanında çalışıyor.
+- Sevkiyat, stok çıkışı ve sipariş miktarları aynı SQL işlemi içinde kaydediliyor. Fatura onayı cari alacakla birlikte kaydediliyor. Kısmi fatura tek başına siparişi kapatmıyor.
+- Satış ekranları `Sales` ve `Supervisor` rollerine açık. Onay işlemleri `Supervisor` rolüne bağlı. Geliştirme ortamında `satis` demo kullanıcısı tanımlanıyor.
+- `AddSales` migration'ı altı satış tablosu oluşturuyor. EF Core'un keşfedemediği mevcut ürün/BOM migration'ına bağlam ve migration tanımlayıcıları eklendi.
+- Doğrulama — proje klasöründe 0 derleme hatası ve 101 başarılı xUnit testi. NuGet, mevcut ASP.NET Core Identity 10.0.15 bağımlılıkları için dört güvenlik uyarısı bildirdi (NU1902 ve NU1903). Geçici SQL Server veritabanında Paket 7 → Paket 8 geçişi, kayıt korunumu, teklif güncelleme, kısmi sevk, çok satırlı sevkte geri alma, eşzamanlı sevk ve tek seferlik cari kayıt doğrulandı.
+- Paket 8'in kalan plan maddeleri — sipariş kaleminden MES iş emri oluşturma ve tamamlanan adedi siparişe yansıtma, ayrı sevk planı/irsaliye çıktısı ve GİB UBL-TR XML taslağı. Sonraki geliştirme adımı MES bağlantısı.
+
 ## 14 Aralık 2026 — Paket 7, satın alma modülü
 
 - Domain: PurchaseOrder, PurchaseOrderLine, GoodsReceipt, GoodsReceiptLine, PurchaseInvoice, PurchaseInvoiceLine entity'leri (`erp.` şeması). PurchaseOrderStatus, QualityCheckStatus, InvoiceStatus enum'ları.

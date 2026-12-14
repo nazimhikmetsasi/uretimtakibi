@@ -1,0 +1,80 @@
+@model UretimTakibi.Web.Controllers.ShipmentFormModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Yeni Sevkiyat";
+    var orders = (ViewBag.Orders as IReadOnlyList<UretimTakibi.Application.SalesOrderSummary>) ?? [];
+    var warehouses = (ViewBag.Warehouses as IReadOnlyList<UretimTakibi.Application.WarehouseSummary>) ?? [];
+    var products = (ViewBag.Products as IReadOnlyList<UretimTakibi.Application.ProductSummary>) ?? [];
+    var selectedOrder = orders.FirstOrDefault(order => order.Id == Model.SalesOrderId);
+}
+
+<div class="max-w-4xl mx-auto space-y-6">
+    <a asp-action="Shipments" class="text-sm text-primary hover:underline">&larr; Sevkiyatlar</a>
+    <h1 class="text-2xl font-display font-bold">Yeni Sevkiyat</h1>
+
+    <form asp-action="CreateShipment" method="get" class="flex flex-wrap items-end gap-3">
+        <div class="grow">
+            <label for="siparisId" class="block text-sm font-medium mb-1">Sipariş</label>
+            <select id="siparisId" name="siparisId" required class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+                <option value="">Seçiniz</option>
+                @foreach (var order in orders)
+                {
+                    <option value="@order.Id" selected="@(selectedOrder?.Id == order.Id)">@order.OrderNo · @order.CustomerTitle</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="rounded-lg border border-outline px-4 py-2 text-sm font-medium">Kalemleri Getir</button>
+    </form>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="px-4 py-3 rounded-lg bg-danger/10 text-danger text-sm"></div>
+    }
+    @if (selectedOrder is not null && Model.Lines.Count > 0)
+    {
+        <form asp-action="CreateShipment" method="post" class="space-y-6">
+            <input type="hidden" asp-for="SalesOrderId" />
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label asp-for="WarehouseId" class="block text-sm font-medium mb-1">Depo</label>
+                    <select asp-for="WarehouseId" required class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+                        <option value="">Seçiniz</option>
+                        @foreach (var warehouse in warehouses)
+                        {
+                            <option value="@warehouse.Id">@warehouse.Code · @warehouse.Name</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label asp-for="DocumentNo" class="block text-sm font-medium mb-1">İrsaliye No</label>
+                    <input asp-for="DocumentNo" maxlength="30" class="w-full rounded-lg border border-outline px-3 py-2 text-sm" />
+                </div>
+            </div>
+            <div>
+                <label asp-for="Notes" class="block text-sm font-medium mb-1">Not</label>
+                <textarea asp-for="Notes" rows="2" maxlength="500" class="w-full rounded-lg border border-outline px-3 py-2 text-sm"></textarea>
+            </div>
+            <div class="space-y-3">
+                <h2 class="text-lg font-semibold">Sipariş Kalemleri</h2>
+                <p class="text-sm text-on-surface-muted">Bu sevkiyata dahil edilmeyecek kalemlerin miktarını sıfır girin.</p>
+                @for (var i = 0; i < Model.Lines.Count; i++)
+                {
+                    var line = Model.Lines[i];
+                    var product = products.FirstOrDefault(item => item.Id == line.ProductId);
+                    <div class="grid gap-2 sm:grid-cols-2 sm:items-center">
+                        <input type="hidden" asp-for="Lines[i].SalesOrderLineId" />
+                        <input type="hidden" asp-for="Lines[i].ProductId" />
+                        <label for="shipment-quantity-@i" class="text-sm font-medium">@product?.Code · @product?.Name</label>
+                        <input id="shipment-quantity-@i" type="number" min="0" step="0.000001" required
+                               name="Lines[@i].Quantity" value="@line.Quantity.ToString(CultureInfo.InvariantCulture)"
+                               class="w-full rounded-lg border border-outline px-3 py-2 text-sm text-right" />
+                    </div>
+                }
+            </div>
+            <div class="flex justify-end gap-3">
+                <a asp-action="Shipments" class="px-4 py-2 rounded-lg bg-surface-subtle text-sm font-medium">İptal</a>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium">Sevkiyatı Kaydet</button>
+            </div>
+        </form>
+    }
+</div>

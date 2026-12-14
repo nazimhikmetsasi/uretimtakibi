@@ -9,6 +9,9 @@
     var isWarehouses = currentController == "Warehouses";
     var isStock = currentController == "Stock";
     var isPurchasing = currentController == "Purchasing";
+    var isSales = currentController == "Sales";
+    var canSeeSales = User.IsInRole(UretimTakibi.Application.ProductionRoles.Sales)
+        || User.IsInRole(UretimTakibi.Application.ProductionRoles.Supervisor);
     var userName = User.Identity?.Name ?? "Kullanıcı";
     var userRole = User.IsInRole(ProductionRoles.Supervisor) ? "Vardiya Sorumlusu"
                  : User.IsInRole(ProductionRoles.Quality) ? "Kalite Sorumlusu"
@@ -141,6 +144,14 @@
                             <span class="material-symbols-outlined text-[20px]">shopping_cart</span>
                             Satın Alma
                         </a>
+                        @if (canSeeSales)
+                        {
+                            <a asp-controller="Sales" asp-action="Orders"
+                               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isSales ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
+                                <span class="material-symbols-outlined text-[20px]">local_shipping</span>
+                                Satış ve Sevkiyat
+                            </a>
+                        }
                     </div>
                 </nav>
             </div>
@@ -303,6 +314,14 @@
                             <span class="material-symbols-outlined text-[20px]">shopping_cart</span>
                             Satın Alma
                         </a>
+                        @if (canSeeSales)
+                        {
+                            <a asp-controller="Sales" asp-action="Orders"
+                               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isSales ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
+                                <span class="material-symbols-outlined text-[20px]">local_shipping</span>
+                                Satış ve Sevkiyat
+                            </a>
+                        }
                     </div>
                 </nav>
             </div>

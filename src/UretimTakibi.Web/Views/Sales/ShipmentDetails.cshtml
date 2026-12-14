@@ -1,0 +1,58 @@
+@model UretimTakibi.Application.ShipmentDetail
+@{ ViewData["Title"] = $"Sevkiyat {Model.ShipmentNo}"; }
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <a asp-action="Shipments" class="text-sm text-primary hover:underline">&larr; Sevkiyatlar</a>
+    <h1 class="text-2xl font-display font-bold">@Model.ShipmentNo</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Sipariş</p>
+            <p class="font-semibold">@Model.OrderNo</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Depo</p>
+            <p class="font-semibold">@Model.WarehouseName</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Sevk Tarihi</p>
+            <p class="font-semibold">@Model.ShipmentDate.ToLocalTime().ToString("dd.MM.yyyy")</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Belge No</p>
+            <p class="font-semibold">@(Model.DocumentNo ?? "—")</p>
+        </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border border-outline">
+        <table class="w-full text-sm">
+            <thead class="bg-surface-subtle border-b border-outline">
+                <tr>
+                    <th class="text-left px-4 py-3 font-semibold">#</th>
+                    <th class="text-left px-4 py-3 font-semibold">Ürün Kodu</th>
+                    <th class="text-left px-4 py-3 font-semibold">Ürün Adı</th>
+                    <th class="text-right px-4 py-3 font-semibold">Miktar</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline">
+                @{ var idx = 0; }
+                @foreach (var line in Model.Lines)
+                {
+                    <tr>
+                        <td class="px-4 py-3">@(++idx)</td>
+                        <td class="px-4 py-3 font-mono text-xs">@line.ProductCode</td>
+                        <td class="px-4 py-3">@line.ProductName</td>
+                        <td class="px-4 py-3 text-right font-mono">@line.Quantity.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.Status == UretimTakibi.Domain.ShipmentStatus.Shipped)
+    {
+        <a asp-action="CreateInvoice" asp-route-sevkiyatId="@Model.Id" class="inline-flex px-4 py-2 rounded-lg border border-outline text-sm font-medium">Sevkiyata Fatura Oluştur</a>
+    }
+
+    <p class="text-xs text-on-surface-muted">Oluşturan: @Model.CreatedBy — @Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+</div>

@@ -8,4 +8,6 @@ public static class ProductionRoles
     public const string ProductionEditors = Operator + "," + Supervisor;
     public const string TraceReaders = Quality + "," + Supervisor;
     public const string Purchasing = "Purchasing";
+    public const string Sales = "Sales";
+    public const string SalesUsers = Sales + "," + Supervisor;
 }

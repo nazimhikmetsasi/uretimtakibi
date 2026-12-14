@@ -11,7 +11,7 @@ public static class DemoData
         ProductionDbContext database, RoleManager<IdentityRole> roles,
         UserManager<IdentityUser> users, string password, CancellationToken cancellationToken)
     {
-        foreach (var (name, role) in new[] { ("operator", ProductionRoles.Operator), ("kalite", ProductionRoles.Quality), ("vardiya", ProductionRoles.Supervisor) })
+        foreach (var (name, role) in new[] { ("operator", ProductionRoles.Operator), ("kalite", ProductionRoles.Quality), ("vardiya", ProductionRoles.Supervisor), ("satis", ProductionRoles.Sales) })
         {
             if (!await roles.RoleExistsAsync(role))
                 Check(await roles.CreateAsync(new IdentityRole(role)));
