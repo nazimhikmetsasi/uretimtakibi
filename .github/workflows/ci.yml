@@ -58,7 +58,7 @@ jobs:
           sql_container="$(docker run --detach --rm \
             --env ACCEPT_EULA=Y --env MSSQL_PID=Developer \
             --env MSSQL_SA_PASSWORD="$sql_password" --publish 127.0.0.1::1433 \
-            mcr.microsoft.com/mssql/server:2025-GA-ubuntu)"
+            mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04@sha256:742481d1b1186cccc81220a1eaacef244ca8d0f7d19c8e5c70df8ae541ffbab2)"
           trap 'docker rm -f "$sql_container" >/dev/null 2>&1 || true' EXIT
           for attempt in {1..45}; do
             if docker exec "$sql_container" sh -c 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -l 2 -b -Q "SELECT 1"' >/dev/null 2>&1; then

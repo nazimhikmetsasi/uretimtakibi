@@ -1,5 +1,11 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — GitHub Actions SQL Server imajı
+
+- [İlk uzak koşuda](https://github.com/nazimhikmetsasi/uretimtakibi/actions/runs/49295499827) SQL test adımı, Microsoft kayıt deposunda bulunmayan `2025-GA-ubuntu` imajı nedeniyle testleri başlatamadı.
+- CI adımındaki imaj, Microsoft kayıt deposundan manifesti ve Linux x64 yapılandırması doğrulanmış `2025-CU9-GDR1-ubuntu-24.04` sürümüne sabitlendi. Aynı imaj özeti doğrudan kayıt deposundan çözümleniyor.
+- YAML ve Bash sözdizimi yerelde doğrulandı. Düzeltilmiş GitHub koşusu commit ve push sonrasında çalışır.
+
 ## 14 Aralık 2026 — SQL Server eşzamanlı işlem testleri
 
 - İki ayrı SQL oturumu kullanan beş senaryo eklendi. Aynı üretim bildirimi tek üretim kaydı ve tek ERP kuyruğu kaydı oluşturur. Farklı operatörlerin bildirimleri birlikte korunur.
