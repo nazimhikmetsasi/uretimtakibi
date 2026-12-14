@@ -40,6 +40,8 @@ builder.Services.AddScoped<IMrpRepository, SqlMrpRepository>();
 builder.Services.AddScoped<MrpService>();
 builder.Services.AddScoped<IFinanceRepository, SqlFinanceRepository>();
 builder.Services.AddScoped<FinanceService>();
+builder.Services.AddScoped<IDashboardRepository, SqlDashboardRepository>();
+builder.Services.AddScoped<DashboardService>();
 builder.Services.AddSingleton(TimeProvider.System);
 ErpDispatch.Configure(builder.Services, builder.Configuration);
 builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<ProductionDbContext>();

@@ -1,5 +1,17 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Paket 11, yönetici paneli (dashboard)
+
+- Application: DashboardService + DashboardData DTO. IDashboardRepository interface (12 metot). 4 alt DTO: DailyProductionStat, OeeTrend, TopProduct, StockAlert.
+- KPI kartları: bugünkü üretim, haftalık OEE, bekleyen satış/alım siparişleri, aktif üretim emirleri, stok uyarısı, vadesi geçen alacaklar, banka bakiyesi.
+- Grafikler: Chart.js ile günlük üretim bar chart + OEE trend line chart (son 7 gün).
+- Listeler: en çok üretilen ürünler (progress bar), stok uyarıları (minimum altı).
+- Infrastructure: SqlDashboardRepository — ReportingShift, ProductionOrder, SalesOrder, PurchaseOrder, StockBalance, CariTransaction, BankAccount sorguları.
+- Web: DashboardController, 1 Razor view (Index.cshtml). Sidebar'a "Yönetici Paneli" linki (en üste, masaüstü + mobil, dashboard ikonu).
+- DI: Program.cs'e IDashboardRepository ve DashboardService registration.
+- Build 0 hata 0 uyarı, 114 test 0 fail.
+- Sonraki adım: Demo verisi.
+
 ## 14 Aralık 2026 — Paket 10, finans ve cari hesap modülü
 
 - Domain: Payment, BankAccount, BankTransaction entity'leri (`erp.` şeması). PaymentDirection, PaymentMethod, CheckStatus, BankMovementType enum'ları.

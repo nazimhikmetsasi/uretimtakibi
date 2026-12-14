@@ -1,0 +1,144 @@
+@model UretimTakibi.Application.DashboardData
+@{ ViewData["Title"] = "Yönetici Paneli"; }
+
+<div class="max-w-7xl mx-auto space-y-6">
+    <h1 class="text-2xl font-display font-bold">Yönetici Paneli</h1>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Bugünkü Üretim</p>
+            <p class="text-2xl font-bold font-mono">@Model.TodayProduction.ToString("N0")</p>
+            <p class="text-xs text-on-surface-muted">adet</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Haftalık OEE</p>
+            <p class="text-2xl font-bold font-mono @(Model.WeeklyOee >= 85 ? "text-success" : Model.WeeklyOee >= 60 ? "text-amber-600" : "text-danger")">%@Model.WeeklyOee.ToString("N1")</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Bekleyen Satış</p>
+            <p class="text-2xl font-bold font-mono">@Model.PendingSalesOrders</p>
+            <p class="text-xs text-on-surface-muted">sipariş</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Aktif Üretim</p>
+            <p class="text-2xl font-bold font-mono">@Model.ActiveProductionOrders</p>
+            <p class="text-xs text-on-surface-muted">emir</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Bekleyen Alım</p>
+            <p class="text-2xl font-bold font-mono">@Model.PendingPurchaseOrders</p>
+            <p class="text-xs text-on-surface-muted">sipariş</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Stok Uyarısı</p>
+            <p class="text-2xl font-bold font-mono @(Model.LowStockItems > 0 ? "text-danger" : "text-success")">@Model.LowStockItems</p>
+            <p class="text-xs text-on-surface-muted">ürün</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Vadesi Geçen</p>
+            <p class="text-2xl font-bold font-mono @(Model.OverdueReceivables > 0 ? "text-danger" : "text-success")">@Model.OverdueReceivables</p>
+            <p class="text-xs text-on-surface-muted">@Model.OverdueReceivableAmount.ToString("N0") ₺</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Banka Bakiyesi</p>
+            <p class="text-2xl font-bold font-mono">@Model.TotalBankBalance.ToString("N0")</p>
+            <p class="text-xs text-on-surface-muted">₺</p>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl border border-outline p-4">
+            <h2 class="text-sm font-semibold mb-3">Günlük Üretim (Son 7 Gün)</h2>
+            <canvas id="dailyChart" height="200"></canvas>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4">
+            <h2 class="text-sm font-semibold mb-3">OEE Trendi (Son 7 Gün)</h2>
+            <canvas id="oeeChart" height="200"></canvas>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Top Products -->
+        <div class="bg-white rounded-xl border border-outline p-4">
+            <h2 class="text-sm font-semibold mb-3">En Çok Üretilen Ürünler</h2>
+            @if (Model.TopProducts.Count == 0)
+            { <p class="text-sm text-on-surface-muted">Veri yok</p> }
+            else
+            {
+                <div class="space-y-2">
+                    @foreach (var p in Model.TopProducts)
+                    {
+                        var maxQty = Model.TopProducts.Max(x => x.Quantity);
+                        var pct = maxQty > 0 ? p.Quantity / maxQty * 100 : 0;
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="font-medium">@p.Code — @p.Name</span>
+                                <span class="font-mono">@p.Quantity.ToString("N0")</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-primary h-2 rounded-full" style="width: @pct%"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Stock Alerts -->
+        <div class="bg-white rounded-xl border border-outline p-4">
+            <h2 class="text-sm font-semibold mb-3">Stok Uyarıları</h2>
+            @if (Model.StockAlerts.Count == 0)
+            { <p class="text-sm text-on-surface-muted text-center py-4">Minimum stok altında ürün yok</p> }
+            else
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs">
+                        <thead class="border-b border-outline">
+                            <tr>
+                                <th class="text-left py-2 font-semibold">Ürün</th>
+                                <th class="text-right py-2 font-semibold">Mevcut</th>
+                                <th class="text-right py-2 font-semibold">Minimum</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-outline">
+                            @foreach (var s in Model.StockAlerts)
+                            {
+                                <tr>
+                                    <td class="py-1.5">@s.ProductCode — @s.ProductName</td>
+                                    <td class="py-1.5 text-right font-mono text-danger font-medium">@s.CurrentStock.ToString("N0")</td>
+                                    <td class="py-1.5 text-right font-mono">@s.MinStock.ToString("N0")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+    const dailyLabels = [@Html.Raw(string.Join(",", Model.DailyProduction.Select(d => $"\"{d.Date:dd.MM}\"")))];
+    const dailyData = [@Html.Raw(string.Join(",", Model.DailyProduction.Select(d => d.Quantity.ToString("F0"))))];
+    new Chart(document.getElementById('dailyChart'), {
+        type: 'bar',
+        data: { labels: dailyLabels, datasets: [{ label: 'Üretim', data: dailyData, backgroundColor: '#1E3A5F', borderRadius: 4 }] },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    const oeeLabels = [@Html.Raw(string.Join(",", Model.OeeTrend.Select(d => $"\"{d.Date:dd.MM}\"")))];
+    const oeeData = [@Html.Raw(string.Join(",", Model.OeeTrend.Select(d => d.Oee.ToString("F1"))))];
+    new Chart(document.getElementById('oeeChart'), {
+        type: 'line',
+        data: { labels: oeeLabels, datasets: [{ label: 'OEE %', data: oeeData, borderColor: '#0C875E', backgroundColor: 'rgba(12,135,94,0.1)', fill: true, tension: 0.3 }] },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+</script>
+}
