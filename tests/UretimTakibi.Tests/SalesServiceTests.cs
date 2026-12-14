@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using UretimTakibi.Application;
 using UretimTakibi.Domain;
 using Xunit;
@@ -366,6 +367,81 @@ public sealed class SalesServiceTests
     }
 
     // --- Fatura ---
+
+    [Fact]
+    public async Task ApprovedUblDraftUsesInvoiceTotalsAndPreservesText()
+    {
+        var customer = Assert.IsType<Company>(await _repo.GetCustomerAsync(_repo.CustomerId, Token));
+        customer.Title = "Örnek & Çelik";
+        customer.TaxNumber = "0000000001";
+        customer.District = "Nilüfer";
+        customer.City = "Bursa";
+        var date = new DateTimeOffset(2026, 12, 14, 0, 0, 0, TimeSpan.FromHours(3));
+        var invoice = await _service.CreateInvoiceAsync(new(_repo.CustomerId, null, null, date, date.AddDays(30),
+            "TST2026000000001", "Sayı < 20 & deneme", [
+                new(_repo.ProductId, 4m, 15m, .10m, .20m),
+                new(_repo.ProductId, 2m, 10m, 0m, .10m)
+            ]), "sales", Token);
+        await _service.ApproveInvoiceAsync(invoice.Id, Token);
+
+        var xml = Assert.IsType<byte[]>(await _service.ExportUblInvoiceDraftAsync(invoice.Id, DemoIssuer(), Token));
+        var repeated = Assert.IsType<byte[]>(await _service.ExportUblInvoiceDraftAsync(invoice.Id, DemoIssuer(), Token));
+        Assert.Equal(xml, repeated);
+        using var stream = new MemoryStream(xml);
+        var invoiceXml = Assert.IsType<XElement>(XDocument.Load(stream).Root);
+        XNamespace cbc = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
+        XNamespace cac = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
+        XNamespace draft = "urn:uretimtakibi:ubl-tr:unsigned-draft:1";
+
+        Assert.Equal("TR1.2", (string?)invoiceXml.Element(cbc + "CustomizationID"));
+        Assert.Equal(invoice.Id.ToString("D"), (string?)invoiceXml.Element(cbc + "UUID"));
+        Assert.Equal("2026-12-14", (string?)invoiceXml.Element(cbc + "IssueDate"));
+        Assert.Equal("2027-01-13", (string?)invoiceXml.Element(cac + "PaymentTerms")?.Element(cbc + "PaymentDueDate"));
+        Assert.Contains(invoiceXml.Elements(cbc + "Note"), note => note.Value == "Sayı < 20 & deneme");
+        Assert.Contains(invoiceXml.Descendants(cbc + "Name"), name => name.Value == "Örnek & Çelik");
+        Assert.Contains(invoiceXml.Descendants(cbc + "CitySubdivisionName"), district => district.Value == "Nilüfer");
+        Assert.Single(invoiceXml.Descendants(draft + "UnsignedDraft"));
+        Assert.Empty(invoiceXml.Descendants(XName.Get("Signature", "http://www.w3.org/2000/09/xmldsig#")));
+        Assert.All(invoiceXml.Descendants(cbc + "InvoicedQuantity"), quantity => Assert.Equal("NIU", (string?)quantity.Attribute("unitCode")));
+
+        var amounts = Assert.IsType<XElement>(invoiceXml.Element(cac + "LegalMonetaryTotal"));
+        Assert.Equal(80m, (decimal?)amounts.Element(cbc + "LineExtensionAmount"));
+        Assert.Equal(74m, (decimal?)amounts.Element(cbc + "TaxExclusiveAmount"));
+        Assert.Equal(6m, (decimal?)amounts.Element(cbc + "AllowanceTotalAmount"));
+        Assert.Equal(86.8m, (decimal?)amounts.Element(cbc + "PayableAmount"));
+        var taxTotal = Assert.IsType<XElement>(invoiceXml.Element(cac + "TaxTotal"));
+        Assert.Equal(12.8m, (decimal?)taxTotal.Element(cbc + "TaxAmount"));
+        Assert.Equal(2, taxTotal.Elements(cac + "TaxSubtotal").Count());
+        Assert.Equal(invoice.GrandTotal, _repo.GetCariCreditTotal());
+    }
+
+    [Fact]
+    public async Task UblDraftRequiresInvoiceApprovalAndCompleteCompanyDetails()
+    {
+        var date = DateTimeOffset.UtcNow;
+        var invoice = await _service.CreateInvoiceAsync(new(_repo.CustomerId, null, null, date, date.AddDays(7),
+            "TST2026000000002", null, [new(_repo.ProductId, 4m, 10m, 0m, .20m)]), "sales", Token);
+
+        var notApproved = await Assert.ThrowsAsync<ProductionRuleException>(
+            () => _service.ExportUblInvoiceDraftAsync(invoice.Id, DemoIssuer(), Token));
+        Assert.Equal(ProductionError.Conflict, notApproved.Error);
+
+        await _service.ApproveInvoiceAsync(invoice.Id, Token);
+        var missingBuyer = await Assert.ThrowsAsync<ProductionRuleException>(
+            () => _service.ExportUblInvoiceDraftAsync(invoice.Id, DemoIssuer(), Token));
+        Assert.Contains("Müşteri firma kartında", missingBuyer.Message);
+        var missingIssuer = await Assert.ThrowsAsync<ProductionRuleException>(
+            () => _service.ExportUblInvoiceDraftAsync(invoice.Id, new UblInvoiceParty(), Token));
+        Assert.Contains("Satıcı ayarlarında", missingIssuer.Message);
+    }
+
+    private static UblInvoiceParty DemoIssuer() => new()
+    {
+        Title = "Üretim Takibi Demo",
+        TaxNumber = "0000000000",
+        District = "Osmangazi",
+        City = "Bursa"
+    };
 
     [Fact]
     public async Task CreateInvoiceWithDiscount()

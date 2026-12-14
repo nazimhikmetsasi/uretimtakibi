@@ -3,7 +3,16 @@
 
 <div class="max-w-6xl mx-auto space-y-6">
     <a asp-action="Invoices" class="text-sm text-primary hover:underline">&larr; Faturalar</a>
-    <h1 class="text-2xl font-display font-bold">@Model.InvoiceNo</h1>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-display font-bold">@Model.InvoiceNo</h1>
+        @if (Model.Status == UretimTakibi.Domain.InvoiceStatus.Approved)
+        {
+            <a asp-action="InvoiceUblDraft" asp-route-id="@Model.Id"
+               class="inline-flex rounded-lg border border-outline px-4 py-2 text-sm font-medium text-primary">
+                UBL-TR XML Taslağını İndir
+            </a>
+        }
+    </div>
 
     @if (TempData["Success"] is string success)
     { <div class="px-4 py-3 rounded-lg bg-success/10 text-success text-sm">@success</div> }

@@ -52,7 +52,8 @@
                 <div><span class="text-on-surface-muted">Durum:</span> <span class="font-medium">@(Model.IsActive ? "Aktif" : "Pasif")</span></div>
                 @if (!string.IsNullOrEmpty(Model.TaxOffice)) { <div><span class="text-on-surface-muted">Vergi Dairesi:</span> @Model.TaxOffice</div> }
                 @if (!string.IsNullOrEmpty(Model.TaxNumber)) { <div><span class="text-on-surface-muted">Vergi No:</span> @Model.TaxNumber</div> }
-                @if (!string.IsNullOrEmpty(Model.City)) { <div><span class="text-on-surface-muted">Şehir:</span> @Model.City</div> }
+                @if (!string.IsNullOrEmpty(Model.City)) { <div><span class="text-on-surface-muted">İl</span> @Model.City</div> }
+                @if (!string.IsNullOrEmpty(Model.District)) { <div><span class="text-on-surface-muted">İlçe</span> @Model.District</div> }
                 @if (!string.IsNullOrEmpty(Model.Phone)) { <div><span class="text-on-surface-muted">Telefon:</span> @Model.Phone</div> }
                 @if (!string.IsNullOrEmpty(Model.Email)) { <div><span class="text-on-surface-muted">E-posta:</span> @Model.Email</div> }
             </div>

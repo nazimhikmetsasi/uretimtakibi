@@ -17,6 +17,7 @@ internal static class CompanyMapping
             company.Property(c => c.TaxNumber).HasMaxLength(20);
             company.Property(c => c.Address).HasMaxLength(500);
             company.Property(c => c.City).HasMaxLength(80);
+            company.Property(c => c.District).HasMaxLength(CompanyService.MaxDistrictLength);
             company.Property(c => c.Phone).HasMaxLength(30);
             company.Property(c => c.Email).HasMaxLength(200);
             company.Property(c => c.Notes).HasMaxLength(500);

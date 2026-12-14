@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using UretimTakibi.Application;
 using UretimTakibi.Domain;
 
@@ -280,6 +281,22 @@ public sealed class SalesController(SalesService service, CompanyService company
         var detail = await service.GetInvoiceAsync(id, token);
         if (detail is null) return NotFound();
         return View(detail);
+    }
+
+    [HttpGet("faturalar/{id:guid}/ubl-tr-taslak")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> InvoiceUblDraft(Guid id, [FromServices] IOptions<UblInvoiceParty> issuer, CancellationToken token)
+    {
+        try
+        {
+            var xml = await service.ExportUblInvoiceDraftAsync(id, issuer.Value, token);
+            return xml is null ? NotFound() : File(xml, "application/xml", $"ubl-tr-taslak-{id:D}.xml");
+        }
+        catch (ProductionRuleException error)
+        {
+            TempData["Error"] = error.Message;
+            return RedirectToAction(nameof(InvoiceDetails), new { id });
+        }
     }
 
     [HttpGet("faturalar/yeni")]

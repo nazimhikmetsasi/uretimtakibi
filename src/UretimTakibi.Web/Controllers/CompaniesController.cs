@@ -115,11 +115,15 @@ public sealed class CompanyFormModel
     public string? TaxNumber { get; set; }
     public string? Address { get; set; }
     public string? City { get; set; }
+    public string? District { get; set; }
     public string? Phone { get; set; }
     public string? Email { get; set; }
     public string? Notes { get; set; }
 
-    public SaveCompany ToSave() => new(Code, Title, Type, TaxOffice, TaxNumber, Address, City, Phone, Email, Notes);
+    public SaveCompany ToSave() => new(Code, Title, Type, TaxOffice, TaxNumber, Address, City, Phone, Email, Notes)
+    {
+        District = District
+    };
 
     public static CompanyFormModel From(CompanyDetail c) => new()
     {
@@ -130,6 +134,7 @@ public sealed class CompanyFormModel
         TaxNumber = c.TaxNumber,
         Address = c.Address,
         City = c.City,
+        District = c.District,
         Phone = c.Phone,
         Email = c.Email,
         Notes = c.Notes

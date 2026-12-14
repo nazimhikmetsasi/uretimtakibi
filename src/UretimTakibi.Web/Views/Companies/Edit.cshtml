@@ -71,8 +71,13 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <label class="block text-sm font-medium mb-1">Şehir</label>
+                <label asp-for="City" class="block text-sm font-medium mb-1">İl</label>
                 <input asp-for="City" maxlength="80"
+                       class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+            </div>
+            <div>
+                <label asp-for="District" class="block text-sm font-medium mb-1">İlçe</label>
+                <input asp-for="District" maxlength="@UretimTakibi.Application.CompanyService.MaxDistrictLength"
                        class="w-full rounded-lg border border-outline px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary">
             </div>
         </div>

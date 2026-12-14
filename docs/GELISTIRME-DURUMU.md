@@ -1,5 +1,12 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Paket 8 tamamlandı, UBL-TR satış faturası taslağı
+
+- Onaylı standart satış faturası detayından `TEMELFATURA / SATIS` profiliyle UTF-8 XML taslağı indirilir. Sipariş ve irsaliye referansları, vade, satır iskontosu, KDV grupları, birim kodları ve ödenecek tutar mevcut kayıtlardan üretilir.
+- `AddCompanyDistrict` migration'ı firma kartına ilçe alanı ekler ve önceki firma kayıtlarını korur. Satıcı bilgileri `UblInvoice:Issuer` ayarından gelir. XML, 10 haneli VKN ile firmadan firmaya pozitif KDV oranlı satış senaryosunu kapsar.
+- Doğrulama — 109 başarılı xUnit testi, GitHub Actions biçim komutu ve EF model kontrolü. Geçici SQL Server üzerinden onaylı satış faturası oluşturuldu. İndirilen sentetik XML, [GİB UBL-TR 1.2.1 paketindeki](https://ebelge.gib.gov.tr/efaturamevzuat.html) fatura XSD’sinden geçti. Belge imzasız demo taslağıdır.
+- Sonraki adım Paket 9, üretim planlama (MRP).
+
 ## 14 Aralık 2026 — Paket 8, sevk planı ve irsaliye
 
 - Sipariş kalemleri, depo ve sevk tarihi seçilerek plan kaydedilir. Açık planlar siparişin kullanılabilir miktarını azaltır. Plan iptali bu miktarı serbest bırakır. Stok çıkışı ve sevk edilen adet, fiilî sevk onayında aynı SQL işlemi içinde kaydedilir.

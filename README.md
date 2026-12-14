@@ -29,6 +29,21 @@ dotnet run --project src/UretimTakibi.Web -- --urls http://localhost:5164
 dotnet run --project tests/UretimTakibi.Tests
 ```
 
+## Satış faturası için UBL-TR XML taslağı
+
+Yerel veritabanına `dotnet ef database update --project src/UretimTakibi.Infrastructure --startup-project src/UretimTakibi.Web` komutunu uygula. Satıcı için aşağıdaki sentetik değerleri yerel kullanıcı sırlarına kaydet.
+
+```cmd
+dotnet user-secrets set "UblInvoice:Issuer:Title" "Üretim Takibi Demo" --project src/UretimTakibi.Web
+dotnet user-secrets set "UblInvoice:Issuer:TaxNumber" "0000000000" --project src/UretimTakibi.Web
+dotnet user-secrets set "UblInvoice:Issuer:City" "Bursa" --project src/UretimTakibi.Web
+dotnet user-secrets set "UblInvoice:Issuer:District" "Osmangazi" --project src/UretimTakibi.Web
+```
+
+Satıcı adresi ve vergi dairesi için `UblInvoice:Issuer:Address` ve `UblInvoice:Issuer:TaxOffice` alanları kullanılabilir. Müşteri kartına unvan, 10 haneli sentetik VKN, il ve ilçe gir. Pozitif KDV oranlı bir satış faturası oluşturup vardiya sorumlusu ile onayla. Fatura detayından **UBL-TR XML Taslağını İndir** düğmesini kullan.
+
+İndirme, `TEMELFATURA` profiliyle `SATIS` türünde ve `TRY` cinsinden, imzasız bir demo XML üretir. XML’deki UUID, fatura kaydının kimliğinden gelir. Taraf ve ürün bilgileri indirme anındaki kayıtlardan okunur. Sentetik senaryoda XSD doğrulaması için [GİB UBL-TR 1.2.1 paketindeki](https://ebelge.gib.gov.tr/efaturamevzuat.html) `xsdrt/maindoc/UBL-Invoice-2.1.xsd` ve beraberindeki `common` şemaları kullanılır. İmzalama, Schematron doğrulaması ve GİB’e gönderim bu demo akışının dışında yer alır.
+
 ## Bildirim düzeltme ve iş emri kapatma
 
 - Açık lot ve vardiyada `operator`, kendi bildirimini gerekçeyle düzeltir. Örneğin 120 sağlam adedi 102’ye indirince toplam 18 azalır ve önceki değer geçmişte görünür.

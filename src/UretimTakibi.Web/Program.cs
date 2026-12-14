@@ -36,6 +36,7 @@ builder.Services.AddScoped<IPurchasingRepository, SqlPurchasingRepository>();
 builder.Services.AddScoped<PurchasingService>();
 builder.Services.AddScoped<ISalesRepository, SqlSalesRepository>();
 builder.Services.AddScoped<SalesService>();
+builder.Services.AddOptions<UblInvoiceParty>().BindConfiguration("UblInvoice:Issuer");
 builder.Services.AddSingleton(TimeProvider.System);
 ErpDispatch.Configure(builder.Services, builder.Configuration);
 builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<ProductionDbContext>();
