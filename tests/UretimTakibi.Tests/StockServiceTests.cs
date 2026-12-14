@@ -221,6 +221,18 @@ internal sealed class InMemoryStockRepository : IStockRepository
     private readonly List<Product> _products = [];
     private readonly List<BomHeader> _boms = [];
 
+    public Guid SeedWarehouse(Guid id)
+    {
+        var w = new Warehouse { Id = id, Code = "WH-SEED", Name = "Seed Depo", CreatedAt = DateTimeOffset.UtcNow };
+        _warehouses.Add(w);
+        return id;
+    }
+
+    public void SeedProductWithId(Guid id)
+    {
+        _products.Add(new Product { Id = id, Code = "P-SEED", Name = "Seed Ürün", IdealCycleSeconds = 0 });
+    }
+
     public Guid SeedProduct(string code, string name, decimal? unitCost, decimal? minStock = null)
     {
         var p = new Product

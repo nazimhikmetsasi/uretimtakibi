@@ -32,6 +32,8 @@ builder.Services.AddScoped<IProductRepository, SqlProductRepository>();
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<IStockRepository, SqlStockRepository>();
 builder.Services.AddScoped<StockService>();
+builder.Services.AddScoped<IPurchasingRepository, SqlPurchasingRepository>();
+builder.Services.AddScoped<PurchasingService>();
 builder.Services.AddSingleton(TimeProvider.System);
 ErpDispatch.Configure(builder.Services, builder.Configuration);
 builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<ProductionDbContext>();
@@ -39,6 +41,8 @@ builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ErpKeyAuthentication>(ErpKeyAuthentication.SchemeName, _ => { });
 builder.Services.ConfigureApplicationCookie(options => options.LoginPath = "/oturum");
 builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 var app = builder.Build();
 if (refreshReporting)

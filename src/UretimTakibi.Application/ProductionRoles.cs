@@ -7,4 +7,5 @@ public static class ProductionRoles
     public const string Supervisor = "Supervisor";
     public const string ProductionEditors = Operator + "," + Supervisor;
     public const string TraceReaders = Quality + "," + Supervisor;
+    public const string Purchasing = "Purchasing";
 }

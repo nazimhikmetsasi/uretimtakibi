@@ -1,0 +1,87 @@
+@model UretimTakibi.Application.GoodsReceiptDetail
+@{ ViewData["Title"] = $"Mal Kabul {Model.ReceiptNo}"; }
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <a asp-action="Receipts" class="text-sm text-primary hover:underline">&larr; Mal Kabul</a>
+    <h1 class="text-2xl font-display font-bold">@Model.ReceiptNo</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Sipariş</p>
+            <p class="font-semibold">@(Model.OrderNo ?? "—")</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Depo</p>
+            <p class="font-semibold">@Model.WarehouseName</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Tarih</p>
+            <p class="font-semibold">@Model.ReceiptDate.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+        </div>
+        <div class="bg-white rounded-xl border border-outline p-4 space-y-1">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider">Kalite</p>
+            @{
+                var (qBadge, qLabel) = Model.QualityStatus switch
+                {
+                    UretimTakibi.Domain.QualityCheckStatus.Accepted => ("bg-emerald-100 text-emerald-700", "Kabul"),
+                    UretimTakibi.Domain.QualityCheckStatus.Rejected => ("bg-red-100 text-red-700", "Red"),
+                    UretimTakibi.Domain.QualityCheckStatus.ConditionallyAccepted => ("bg-amber-100 text-amber-700", "Şartlı Kabul"),
+                    _ => ("bg-gray-100 text-gray-700", Model.QualityStatus.ToString())
+                };
+            }
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium @qBadge">@qLabel</span>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.QualityNote))
+    {
+        <div class="bg-white rounded-xl border border-outline p-4">
+            <p class="text-xs text-on-surface-muted uppercase tracking-wider mb-1">Kalite Notu</p>
+            <p class="text-sm">@Model.QualityNote</p>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.DocumentNo))
+    {
+        <div class="bg-white rounded-xl border border-outline p-4 text-sm">
+            <span class="text-on-surface-muted">İrsaliye No:</span> @Model.DocumentNo
+        </div>
+    }
+
+    <div class="overflow-x-auto rounded-xl border border-outline">
+        <table class="w-full text-sm">
+            <thead class="bg-surface-subtle border-b border-outline">
+                <tr>
+                    <th class="text-left px-4 py-3 font-semibold">#</th>
+                    <th class="text-left px-4 py-3 font-semibold">Ürün Kodu</th>
+                    <th class="text-left px-4 py-3 font-semibold">Ürün Adı</th>
+                    <th class="text-right px-4 py-3 font-semibold">Miktar</th>
+                    <th class="text-right px-4 py-3 font-semibold">Birim Fiyat</th>
+                    <th class="text-right px-4 py-3 font-semibold">Tutar</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline">
+                @{ var idx = 0; }
+                @foreach (var line in Model.Lines)
+                {
+                    <tr>
+                        <td class="px-4 py-3">@(++idx)</td>
+                        <td class="px-4 py-3 font-mono text-xs">@line.ProductCode</td>
+                        <td class="px-4 py-3">@line.ProductName</td>
+                        <td class="px-4 py-3 text-right font-mono">@line.Quantity.ToString("N2")</td>
+                        <td class="px-4 py-3 text-right font-mono">@line.UnitPrice.ToString("N4")</td>
+                        <td class="px-4 py-3 text-right font-mono font-medium">@line.LineTotal.ToString("N2") ₺</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="bg-surface-subtle border-t border-outline">
+                <tr>
+                    <td colspan="5" class="px-4 py-3 text-right font-semibold">Toplam:</td>
+                    <td class="px-4 py-3 text-right font-mono font-bold">@Model.Lines.Sum(l => l.LineTotal).ToString("N2") ₺</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <p class="text-xs text-on-surface-muted">Oluşturan: @Model.CreatedBy — @Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+</div>

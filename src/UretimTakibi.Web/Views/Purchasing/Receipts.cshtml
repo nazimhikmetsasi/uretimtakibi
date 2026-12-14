@@ -1,0 +1,69 @@
+@model IReadOnlyList<UretimTakibi.Application.GoodsReceiptSummary>
+@{ ViewData["Title"] = "Mal Kabul"; }
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-display font-bold">Mal Kabul</h1>
+        <a asp-action="CreateReceipt" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90">
+            <span class="material-symbols-outlined text-[18px]">add</span> Yeni Mal Kabul
+        </a>
+    </div>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="px-4 py-3 rounded-lg bg-success/10 text-success text-sm">@success</div>
+    }
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-16 text-on-surface-muted">
+            <span class="material-symbols-outlined text-[48px] mb-2">local_shipping</span>
+            <p class="text-lg font-medium">Mal kabul kaydı yok</p>
+        </div>
+    }
+    else
+    {
+        <div class="overflow-x-auto rounded-xl border border-outline">
+            <table class="w-full text-sm">
+                <thead class="bg-surface-subtle border-b border-outline">
+                    <tr>
+                        <th class="text-left px-4 py-3 font-semibold">İrsaliye No</th>
+                        <th class="text-left px-4 py-3 font-semibold">Sipariş</th>
+                        <th class="text-left px-4 py-3 font-semibold">Depo</th>
+                        <th class="text-left px-4 py-3 font-semibold">Tarih</th>
+                        <th class="text-center px-4 py-3 font-semibold">Kalite</th>
+                        <th class="text-center px-4 py-3 font-semibold">Kalem</th>
+                        <th class="px-4 py-3"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline">
+                    @foreach (var r in Model)
+                    {
+                        <tr class="hover:bg-surface-subtle/50">
+                            <td class="px-4 py-3 font-medium">@r.ReceiptNo</td>
+                            <td class="px-4 py-3">@(r.OrderNo ?? "—")</td>
+                            <td class="px-4 py-3">@r.WarehouseName</td>
+                            <td class="px-4 py-3">@r.ReceiptDate.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                            <td class="px-4 py-3 text-center">
+                                @{
+                                    var (qBadge, qLabel) = r.QualityStatus switch
+                                    {
+                                        UretimTakibi.Domain.QualityCheckStatus.Accepted => ("bg-emerald-100 text-emerald-700", "Kabul"),
+                                        UretimTakibi.Domain.QualityCheckStatus.Rejected => ("bg-red-100 text-red-700", "Red"),
+                                        UretimTakibi.Domain.QualityCheckStatus.ConditionallyAccepted => ("bg-amber-100 text-amber-700", "Şartlı"),
+                                        _ => ("bg-gray-100 text-gray-700", r.QualityStatus.ToString())
+                                    };
+                                }
+                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium @qBadge">@qLabel</span>
+                            </td>
+                            <td class="px-4 py-3 text-center">@r.LineCount</td>
+                            <td class="px-4 py-3 text-right">
+                                <a asp-action="ReceiptDetails" asp-route-id="@r.Id" class="text-primary hover:underline text-sm">Detay</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -3,6 +3,7 @@
     <UserSecretsId>UretimTakibi.Web.Local</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
     <ProjectReference Include="../UretimTakibi.Infrastructure/UretimTakibi.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15" PrivateAssets="all" />
   </ItemGroup>

@@ -8,6 +8,7 @@
     var isProducts = currentController == "Products";
     var isWarehouses = currentController == "Warehouses";
     var isStock = currentController == "Stock";
+    var isPurchasing = currentController == "Purchasing";
     var userName = User.Identity?.Name ?? "Kullanıcı";
     var userRole = User.IsInRole(ProductionRoles.Supervisor) ? "Vardiya Sorumlusu"
                  : User.IsInRole(ProductionRoles.Quality) ? "Kalite Sorumlusu"
@@ -134,6 +135,11 @@
                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isStock ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
                             <span class="material-symbols-outlined text-[20px]">inventory</span>
                             Stok
+                        </a>
+                        <a asp-controller="Purchasing" asp-action="Orders"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isPurchasing ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
+                            <span class="material-symbols-outlined text-[20px]">shopping_cart</span>
+                            Satın Alma
                         </a>
                     </div>
                 </nav>
@@ -292,6 +298,10 @@
                         <a asp-controller="Stock" asp-action="Balances" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isStock ? "bg-primary text-white" : "text-slate-300")">
                             <span class="material-symbols-outlined text-[20px]">inventory</span>
                             Stok
+                        </a>
+                        <a asp-controller="Purchasing" asp-action="Orders" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isPurchasing ? "bg-primary text-white" : "text-slate-300")">
+                            <span class="material-symbols-outlined text-[20px]">shopping_cart</span>
+                            Satın Alma
                         </a>
                     </div>
                 </nav>

@@ -1,5 +1,19 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Paket 7, satın alma modülü
+
+- Domain: PurchaseOrder, PurchaseOrderLine, GoodsReceipt, GoodsReceiptLine, PurchaseInvoice, PurchaseInvoiceLine entity'leri (`erp.` şeması). PurchaseOrderStatus, QualityCheckStatus, InvoiceStatus enum'ları.
+- Application: PurchasingService — sipariş CRUD (taslak/onay/iptal), mal kabul (kalite kontrol + stok hareketi), fatura (KDV hesabı + cari borçlandırma). IPurchasingRepository interface (21 metot). 10 DTO record.
+- İş kuralları: Boş satır reddi, tedarikçi tip doğrulaması, kendi siparişini onaylayamama (dual approval), sadece onaylı siparişe mal kabul, red edilen kabulde stok hareketi yok, sipariş durumu otomatik güncelleme (kısmi/tam teslim), fatura no tekrar reddi, fatura onayında cari borçlandırma.
+- Infrastructure: PurchasingMapping (Fluent API, erp. şeması, 6 tablo), SqlPurchasingRepository. ProductionDbContext'e PurchasingMapping eklendi.
+- Web: PurchasingController (14 action), 7 Razor view: Orders, OrderDetails, OrderEdit, Receipts, ReceiptCreate, ReceiptDetails, Invoices, InvoiceCreate, InvoiceDetails. PurchaseOrderPdfGenerator (QuestPDF A4).
+- DI: Program.cs'e IPurchasingRepository, PurchasingService, QuestPDF Community lisans.
+- Sidebar'a Satın Alma linki eklendi (masaüstü + mobil, shopping_cart ikonu).
+- 16 xUnit testi: sipariş oluşturma, boş satır reddi, müşteriye sipariş reddi, güncelleme, onay, self-approval reddi, iptal, mal kabul, onaysız siparişe kabul reddi, red kalite stok yok, stok hareketi doğrulama, sipariş tamamlama, fatura oluşturma, boş satır reddi, duplicate no reddi, fatura onay + cari borçlandırma.
+- Build 0 hata 0 uyarı, 85 test 0 fail.
+- EF migration: AddPurchasing.
+- Sonraki adım: Canlı doğrulama ve demo veri ekleme.
+
 ## 14 Aralık 2026 — Paket 6.3, depo ve stok hareketi
 
 - Domain: Warehouse, StockMovement, StockBalance, PendingStockMovement entity'leri, StockMovementType ve PendingMovementStatus enum'ları (`erp.` şeması). Product'a MinStockLevel eklendi.
