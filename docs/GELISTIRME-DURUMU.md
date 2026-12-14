@@ -1,5 +1,19 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — ERP demo verisi
+
+- DemoData.SeedErpDataAsync: tüm ERP modülleri için kapsamlı demo seed.
+- 4 firma (2 müşteri, 1 tedarikçi, 1 karma) + 4 cari hesap + cari hareketler (vadesi geçen alacak dahil).
+- 5 yeni ürün (3 hammadde, 1 yarı mamul, 1 mamul) + 2 BOM reçetesi.
+- 2 depo + 6 stok bakiyesi (4 ürün minimum stok altında — dashboard uyarı).
+- 3 satın alma siparişi (2 onaylı, 1 tamamlanmış) + 3 satış siparişi (2 onaylı, 1 kısmen sevk).
+- 4 üretim emri (1 serbest, 1 devam eden, 2 tamamlanmış — dashboard KPI).
+- 7 gün ReportingShift (OEE trend %70-90 arası — dashboard grafik).
+- 2 banka hesabı (toplam 570.000₺) + 3 ödeme/tahsilat + 3 banka hareketi.
+- Idempotent: Company tablosu doluysa tekrar çalışmaz.
+- Build 0 hata 0 uyarı, 114 test 0 fail.
+- ERP projesi tamamlandı (Paket 6-11 + demo).
+
 ## 14 Aralık 2026 — Paket 11, yönetici paneli (dashboard)
 
 - Application: DashboardService + DashboardData DTO. IDashboardRepository interface (12 metot). 4 alt DTO: DailyProductionStat, OeeTrend, TopProduct, StockAlert.
