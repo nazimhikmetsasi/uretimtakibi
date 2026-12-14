@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using UretimTakibi.Application;
 using UretimTakibi.Domain;
 
 namespace UretimTakibi.Infrastructure;
@@ -11,6 +12,7 @@ public static class SalesMapping
         {
             e.ToTable("SalesOrders", "erp");
             e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.OrderNo).HasMaxLength(30);
             e.HasIndex(x => x.OrderNo).IsUnique();
             e.Property(x => x.Notes).HasMaxLength(500);
@@ -23,6 +25,7 @@ public static class SalesMapping
         {
             e.ToTable("SalesOrderLines", "erp");
             e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Quantity).HasPrecision(18, 6);
             e.Property(x => x.UnitPrice).HasPrecision(18, 4);
             e.Property(x => x.DiscountRate).HasPrecision(5, 4);
@@ -40,8 +43,16 @@ public static class SalesMapping
         {
             e.ToTable("Shipments", "erp");
             e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.ShipmentNo).HasMaxLength(30);
             e.HasIndex(x => x.ShipmentNo).IsUnique();
+            e.HasIndex(x => x.PlanRequestId).IsUnique();
+            e.Property(x => x.DispatchedBy).HasMaxLength(100);
+            e.Property(x => x.CancelledBy).HasMaxLength(100);
+            e.Property(x => x.RecipientName).HasMaxLength(CompanyService.MaxTitleLength);
+            e.Property(x => x.RecipientAddress).HasMaxLength(582);
+            e.Property(x => x.DispatchWarehouseName).HasMaxLength(120);
+            e.Property(x => x.DispatchWarehouseLocation).HasMaxLength(200);
             e.Property(x => x.DocumentNo).HasMaxLength(30);
             e.Property(x => x.Notes).HasMaxLength(500);
             e.Property(x => x.CreatedBy).HasMaxLength(100);
@@ -53,7 +64,10 @@ public static class SalesMapping
         {
             e.ToTable("ShipmentLines", "erp");
             e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Quantity).HasPrecision(18, 6);
+            e.Property(x => x.DispatchProductCode).HasMaxLength(32);
+            e.Property(x => x.DispatchProductName).HasMaxLength(120);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Shipment>().WithMany(s => s.Lines).HasForeignKey(x => x.ShipmentId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<SalesOrderLine>().WithMany().HasForeignKey(x => x.SalesOrderLineId).OnDelete(DeleteBehavior.Restrict);
@@ -63,6 +77,7 @@ public static class SalesMapping
         {
             e.ToTable("SalesInvoices", "erp");
             e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.InvoiceNo).HasMaxLength(30);
             e.HasIndex(x => x.InvoiceNo).IsUnique();
             e.Property(x => x.Notes).HasMaxLength(500);
@@ -80,6 +95,7 @@ public static class SalesMapping
         {
             e.ToTable("SalesInvoiceLines", "erp");
             e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Quantity).HasPrecision(18, 6);
             e.Property(x => x.UnitPrice).HasPrecision(18, 4);
             e.Property(x => x.DiscountRate).HasPrecision(5, 4);
@@ -87,6 +103,8 @@ public static class SalesMapping
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<SalesInvoice>().WithMany(i => i.Lines).HasForeignKey(x => x.SalesInvoiceId).OnDelete(DeleteBehavior.Cascade);
             e.Ignore(x => x.NetUnitPrice);
+            e.Ignore(x => x.NetAmount);
+            e.Ignore(x => x.DiscountAmount);
             e.Ignore(x => x.VatAmount);
             e.Ignore(x => x.LineTotal);
         });

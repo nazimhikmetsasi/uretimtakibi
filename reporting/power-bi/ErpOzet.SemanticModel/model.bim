@@ -1,0 +1,465 @@
+{
+  "name": "ErpOzet",
+  "compatibilityLevel": 1601,
+  "model": {
+    "culture": "tr-TR",
+    "sourceQueryCulture": "tr-TR",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "tables": [
+      {
+        "name": "Satış",
+        "columns": [
+          {
+            "name": "Sipariş",
+            "dataType": "string",
+            "sourceColumn": "OrderNo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Kalem",
+            "dataType": "int64",
+            "sourceColumn": "LineNo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Müşteri",
+            "dataType": "string",
+            "sourceColumn": "Customer",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Ürün",
+            "dataType": "string",
+            "sourceColumn": "ProductCode",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Birim",
+            "dataType": "string",
+            "sourceColumn": "Unit",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Sipariş Tarihi",
+            "dataType": "dateTime",
+            "sourceColumn": "OrderDate",
+            "summarizeBy": "none",
+            "formatString": "dd.MM.yyyy"
+          },
+          {
+            "name": "Durum",
+            "dataType": "string",
+            "sourceColumn": "Status",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Sipariş Miktarı",
+            "dataType": "double",
+            "sourceColumn": "Quantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          },
+          {
+            "name": "Sevk Miktarı",
+            "dataType": "double",
+            "sourceColumn": "ShippedQuantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          },
+          {
+            "name": "Açık Miktar",
+            "dataType": "double",
+            "sourceColumn": "OpenQuantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Satış",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(SqlServer, SqlDatabaseName, [CreateNavigationProperties=false]),",
+                "    View = Source{[Schema=\"reporting\", Item=\"ErpSales\"]}[Data],",
+                "    Selected = Table.SelectColumns(View, {\"OrderNo\", \"LineNo\", \"Customer\", \"ProductCode\", \"Unit\", \"OrderDate\", \"Status\", \"Quantity\", \"ShippedQuantity\", \"OpenQuantity\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"OrderNo\", type text}, {\"LineNo\", Int64.Type}, {\"Customer\", type text}, {\"ProductCode\", type text}, {\"Unit\", type text}, {\"OrderDate\", type date}, {\"Status\", type text}, {\"Quantity\", type number}, {\"ShippedQuantity\", type number}, {\"OpenQuantity\", type number}}, \"tr-TR\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Açık satış siparişi",
+            "expression": "COALESCE(CALCULATE(DISTINCTCOUNT('Satış'[Sipariş]), 'Satış'[Açık Miktar] > 0), 0)",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "Satın Alma",
+        "columns": [
+          {
+            "name": "Sipariş",
+            "dataType": "string",
+            "sourceColumn": "OrderNo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Kalem",
+            "dataType": "int64",
+            "sourceColumn": "LineNo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Tedarikçi",
+            "dataType": "string",
+            "sourceColumn": "Supplier",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Ürün",
+            "dataType": "string",
+            "sourceColumn": "ProductCode",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Birim",
+            "dataType": "string",
+            "sourceColumn": "Unit",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Sipariş Tarihi",
+            "dataType": "dateTime",
+            "sourceColumn": "OrderDate",
+            "summarizeBy": "none",
+            "formatString": "dd.MM.yyyy"
+          },
+          {
+            "name": "Durum",
+            "dataType": "string",
+            "sourceColumn": "Status",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Sipariş Miktarı",
+            "dataType": "double",
+            "sourceColumn": "Quantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          },
+          {
+            "name": "Kabul Miktarı",
+            "dataType": "double",
+            "sourceColumn": "ReceivedQuantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          },
+          {
+            "name": "Açık Miktar",
+            "dataType": "double",
+            "sourceColumn": "OpenQuantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Satın Alma",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(SqlServer, SqlDatabaseName, [CreateNavigationProperties=false]),",
+                "    View = Source{[Schema=\"reporting\", Item=\"ErpPurchasing\"]}[Data],",
+                "    Selected = Table.SelectColumns(View, {\"OrderNo\", \"LineNo\", \"Supplier\", \"ProductCode\", \"Unit\", \"OrderDate\", \"Status\", \"Quantity\", \"ReceivedQuantity\", \"OpenQuantity\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"OrderNo\", type text}, {\"LineNo\", Int64.Type}, {\"Supplier\", type text}, {\"ProductCode\", type text}, {\"Unit\", type text}, {\"OrderDate\", type date}, {\"Status\", type text}, {\"Quantity\", type number}, {\"ReceivedQuantity\", type number}, {\"OpenQuantity\", type number}}, \"tr-TR\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Açık satın alma siparişi",
+            "expression": "COALESCE(CALCULATE(DISTINCTCOUNT('Satın Alma'[Sipariş]), 'Satın Alma'[Açık Miktar] > 0), 0)",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "Stok",
+        "columns": [
+          {
+            "name": "Depo",
+            "dataType": "string",
+            "sourceColumn": "WarehouseCode",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Ürün Kodu",
+            "dataType": "string",
+            "sourceColumn": "ProductCode",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Ürün Adı",
+            "dataType": "string",
+            "sourceColumn": "ProductName",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Birim",
+            "dataType": "string",
+            "sourceColumn": "Unit",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Fiziksel Stok",
+            "dataType": "double",
+            "sourceColumn": "Quantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          },
+          {
+            "name": "Rezerve",
+            "dataType": "double",
+            "sourceColumn": "ReservedQuantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          },
+          {
+            "name": "Kullanılabilir",
+            "dataType": "double",
+            "sourceColumn": "AvailableQuantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Stok",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(SqlServer, SqlDatabaseName, [CreateNavigationProperties=false]),",
+                "    View = Source{[Schema=\"reporting\", Item=\"ErpStock\"]}[Data],",
+                "    Selected = Table.SelectColumns(View, {\"WarehouseCode\", \"ProductCode\", \"ProductName\", \"Unit\", \"Quantity\", \"ReservedQuantity\", \"AvailableQuantity\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"WarehouseCode\", type text}, {\"ProductCode\", type text}, {\"ProductName\", type text}, {\"Unit\", type text}, {\"Quantity\", type number}, {\"ReservedQuantity\", type number}, {\"AvailableQuantity\", type number}}, \"tr-TR\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Stok kaydı olan ürün",
+            "expression": "COALESCE(DISTINCTCOUNT('Stok'[Ürün Kodu]), 0)",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "Üretim",
+        "columns": [
+          {
+            "name": "Üretim Emri",
+            "dataType": "string",
+            "sourceColumn": "OrderNo",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Ürün",
+            "dataType": "string",
+            "sourceColumn": "ProductCode",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Birim",
+            "dataType": "string",
+            "sourceColumn": "Unit",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Plan Bitişi",
+            "dataType": "dateTime",
+            "sourceColumn": "PlannedEndDate",
+            "summarizeBy": "none",
+            "formatString": "dd.MM.yyyy"
+          },
+          {
+            "name": "Durum",
+            "dataType": "string",
+            "sourceColumn": "Status",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Planlanan",
+            "dataType": "double",
+            "sourceColumn": "PlannedQuantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          },
+          {
+            "name": "Tamamlanan",
+            "dataType": "double",
+            "sourceColumn": "CompletedQuantity",
+            "summarizeBy": "none",
+            "formatString": "#,0.######"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Üretim",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(SqlServer, SqlDatabaseName, [CreateNavigationProperties=false]),",
+                "    View = Source{[Schema=\"reporting\", Item=\"ErpProduction\"]}[Data],",
+                "    Selected = Table.SelectColumns(View, {\"OrderNo\", \"ProductCode\", \"Unit\", \"PlannedEndDate\", \"Status\", \"PlannedQuantity\", \"CompletedQuantity\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"OrderNo\", type text}, {\"ProductCode\", type text}, {\"Unit\", type text}, {\"PlannedEndDate\", type date}, {\"Status\", type text}, {\"PlannedQuantity\", type number}, {\"CompletedQuantity\", type number}}, \"tr-TR\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Aktif üretim emri",
+            "expression": "COALESCE(CALCULATE(COUNTROWS('Üretim'), 'Üretim'[Durum] IN {\"Yayınlandı\", \"Üretimde\"}), 0)",
+            "formatString": "#,0"
+          }
+        ]
+      },
+      {
+        "name": "Cari",
+        "columns": [
+          {
+            "name": "Firma Kodu",
+            "dataType": "string",
+            "sourceColumn": "CompanyCode",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Firma",
+            "dataType": "string",
+            "sourceColumn": "Company",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Borç",
+            "dataType": "decimal",
+            "sourceColumn": "DebitTotal",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Alacak",
+            "dataType": "decimal",
+            "sourceColumn": "CreditTotal",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          },
+          {
+            "name": "Net Bakiye",
+            "dataType": "decimal",
+            "sourceColumn": "NetBalance",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Cari",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(SqlServer, SqlDatabaseName, [CreateNavigationProperties=false]),",
+                "    View = Source{[Schema=\"reporting\", Item=\"ErpCariBalance\"]}[Data],",
+                "    Selected = Table.SelectColumns(View, {\"CompanyCode\", \"Company\", \"DebitTotal\", \"CreditTotal\", \"NetBalance\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"CompanyCode\", type text}, {\"Company\", type text}, {\"DebitTotal\", Currency.Type}, {\"CreditTotal\", Currency.Type}, {\"NetBalance\", Currency.Type}}, \"tr-TR\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Banka",
+        "columns": [
+          {
+            "name": "Hesap Kodu",
+            "dataType": "string",
+            "sourceColumn": "BankCode",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Banka",
+            "dataType": "string",
+            "sourceColumn": "BankName",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Para Birimi",
+            "dataType": "string",
+            "sourceColumn": "Currency",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Bakiye",
+            "dataType": "decimal",
+            "sourceColumn": "Balance",
+            "summarizeBy": "none",
+            "formatString": "#,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Banka",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(SqlServer, SqlDatabaseName, [CreateNavigationProperties=false]),",
+                "    View = Source{[Schema=\"reporting\", Item=\"ErpBankBalance\"]}[Data],",
+                "    Selected = Table.SelectColumns(View, {\"BankCode\", \"BankName\", \"Currency\", \"Balance\"}),",
+                "    Typed = Table.TransformColumnTypes(Selected, {{\"BankCode\", type text}, {\"BankName\", type text}, {\"Currency\", type text}, {\"Balance\", Currency.Type}}, \"tr-TR\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "expressions": [
+      {
+        "name": "SqlServer",
+        "kind": "m",
+        "expression": "\".\\SQLEXPRESS\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      },
+      {
+        "name": "SqlDatabaseName",
+        "kind": "m",
+        "expression": "\"UretimTakibi_Dev\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ]
+  }
+}

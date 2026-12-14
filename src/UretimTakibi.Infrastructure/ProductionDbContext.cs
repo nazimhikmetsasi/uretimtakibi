@@ -23,6 +23,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
         });
         model.Entity<Product>(product =>
         {
+            product.Property(item => item.MinimumPurchaseQuantity).HasPrecision(18, 6);
             product.Property(item => item.Code).HasMaxLength(32);
             product.Property(item => item.Name).HasMaxLength(120);
             product.Property(item => item.IdealCycleSeconds).HasPrecision(9, 3);
@@ -57,6 +58,9 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
             order.Property(item => item.Number).HasMaxLength(32);
             order.Property(item => item.ClosedBy).HasMaxLength(450);
             order.Property(item => item.IdealCycleSeconds).HasPrecision(9, 3);
+            order.HasIndex(item => item.SalesOrderLineId).IsUnique();
+            order.HasOne<SalesOrderLine>().WithOne().HasForeignKey<WorkOrder>(item => item.SalesOrderLineId)
+                .OnDelete(DeleteBehavior.Restrict);
             order.HasIndex(item => item.Number).IsUnique();
             order.Property(item => item.ExternalOrderNumber).HasMaxLength(ErpOrderIntakeService.ExternalOrderLimit);
             order.HasIndex(item => item.ExternalOrderNumber).IsUnique();

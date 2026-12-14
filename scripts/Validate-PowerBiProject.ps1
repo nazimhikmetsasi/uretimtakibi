@@ -109,6 +109,71 @@ Test-Check 'visuals: each has visual.json and mobile.json' {
 # 5. Report metadata
 Test-Check 'report.json exists and parses' { Read-JsonFile (Join-Path $report 'report.json') }
 
+
+Test-Check 'ERP PBIP: report and SQL-backed model references' {
+    $pbip = Get-Content (Join-Path $project 'ErpOzet.pbip') -Raw -Encoding utf8 | ConvertFrom-Json
+    $reportPath = Join-Path $project $pbip.artifacts[0].report.path
+    $pbir = Get-Content (Join-Path $reportPath 'definition.pbir') -Raw -Encoding utf8 | ConvertFrom-Json
+    $semanticPath = Join-Path $reportPath $pbir.datasetReference.byPath.path
+    $script:erpDefinition = Join-Path $reportPath 'definition'
+    $script:erpModel = (Get-Content (Join-Path $semanticPath 'model.bim') -Raw -Encoding utf8 | ConvertFrom-Json -Depth 100).model
+    $modelProperties = Read-JsonFile (Join-Path $semanticPath 'definition.pbism')
+    if ($modelProperties) { throw $modelProperties }
+    $views = @{
+        'Satış' = 'ErpSales'; 'Satın Alma' = 'ErpPurchasing'; 'Stok' = 'ErpStock'
+        'Üretim' = 'ErpProduction'; 'Cari' = 'ErpCariBalance'; 'Banka' = 'ErpBankBalance'
+    }
+    $tableNames = @($erpModel.tables.name)
+    if ($tableNames.Count -ne $views.Count -or ($views.Keys | Where-Object { $_ -notin $tableNames })) {
+        throw 'ERP model tables do not match the six reporting views'
+    }
+    foreach ($table in $erpModel.tables) {
+        $expression = $table.partitions[0].source.expression -join ' '
+        $source = '[Schema="reporting", Item="{0}"]' -f $views[$table.name]
+        if (-not $expression.Contains($source)) { throw "Invalid SQL view binding for $($table.name)" }
+        foreach ($column in $table.columns) {
+            if (-not $expression.Contains('"{0}"' -f $column.sourceColumn)) {
+                throw "Missing source column $($table.name).$($column.sourceColumn)"
+            }
+        }
+    }
+}
+
+Test-Check 'ERP PBIR: two pages, mobile layouts and valid visual bindings' {
+    $metadata = Get-Content (Join-Path $erpDefinition 'pages/pages.json') -Raw -Encoding utf8 | ConvertFrom-Json
+    if ('Operasyon' -notin $metadata.pageOrder -or 'Finans' -notin $metadata.pageOrder) {
+        throw 'Operation and finance pages are required'
+    }
+    $coveredTables = @()
+    foreach ($page in $metadata.pageOrder) {
+        $pageDir = Join-Path $erpDefinition "pages/$page"
+        $pageError = Read-JsonFile (Join-Path $pageDir 'page.json')
+        if ($pageError) { throw $pageError }
+        $visuals = @(Get-ChildItem (Join-Path $pageDir 'visuals') -Directory)
+        if (-not $visuals.Count) { throw "Page '$page' has no visuals" }
+        foreach ($folder in $visuals) {
+            $visual = Get-Content (Join-Path $folder.FullName 'visual.json') -Raw -Encoding utf8 | ConvertFrom-Json -Depth 100
+            $mobile = Get-Content (Join-Path $folder.FullName 'mobile.json') -Raw -Encoding utf8 | ConvertFrom-Json
+            if ($mobile.position.width -le 0 -or $mobile.position.height -le 0) { throw "Invalid mobile layout for $($folder.Name)" }
+            $projections = $visual.visual.query.queryState.Values.projections
+            if (-not $projections) { throw "$($folder.Name) has no projections" }
+            foreach ($projection in $projections) {
+                $kind = if ($projection.field.Column) { 'columns' } else { 'measures' }
+                $binding = if ($projection.field.Column) { $projection.field.Column } else { $projection.field.Measure }
+                $entity = $binding.Expression.SourceRef.Entity
+                $table = $erpModel.tables | Where-Object name -eq $entity
+                if (-not $table -or $binding.Property -notin $table.$kind.name) {
+                    throw "Unknown field $entity.$($binding.Property) in $($folder.Name)"
+                }
+                $coveredTables += $entity
+            }
+        }
+    }
+    if ($erpModel.tables.name | Where-Object { $_ -notin $coveredTables }) {
+        throw 'Each ERP model table must be used by a visual'
+    }
+}
+
 Write-Host ''
 if ($script:failed -eq 0) {
     Write-Host "$($script:total)/$($script:total) checks passed" -ForegroundColor Green

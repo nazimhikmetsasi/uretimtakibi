@@ -1,0 +1,73 @@
+
+@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString();
+    var primary = new (string Controller, string Action, string Label, string Icon, string? Roles)[]
+    {
+        ("Dashboard", "Index", "Yönetici Paneli", "dashboard", ProductionRoles.Yonetici),
+        ("Orders", "Index", "İş Emirleri", "assignment", null),
+        ("Shifts", "Index", "Vardiyalar", "schedule", ProductionRoles.ProductionEditors),
+        ("Trace", "Index", "İzlenebilirlik", "manage_search", ProductionRoles.TraceReaders),
+        ("Quality", "Index", "Kalite", "verified", ProductionRoles.Quality)
+    };
+    var erp = new (string Controller, string Action, string Label, string Icon, string Roles)[]
+    {
+        ("Companies", "Index", "Firmalar", "business", ProductionRoles.CompanyUsers),
+        ("Products", "Index", "Ürünler", "inventory_2", ProductionRoles.ProductUsers),
+        ("Warehouses", "Index", "Depolar", "warehouse", ProductionRoles.StockUsers),
+        ("Stock", "Balances", "Stok", "inventory", ProductionRoles.StockUsers),
+        ("Purchasing", "Orders", "Satın Alma", "shopping_cart", ProductionRoles.PurchasingUsers),
+        ("Sales", "Orders", "Satış", "point_of_sale", ProductionRoles.SalesUsers),
+        ("Mrp", "Index", "Üretim Planlama", "precision_manufacturing", ProductionRoles.MaterialPlanners),
+        ("MaterialPlanning", "Index", "Malzeme İhtiyaçları", "checklist", ProductionRoles.MaterialPlanners),
+        ("Finance", "Index", "Finans", "account_balance_wallet", ProductionRoles.FinanceUsers)
+    };
+    var roles = new (string Role, string Label)[]
+    {
+        (ProductionRoles.Operator, "Operatör"),
+        (ProductionRoles.Quality, "Kalite Sorumlusu"),
+        (ProductionRoles.Supervisor, "Vardiya Sorumlusu"),
+        (ProductionRoles.Satis, ProductionRoles.Satis),
+        (ProductionRoles.SatinAlma, ProductionRoles.SatinAlma),
+        (ProductionRoles.Muhasebe, ProductionRoles.Muhasebe),
+        (ProductionRoles.UretimPlanlama, ProductionRoles.UretimPlanlama),
+        (ProductionRoles.Yonetici, ProductionRoles.Yonetici)
+    };
+    var erpLinks = erp.Where(link => User.HasAnyRole(link.Roles)).ToArray();
+}
+<div class="flex shrink-0 items-center gap-2 border-b border-white/10 px-4 py-5 text-white">
+    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">precision_manufacturing</span>
+    <span class="font-display text-lg font-bold">Üretim Takibi</span>
+</div>
+<nav class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3" aria-label="Modüller">
+    @foreach (var link in primary.Where(link => link.Roles is null || User.HasAnyRole(link.Roles)))
+    {
+        <a asp-controller="@link.Controller" asp-action="@link.Action" aria-current="@(link.Controller == current ? "page" : null)" class="workspace-link">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">@link.Icon</span>
+            @link.Label
+        </a>
+    }
+    @if (erpLinks.Length > 0)
+    {
+        <p class="mt-3 border-t border-white/10 px-3 pb-1 pt-3 text-xs font-semibold tracking-wide text-slate-300">ERP</p>
+        @foreach (var link in erpLinks)
+        {
+            <a asp-controller="@link.Controller" asp-action="@link.Action" aria-current="@(link.Controller == current ? "page" : null)" class="workspace-link">
+                <span class="material-symbols-outlined text-[19px]" aria-hidden="true">@link.Icon</span>
+                @link.Label
+            </a>
+        }
+    }
+</nav>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="shrink-0 border-t border-white/10 p-3">
+        <p class="break-words px-3 text-sm font-semibold text-white">@User.Identity.Name</p>
+        <p class="px-3 text-xs text-slate-300">@string.Join(" · ", roles.Where(role => User.IsInRole(role.Role)).Select(role => role.Label))</p>
+        <form class="mt-2" method="post" asp-controller="Account" asp-action="Logout">
+            <button type="submit" class="workspace-link w-full">
+                <span class="material-symbols-outlined text-[19px]" aria-hidden="true">logout</span>
+                Oturumu kapat
+            </button>
+        </form>
+    </div>
+}

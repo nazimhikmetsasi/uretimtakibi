@@ -1,0 +1,51 @@
+<script src="~/theme.js" asp-append-version="true"></script>
+<script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <script>
+    if (window.tailwind) tailwind.config = {
+        darkMode: 'class',
+        theme: {
+            extend: {
+                colors: {
+                    'background': 'rgb(var(--background, 248 250 252) / <alpha-value>)',
+                    'surface': 'rgb(var(--surface, 255 255 255) / <alpha-value>)',
+                    'surface-subtle': 'rgb(var(--surface-subtle, 241 245 249) / <alpha-value>)',
+                    'sidebar': 'rgb(var(--sidebar, 30 41 59) / <alpha-value>)',
+                    'sidebar-hover': 'rgb(var(--sidebar-hover, 51 65 85) / <alpha-value>)',
+                    'sidebar-active': 'rgb(var(--sidebar-active, 15 23 42) / <alpha-value>)',
+                    'primary': 'rgb(var(--primary, 30 58 95) / <alpha-value>)',
+                    'primary-hover': 'rgb(var(--primary-hover, 19 49 85) / <alpha-value>)',
+                    'on-primary': 'rgb(var(--on-primary, 255 255 255) / <alpha-value>)',
+                    'on-surface': 'rgb(var(--on-surface, 15 23 42) / <alpha-value>)',
+                    'on-surface-muted': 'rgb(var(--on-surface-muted, 71 85 105) / <alpha-value>)',
+                    'outline': 'rgb(var(--outline, 203 213 225) / <alpha-value>)',
+                    'accent': 'rgb(var(--accent, 245 158 11) / <alpha-value>)',
+                    'success': 'rgb(var(--success, 12 135 94) / <alpha-value>)',
+                    'danger': 'rgb(var(--danger, 216 61 61) / <alpha-value>)',
+                    'danger-text': 'rgb(var(--danger-text, 185 28 28) / <alpha-value>)',
+                    'status-open-bg': 'rgb(var(--status-open-bg, 235 241 255) / <alpha-value>)',
+                    'status-open-text': 'rgb(var(--status-open-text, 30 58 95) / <alpha-value>)',
+                    'status-success-bg': 'rgb(var(--status-success-bg, 209 250 229) / <alpha-value>)',
+                    'status-success-text': 'rgb(var(--status-success-text, 6 95 70) / <alpha-value>)',
+                    'status-warning-bg': 'rgb(var(--status-warning-bg, 254 243 199) / <alpha-value>)',
+                    'status-warning-text': 'rgb(var(--status-warning-text, 146 64 14) / <alpha-value>)',
+                    'status-danger-bg': 'rgb(var(--status-danger-bg, 254 226 226) / <alpha-value>)',
+                    'status-danger-text': 'rgb(var(--status-danger-text, 153 27 27) / <alpha-value>)',
+                    'status-closed-bg': 'rgb(var(--status-closed-bg, 241 245 249) / <alpha-value>)',
+                    'status-closed-text': 'rgb(var(--status-closed-text, 51 65 85) / <alpha-value>)',
+                },
+                fontFamily: {
+                    'display': ['"Mulish"', 'sans-serif'],
+                    'body': ['"Instrument Sans"', 'sans-serif'],
+                    'mono': ['"Source Code Pro"', 'monospace'],
+                },
+            },
+        },
+    };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&family=Instrument+Sans:wght@400;500;600&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+    <style>
+        .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; vertical-align: middle; direction: ltr; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+    </style>
+    <link rel="stylesheet" href="~/starter.css" asp-append-version="true">

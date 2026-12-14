@@ -19,7 +19,86 @@
 .confirmation { display: flex; align-items: center; gap: 0.5rem; }
 .confirmation input { width: 1.25rem; min-height: 1.25rem; }
 
-/* Mobile bottom nav padding */
-@media (max-width: 767px) {
-    main { padding-bottom: 5rem !important; }
+:root.dark {
+    --background: 11 18 32;
+    --surface: 19 29 45;
+    --surface-subtle: 28 41 61;
+    --sidebar: 14 23 38;
+    --sidebar-hover: 30 45 68;
+    --sidebar-active: 31 55 87;
+    --primary: 98 157 235;
+    --primary-hover: 126 177 245;
+    --on-primary: 10 23 45;
+    --on-surface: 238 243 251;
+    --on-surface-muted: 173 188 209;
+    --outline: 60 78 103;
+    --accent: 251 191 75;
+    --success: 104 220 172;
+    --danger: 252 147 150;
+    --danger-text: 255 169 173;
+    --status-open-bg: 31 55 87;
+    --status-open-text: 170 207 254;
+    --status-success-bg: 20 59 48;
+    --status-success-text: 145 239 198;
+    --status-warning-bg: 65 48 22;
+    --status-warning-text: 253 214 133;
+    --status-danger-bg: 73 34 45;
+    --status-danger-text: 255 176 184;
+    --status-closed-bg: 39 52 72;
+    --status-closed-text: 208 220 236;
 }
+
+html.dark :is(main, form) :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+    background-color: rgb(var(--surface));
+    color: rgb(var(--on-surface));
+    border-color: rgb(var(--outline));
+}
+
+html.dark main :is(.bg-white, .bg-gray-50, .bg-slate-50) { background-color: rgb(var(--surface)); }
+html.dark main :is(.bg-gray-100, .bg-gray-200, .bg-slate-100) { background-color: rgb(var(--surface-subtle)); }
+html.dark main :is(.text-gray-900, .text-slate-900) { color: rgb(var(--on-surface)); }
+html.dark main :is(.text-gray-500, .text-gray-600, .text-slate-500, .text-slate-600) { color: rgb(var(--on-surface-muted)); }
+html.dark :is(.bg-primary, .bg-accent).text-white { color: rgb(var(--on-primary)); }
+html.dark :is(.bg-primary, .bg-accent).text-white .text-white { color: rgb(var(--on-primary)); }
+html.dark .text-red-600 { color: rgb(var(--danger-text)); }
+html.dark .error { background: rgb(var(--status-danger-bg)); color: rgb(var(--status-danger-text)); }
+html.dark .success { background: rgb(var(--status-success-bg)); color: rgb(var(--status-success-text)); }
+html.dark main .bg-blue-50 { background: rgb(var(--status-open-bg)); }
+html.dark main .bg-green-50 { background: rgb(var(--status-success-bg)); }
+html.dark main .bg-amber-50 { background: rgb(var(--status-warning-bg)); }
+html.dark main .bg-red-50 { background: rgb(var(--status-danger-bg)); }
+
+:focus-visible {
+    outline: 2px solid #4688db;
+    outline-offset: 3px;
+}
+
+.workspace-link {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    gap: .625rem;
+    border-radius: .5rem;
+    padding: .5rem .75rem;
+    color: #cbd5e1;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.workspace-link:hover { background: #334155; color: #fff; }
+.workspace-link[aria-current="page"] { background: #284b76; color: #fff; }
+
+.workspace-drawer {
+    inset: 0 auto 0 0;
+    margin: 0;
+    width: min(19rem, 90vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+}
+
+.workspace-drawer[open] { display: flex; flex-direction: column; }
+.workspace-drawer::backdrop { background: rgb(2 8 23 / .65); }
+body.menu-open { overflow: hidden; }
+main .overflow-x-auto { max-width: 100%; }
+main :is(input, select, textarea) { min-width: 0; }

@@ -5,7 +5,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = ProductionRoles.PurchasingUsers)]
 [Route("satin-alma")]
 public sealed class PurchasingController(PurchasingService service, CompanyService companyService, ProductService productService, StockService stockService) : Controller
 {

@@ -58,18 +58,21 @@
                             <td class="px-4 py-3 text-right tabular-nums">@p.Quantity.ToString("N2")</td>
                             <td class="px-4 py-3 text-right tabular-nums">@p.UnitPrice.ToString("N4")</td>
                             <td class="px-4 py-3">
-                                <div class="flex items-center gap-2">
-                                    <form asp-action="Approve" asp-route-id="@p.Id" method="post" class="flex items-center gap-1">
-                                        <input name="miktar" type="number" step="0.000001" placeholder="@p.Quantity.ToString("N2")"
-                                               class="w-24 rounded border border-outline bg-white px-2 py-1 text-xs tabular-nums">
-                                        <button type="submit" class="px-3 py-1 rounded bg-success text-white text-xs font-medium hover:bg-success/90 transition-colors">Onayla</button>
-                                    </form>
-                                    <form asp-action="Reject" asp-route-id="@p.Id" method="post" class="flex items-center gap-1">
-                                        <input name="sebep" type="text" placeholder="Sebep" maxlength="500"
-                                               class="w-32 rounded border border-outline bg-white px-2 py-1 text-xs">
-                                        <button type="submit" class="px-3 py-1 rounded bg-danger text-white text-xs font-medium hover:bg-danger/90 transition-colors">Reddet</button>
-                                    </form>
-                                </div>
+                                @if (User.HasAnyRole(ProductionRoles.StockEditors))
+                                {
+                                    <div class="flex items-center gap-2">
+                                        <form asp-action="Approve" asp-route-id="@p.Id" method="post" class="flex items-center gap-1">
+                                            <input name="miktar" type="number" step="0.000001" placeholder="@p.Quantity.ToString("N2")"
+                                                   class="w-24 rounded border border-outline bg-white px-2 py-1 text-xs tabular-nums">
+                                            <button type="submit" class="px-3 py-1 rounded bg-success text-white text-xs font-medium hover:bg-success/90 transition-colors">Onayla</button>
+                                        </form>
+                                        <form asp-action="Reject" asp-route-id="@p.Id" method="post" class="flex items-center gap-1">
+                                            <input name="sebep" type="text" placeholder="Sebep" maxlength="500"
+                                                   class="w-32 rounded border border-outline bg-white px-2 py-1 text-xs">
+                                            <button type="submit" class="px-3 py-1 rounded bg-danger text-white text-xs font-medium hover:bg-danger/90 transition-colors">Reddet</button>
+                                        </form>
+                                    </div>
+                                }
                             </td>
                         </tr>
                     }

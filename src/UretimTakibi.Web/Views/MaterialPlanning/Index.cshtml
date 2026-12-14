@@ -1,0 +1,122 @@
+@model UretimTakibi.Web.Models.MrpPageModel
+@using System.Globalization
+@using UretimTakibi.Web.Models
+@{
+    ViewData["Title"] = "Malzeme İhtiyaç Planı";
+    var culture = CultureInfo.GetCultureInfo("tr-TR");
+}
+
+<div class="mx-auto max-w-7xl space-y-6">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <h1 class="text-2xl font-display font-bold">Malzeme İhtiyaç Planı</h1>
+        <a asp-action="Materials" class="rounded-lg border border-outline px-4 py-2 text-sm font-medium text-primary">
+            Temin Ayarları
+        </a>
+    </div>
+
+    <form asp-action="Index" method="get" class="flex flex-wrap items-end gap-3 rounded-xl border border-outline bg-white p-4">
+        <div>
+            <label for="bitis" class="mb-1 block text-sm font-medium">Plan Bitiş Tarihi</label>
+            <input id="bitis" name="bitis" type="date" value="@Model.Through?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   class="rounded-lg border border-outline px-3 py-2 text-sm" />
+        </div>
+        <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white">İhtiyacı Hesapla</button>
+    </form>
+
+    @if (Model.Error is { } error)
+    {
+        <p role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">@error</p>
+    }
+    @if (Model.Plan is { } plan)
+    {
+        @if (plan.DemandCount == 0)
+        {
+            <p class="rounded-xl border border-outline bg-white p-5 text-sm text-on-surface-muted">
+                Seçilen tarihe kadar sevk bekleyen onaylı sipariş bulunamadı.
+            </p>
+        }
+        else
+        {
+            <p class="text-sm text-on-surface-muted">
+                @plan.DemandCount.ToString("N0", culture) açık sipariş kalemi hesaplandı. Başlangıç bakiyesi aktif depolardan alınır.
+            </p>
+        }
+
+        @if (plan.MissingBoms.Count > 0)
+        {
+            <section aria-labelledby="incomplete-plan" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
+                <h2 id="incomplete-plan" class="text-sm font-semibold">Eksik ürün ağacı</h2>
+                <p class="mt-1 text-sm">Aşağıdaki açık miktarların hammadde ihtiyacı hesaplanamadı.</p>
+                <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+                    @foreach (var item in plan.MissingBoms)
+                    {
+                        <li>@item.Code · @item.Name · @item.UncoveredQuantity.ToString("0.######", culture) @MrpPresentation.UnitLabel(item.Unit) · @item.NeededOn.ToString("dd.MM.yyyy", culture)</li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (plan.Requirements.Count == 0 && plan.DemandCount > 0 && plan.MissingBoms.Count == 0)
+        {
+            <p class="rounded-xl border border-outline bg-white p-5 text-sm text-on-surface-muted">
+                Açık siparişler mamul veya yarı mamul stoğundan karşılanabiliyor.
+            </p>
+        }
+        @if (plan.Requirements.Count > 0)
+        {
+            <div class="overflow-x-auto rounded-xl border border-outline bg-white">
+                <table class="w-full text-sm">
+                    <caption class="sr-only">Tarih ve hammadde bazında malzeme ihtiyaçları</caption>
+                    <thead class="bg-surface-subtle text-left">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">Hammadde</th>
+                            <th scope="col" class="px-4 py-3">İhtiyaç Tarihi</th>
+                            <th scope="col" class="px-4 py-3 text-right">Brüt</th>
+                            <th scope="col" class="px-4 py-3 text-right">Karşılanan</th>
+                            <th scope="col" class="px-4 py-3 text-right">Net</th>
+                            <th scope="col" class="px-4 py-3 text-right">Alım Önerisi</th>
+                            <th scope="col" class="px-4 py-3">Sipariş Tarihi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline">
+                        @foreach (var row in plan.Requirements)
+                        {
+                            <tr>
+                                <th scope="row" class="px-4 py-3 text-left font-medium">
+                                    <a asp-action="Materials" asp-route-malzemeId="@row.MaterialId" class="text-primary hover:underline">@row.Code</a>
+                                    <span class="block text-xs font-normal text-on-surface-muted">@row.Name · @MrpPresentation.UnitLabel(row.Unit)</span>
+                                </th>
+                                <td class="whitespace-nowrap px-4 py-3">@row.NeededOn.ToString("dd.MM.yyyy", culture)</td>
+                                <td class="px-4 py-3 text-right tabular-nums">@row.GrossQuantity.ToString("0.######", culture)</td>
+                                <td class="px-4 py-3 text-right tabular-nums">@row.CoveredQuantity.ToString("0.######", culture)</td>
+                                <td class="px-4 py-3 text-right tabular-nums">@row.NetQuantity.ToString("0.######", culture)</td>
+                                <td class="px-4 py-3 text-right font-semibold tabular-nums">@row.PurchaseQuantity.ToString("0.######", culture)</td>
+                                <td class="whitespace-nowrap px-4 py-3">
+                                    @if (row.OrderBy is { } date)
+                                    {
+                                        <span>@date.ToString("dd.MM.yyyy", culture)</span>
+                                        @if (date < plan.Today)
+                                        {
+                                            <span class="ml-1 text-xs font-medium text-red-700">Gecikmiş</span>
+                                        }
+                                    }
+                                    else if (row.PurchaseQuantity > 0)
+                                    {
+                                        <a asp-action="Materials" asp-route-malzemeId="@row.MaterialId" class="text-xs text-primary hover:underline">
+                                            @(row.ProcurementLeadDays.HasValue ? "Temin süresini kontrol et" : "Temin süresi gir")
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span>—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-xs text-on-surface-muted">Karşılanan miktar, mevcut stok ile önceki tarihlerin alım önerilerinden artan planlı miktarı içerir.</p>
+        }
+    }
+</div>

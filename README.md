@@ -19,6 +19,18 @@ dotnet run --project src/UretimTakibi.Web -- --urls http://localhost:5164
 
 `http://localhost:5164` adresine gir. Kullanıcılar `operator`, `kalite` ve `vardiya`, kurulumda belirlediğin demo parolasını kullanır. Demo verisi yalnızca Development ortamında ve açıkça etkinleştirildiğinde yüklenir.
 
+## ERP erişimi ve arayüz
+
+| Demo hesabı | Rol | Modül |
+| --- | --- | --- |
+| `satis` | Satış Yöneticisi | Satış siparişleri, sevkiyat ve satış faturası |
+| `satinalma` | Satın Alma | Satın alma, mal kabul ve stok işlemleri |
+| `muhasebe` | Muhasebe | Tahsilat, ödeme, banka ve cari ekstre |
+| `planlama` | Üretim Planlama | MRP çalıştırma, malzeme ihtiyacı ve üretim emirleri |
+| `yonetici` | Yönetici | Yönetici paneli ve ERP modülleri |
+
+Tüm demo hesapları kurulumda tanımlanan demo parolasını kullanır. ERP rollerine geçirilen mevcut kullanıcılar yeni rollerin oturuma yansıması için tekrar giriş yapar. Gerekli izinler sayfaların ve işlemlerin sunucu tarafında denetlenir. Üst çubuktaki tema düğmesi tarayıcı tercihine göre açık veya koyu görünüm seçer. Dar ekranda menü başlıktaki düğme ile açılır ve Esc ile kapanır.
+
 ## İlk akışı dene
 
 1. `operator` ile giriş yapıp `UE-024` emrini aç. `SAC-012` seçip onayla. `PL-UE-024-001` oluşur.
@@ -192,3 +204,15 @@ Uygulama hesabıyla `--refresh-reporting` komutunu çalıştırdıktan sonra Pow
 [Tasarım brief’i](reporting/power-bi/TASARIM-BRIEFI.md) ekran düzenini ve kabul örneğini tarif eder. [Sentetik örnek CSV’ler](reporting/power-bi/ornek-veri) ile [tasarım önizlemesi](reporting/power-bi/onizleme.png) depoda bulunur. PBIP yenilemesinde kaynak olarak SQL Server kullanılır.
 
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.
+
+### ERP özet raporu
+
+[ErpOzet.pbip](reporting/power-bi/ErpOzet.pbip) dosyasını Power BI Desktop’ta aç. **ERP Operasyon** sayfasında açık satış ve satın alma siparişleri, stok rezervasyonları ve ERP üretim emirleri bulunur. **ERP Finans** sayfasında cari bakiye (borç eksi alacak) ve aktif banka hesaplarının para birimi bazında bakiyesi görünür. Miktarlar kendi ölçü birimiyle, banka bakiyeleri kendi para birimiyle gösterilir.
+
+Migration, `reporting` şemasında altı ERP görünümü ve `reporting_erp_reader` veritabanı rolü oluşturur. SQL yöneticisi bu role rapora ayrılmış bir veritabanı kullanıcısı ekler. Uygulamadaki ERP rolleri SQL rapor rolünden bağımsızdır. Power Query’de `SqlServer` ve `SqlDatabaseName` parametrelerini ayarlayıp **Yenile** seç. ERP raporu güncel SQL görünümlerinden **Import** yapar. Finans verisi içerdiği için rapora ve Power BI Service semantik modeline erişimi yetkili kullanıcılarla sınırla.
+
+```sql
+ALTER ROLE [reporting_erp_reader] ADD MEMBER [PowerBiErp];
+```
+
+`PowerBiErp` önceden oluşturulmuş bir veritabanı kullanıcısının örnek adıdır. `pwsh -File scripts/Validate-PowerBiProject.ps1` komutu iki Power BI projesini kontrol eder.

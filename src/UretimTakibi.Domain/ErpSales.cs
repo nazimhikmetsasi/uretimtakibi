@@ -62,7 +62,16 @@ public sealed class Shipment
     public SalesOrder SalesOrder { get; init; } = null!;
     public Guid WarehouseId { get; init; }
     public Warehouse Warehouse { get; init; } = null!;
+    public Guid? PlanRequestId { get; init; }
+    public DateOnly? PlannedFor { get; init; }
     public DateTimeOffset ShipmentDate { get; set; }
+    public string? DispatchedBy { get; set; }
+    public DateTimeOffset? CancelledAt { get; set; }
+    public string? CancelledBy { get; set; }
+    public string? RecipientName { get; set; }
+    public string? RecipientAddress { get; set; }
+    public string? DispatchWarehouseName { get; set; }
+    public string? DispatchWarehouseLocation { get; set; }
     public string? DocumentNo { get; set; }
     public ShipmentStatus Status { get; set; } = ShipmentStatus.Planned;
     public string? Notes { get; set; }
@@ -79,6 +88,9 @@ public sealed class ShipmentLine
     public Guid ProductId { get; init; }
     public Product Product { get; init; } = null!;
     public decimal Quantity { get; set; }
+    public string? DispatchProductCode { get; set; }
+    public string? DispatchProductName { get; set; }
+    public ProductUnit? DispatchUnit { get; set; }
 }
 
 public sealed class SalesInvoice
@@ -97,8 +109,8 @@ public sealed class SalesInvoice
     public DateTimeOffset CreatedAt { get; init; }
     public List<SalesInvoiceLine> Lines { get; init; } = [];
 
-    public decimal TotalBeforeVat => Lines.Sum(l => l.Quantity * l.NetUnitPrice);
-    public decimal TotalDiscount => Lines.Sum(l => l.Quantity * l.UnitPrice * l.DiscountRate);
+    public decimal TotalBeforeVat => Lines.Sum(l => l.NetAmount);
+    public decimal TotalDiscount => Lines.Sum(l => l.DiscountAmount);
     public decimal TotalVat => Lines.Sum(l => l.VatAmount);
     public decimal GrandTotal => TotalBeforeVat + TotalVat;
 }
@@ -115,6 +127,8 @@ public sealed class SalesInvoiceLine
     public decimal VatRate { get; set; }
 
     public decimal NetUnitPrice => UnitPrice * (1 - DiscountRate);
-    public decimal VatAmount => Quantity * NetUnitPrice * VatRate;
-    public decimal LineTotal => Quantity * NetUnitPrice + VatAmount;
+    public decimal NetAmount => decimal.Round(Quantity * NetUnitPrice, 2, MidpointRounding.AwayFromZero);
+    public decimal DiscountAmount => decimal.Round(Quantity * UnitPrice, 2, MidpointRounding.AwayFromZero) - NetAmount;
+    public decimal VatAmount => decimal.Round(NetAmount * VatRate, 2, MidpointRounding.AwayFromZero);
+    public decimal LineTotal => NetAmount + VatAmount;
 }

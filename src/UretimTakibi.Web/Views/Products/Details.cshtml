@@ -13,10 +13,13 @@
             <a asp-action="Index" class="text-sm text-on-surface-muted hover:text-primary">&larr; Ürünler</a>
             <h1 class="text-2xl font-display font-bold mt-1">@Model.Code — @Model.Name</h1>
         </div>
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-outline text-sm font-medium hover:bg-surface-subtle transition-colors">
-            <span class="material-symbols-outlined text-[18px]">edit</span>
-            Düzenle
-        </a>
+        @if (User.HasAnyRole(ProductionRoles.MaterialPlanners))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-outline text-sm font-medium hover:bg-surface-subtle transition-colors">
+                <span class="material-symbols-outlined text-[18px]">edit</span>
+                Düzenle
+            </a>
+        }
     </div>
 
     @if (TempData["Success"] is string success)
@@ -124,7 +127,7 @@
     </div>
 
     <!-- New BOM Form (only for Finished/SemiFinished) -->
-    @if (Model.Type != ProductType.RawMaterial && components.Count > 0)
+    @if (User.HasAnyRole(ProductionRoles.MaterialPlanners) && Model.Type != ProductType.RawMaterial && components.Count > 0)
     {
         <div class="rounded-xl border border-outline bg-white p-6">
             <h2 class="text-lg font-display font-semibold mb-4">Yeni BOM Sürümü</h2>

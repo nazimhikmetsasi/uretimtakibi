@@ -4,7 +4,7 @@ using UretimTakibi.Application;
 
 namespace UretimTakibi.Web.Controllers;
 
-[Authorize, Route("dashboard")]
+[Authorize(Roles = ProductionRoles.Yonetici), Route("dashboard")]
 public sealed class DashboardController(DashboardService dashboardService) : Controller
 {
     [HttpGet("")]

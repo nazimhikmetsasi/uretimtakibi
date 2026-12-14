@@ -4,11 +4,11 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Infrastructure;
 
-public sealed class SqlDashboardRepository(ProductionDbContext db) : IDashboardRepository
+public sealed class SqlDashboardRepository(ProductionDbContext db, TimeProvider clock) : IDashboardRepository
 {
     public async Task<decimal> GetTodayProductionAsync(CancellationToken token)
     {
-        var today = new DateTimeOffset(DateTimeOffset.UtcNow.Date, TimeSpan.Zero);
+        var today = StartOfDay(clock.GetUtcNow());
         var tomorrow = today.AddDays(1);
         return await db.Set<ProductionOrder>()
             .Where(o => o.Status == ProductionOrderStatus.Completed && o.ActualEnd >= today && o.ActualEnd < tomorrow)
@@ -17,7 +17,7 @@ public sealed class SqlDashboardRepository(ProductionDbContext db) : IDashboardR
 
     public async Task<decimal> GetWeeklyOeeAsync(CancellationToken token)
     {
-        var weekAgo = DateTimeOffset.UtcNow.AddDays(-7);
+        var weekAgo = clock.GetUtcNow().AddDays(-7);
         var shifts = await db.Set<ReportingShift>()
             .Where(s => s.StartsAt >= weekAgo && s.Oee.HasValue)
             .ToListAsync(token);
@@ -44,7 +44,7 @@ public sealed class SqlDashboardRepository(ProductionDbContext db) : IDashboardR
 
     public async Task<(int Count, decimal Amount)> GetOverdueReceivablesAsync(CancellationToken token)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = clock.GetUtcNow();
         var overdue = await db.Set<CariTransaction>()
             .Where(t => t.DueDate.HasValue && t.DueDate < now && t.Debit > 0)
             .ToListAsync(token);
@@ -52,26 +52,27 @@ public sealed class SqlDashboardRepository(ProductionDbContext db) : IDashboardR
     }
 
     public async Task<decimal> GetTotalBankBalanceAsync(CancellationToken token) =>
-        await db.Set<BankAccount>().Where(b => b.IsActive).SumAsync(b => b.Balance, token);
+        await db.Set<BankAccount>().Where(b => b.IsActive && b.Currency == "TRY").SumAsync(b => b.Balance, token);
 
     public async Task<IReadOnlyList<DailyProductionStat>> GetDailyProductionAsync(int days, CancellationToken token)
     {
-        var from = new DateTimeOffset(DateTimeOffset.UtcNow.AddDays(-days).Date, TimeSpan.Zero);
+        var from = StartOfDay(clock.GetUtcNow()).AddDays(1 - days);
+        var until = from.AddDays(days);
         var orders = await db.Set<ProductionOrder>()
-            .Where(o => o.Status == ProductionOrderStatus.Completed && o.ActualEnd >= from)
+            .Where(o => o.Status == ProductionOrderStatus.Completed && o.ActualEnd >= from && o.ActualEnd < until)
             .ToListAsync(token);
 
         return Enumerable.Range(0, days)
             .Select(i => DateOnly.FromDateTime(from.Date.AddDays(i)))
             .Select(date => new DailyProductionStat(date,
-                orders.Where(o => DateOnly.FromDateTime(o.ActualEnd!.Value.Date) == date)
+                orders.Where(o => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(o.ActualEnd!.Value, ShiftSchedulingService.TimeZone).Date) == date)
                     .Sum(o => o.CompletedQuantity)))
             .ToList();
     }
 
     public async Task<IReadOnlyList<OeeTrend>> GetOeeTrendAsync(int days, CancellationToken token)
     {
-        var from = DateTimeOffset.UtcNow.AddDays(-days);
+        var from = clock.GetUtcNow().AddDays(-days);
         var shifts = await db.Set<ReportingShift>()
             .Where(s => s.StartsAt >= from && s.Oee.HasValue)
             .OrderBy(s => s.StartsAt)
@@ -85,14 +86,15 @@ public sealed class SqlDashboardRepository(ProductionDbContext db) : IDashboardR
 
     public async Task<IReadOnlyList<TopProduct>> GetTopProductsAsync(int count, CancellationToken token)
     {
-        var weekAgo = DateTimeOffset.UtcNow.AddDays(-7);
+        var weekAgo = clock.GetUtcNow().AddDays(-7);
         return await db.Set<ProductionOrder>()
             .Where(o => o.Status == ProductionOrderStatus.Completed && o.ActualEnd >= weekAgo)
-            .Include(o => o.Product)
             .GroupBy(o => new { o.Product.Code, o.Product.Name })
-            .Select(g => new TopProduct(g.Key.Code, g.Key.Name, g.Sum(o => o.CompletedQuantity)))
+            .Select(g => new { g.Key.Code, g.Key.Name, Quantity = g.Sum(o => o.CompletedQuantity) })
             .OrderByDescending(x => x.Quantity)
+            .ThenBy(x => x.Code)
             .Take(count)
+            .Select(x => new TopProduct(x.Code, x.Name, x.Quantity))
             .ToListAsync(token);
     }
 
@@ -100,7 +102,14 @@ public sealed class SqlDashboardRepository(ProductionDbContext db) : IDashboardR
         await db.Set<StockBalance>()
             .Join(db.Set<Product>(), b => b.ProductId, p => p.Id, (b, p) => new { b, p })
             .Where(x => x.p.MinStockLevel.HasValue && x.b.Quantity < x.p.MinStockLevel.Value)
+            .OrderBy(x => x.b.Quantity)
+            .ThenBy(x => x.p.Code)
             .Select(x => new StockAlert(x.p.Code, x.p.Name, x.b.Quantity, x.p.MinStockLevel!.Value))
-            .OrderBy(x => x.CurrentStock)
             .ToListAsync(token);
+
+    private static DateTimeOffset StartOfDay(DateTimeOffset instant)
+    {
+        var local = TimeZoneInfo.ConvertTime(instant, ShiftSchedulingService.TimeZone);
+        return new DateTimeOffset(local.Date, local.Offset);
+    }
 }

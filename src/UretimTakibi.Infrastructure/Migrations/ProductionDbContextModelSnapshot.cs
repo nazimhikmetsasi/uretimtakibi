@@ -511,6 +511,10 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("District")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -1092,6 +1096,7 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<int>("Type")
@@ -1142,10 +1147,17 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasPrecision(18, 6)
                         .HasColumnType("decimal(18,6)");
 
+                    b.Property<decimal?>("MinimumPurchaseQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<int?>("ProcurementLeadDays")
+                        .HasColumnType("int");
 
                     b.Property<int>("Type")
                         .HasColumnType("int");
@@ -1718,7 +1730,6 @@ namespace UretimTakibi.Infrastructure.Migrations
             modelBuilder.Entity("UretimTakibi.Domain.SalesInvoice", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("CreatedAt")
@@ -1773,7 +1784,6 @@ namespace UretimTakibi.Infrastructure.Migrations
             modelBuilder.Entity("UretimTakibi.Domain.SalesInvoiceLine", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("DiscountRate")
@@ -1810,7 +1820,6 @@ namespace UretimTakibi.Infrastructure.Migrations
             modelBuilder.Entity("UretimTakibi.Domain.SalesOrder", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset?>("ApprovedAt")
@@ -1862,7 +1871,6 @@ namespace UretimTakibi.Infrastructure.Migrations
             modelBuilder.Entity("UretimTakibi.Domain.SalesOrderLine", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("DiscountRate")
@@ -2020,14 +2028,32 @@ namespace UretimTakibi.Infrastructure.Migrations
             modelBuilder.Entity("UretimTakibi.Domain.Shipment", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CancelledBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("CreatedBy")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DispatchWarehouseLocation")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("DispatchWarehouseName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("DispatchedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -2038,6 +2064,20 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("PlanRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("PlannedFor")
+                        .HasColumnType("date");
+
+                    b.Property<string>("RecipientAddress")
+                        .HasMaxLength(582)
+                        .HasColumnType("nvarchar(582)");
+
+                    b.Property<string>("RecipientName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<Guid>("SalesOrderId")
                         .HasColumnType("uniqueidentifier");
@@ -2058,6 +2098,10 @@ namespace UretimTakibi.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PlanRequestId")
+                        .IsUnique()
+                        .HasFilter("[PlanRequestId] IS NOT NULL");
+
                     b.HasIndex("SalesOrderId");
 
                     b.HasIndex("ShipmentNo")
@@ -2071,8 +2115,18 @@ namespace UretimTakibi.Infrastructure.Migrations
             modelBuilder.Entity("UretimTakibi.Domain.ShipmentLine", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DispatchProductCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("DispatchProductName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int?>("DispatchUnit")
+                        .HasColumnType("int");
 
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uniqueidentifier");
@@ -2110,6 +2164,15 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.Property<decimal>("Quantity")
                         .HasPrecision(18, 6)
                         .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal>("ReservedQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<decimal>("UnitCost")
                         .HasPrecision(18, 4)
@@ -2262,6 +2325,12 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("RequiresInventoryControl")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("SalesOrderLineId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("ShiftId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2286,12 +2355,91 @@ namespace UretimTakibi.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
+                    b.HasIndex("SalesOrderLineId")
+                        .IsUnique()
+                        .HasFilter("[SalesOrderLineId] IS NOT NULL");
+
                     b.HasIndex("ShiftId");
 
                     b.ToTable("WorkOrders", null, t =>
                         {
                             t.HasCheckConstraint("CK_WorkOrders_TargetQuantity", "[TargetQuantity] > 0");
                         });
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.WorkOrderInventory", b =>
+                {
+                    b.Property<Guid>("WorkOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("BomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("FinishedUnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("LaborCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("MaterialCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTimeOffset?>("PostedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<long>("PostedGood")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PostedProcessed")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("ReservedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("WorkOrderId");
+
+                    b.HasIndex("BomId");
+
+                    b.HasIndex("WarehouseId");
+
+                    b.ToTable("WorkOrderInventories", "erp");
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.WorkOrderMaterialReservation", b =>
+                {
+                    b.Property<Guid>("WorkOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("PlannedQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal>("PostedQuantity")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal>("QuantityPerUnit")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal?>("UnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("WorkOrderId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("WorkOrderMaterialReservations", "erp");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -2981,6 +3129,11 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("UretimTakibi.Domain.SalesOrderLine", null)
+                        .WithOne()
+                        .HasForeignKey("UretimTakibi.Domain.WorkOrder", "SalesOrderLineId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("UretimTakibi.Domain.Shift", "Shift")
                         .WithMany()
                         .HasForeignKey("ShiftId")
@@ -2992,6 +3145,45 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.Navigation("Product");
 
                     b.Navigation("Shift");
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.WorkOrderInventory", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.BomHeader", null)
+                        .WithMany()
+                        .HasForeignKey("BomId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("UretimTakibi.Domain.Warehouse", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UretimTakibi.Domain.WorkOrder", null)
+                        .WithOne("Inventory")
+                        .HasForeignKey("UretimTakibi.Domain.WorkOrderInventory", "WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.WorkOrderMaterialReservation", b =>
+                {
+                    b.HasOne("UretimTakibi.Domain.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UretimTakibi.Domain.WorkOrderInventory", null)
+                        .WithMany("Materials")
+                        .HasForeignKey("WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
                 });
 
             modelBuilder.Entity("UretimTakibi.Domain.BankAccount", b =>
@@ -3086,7 +3278,14 @@ namespace UretimTakibi.Infrastructure.Migrations
 
             modelBuilder.Entity("UretimTakibi.Domain.WorkOrder", b =>
                 {
+                    b.Navigation("Inventory");
+
                     b.Navigation("PartLots");
+                });
+
+            modelBuilder.Entity("UretimTakibi.Domain.WorkOrderInventory", b =>
+                {
+                    b.Navigation("Materials");
                 });
 #pragma warning restore 612, 618
         }

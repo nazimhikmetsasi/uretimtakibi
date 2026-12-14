@@ -22,6 +22,13 @@ public sealed class AccountController(SignInManager<IdentityUser> signIn) : Cont
         return View(form);
     }
 
+    [Authorize, HttpGet("/oturum/yetki-yok")]
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        return View();
+    }
+
     [Authorize, HttpPost("/oturum/kapat")]
     public async Task<IActionResult> Logout()
     {

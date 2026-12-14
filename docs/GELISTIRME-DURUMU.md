@@ -1,5 +1,15 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — ERP rolleri, responsive arayüz ve Power BI
+
+- Satış Yöneticisi, Satın Alma, Muhasebe, Üretim Planlama ve Yönetici rolleri. Geçiş, eski ERP rol üyeliklerini ve rol claim kayıtlarını korur.
+- Ortak masaüstü ve mobil navigasyon, kalıcı tema seçimi ve tema uyumlu yönetici grafikleri.
+- Depo rezervasyonları, açık siparişler, ERP üretim emirleri, cari ve banka bakiyeleri için `ErpOzet.pbip`. Altı SQL görünümü ve ayrı salt okunur rapor rolü.
+- Çift satış migration kaydı ile üst üste gelen sevkiyat kodu uzlaştırıldı. MES bağlantısı, sevk planlama ve UBL-TR taslak çıktısı korunarak paketler birleştirildi.
+- Doğrulama için ayrılan SQL Server veritabanında migration zinciri, eski rol atamaları ve iki rapor rolünün erişim sınırları test edildi.
+- Yönetici panelinin SQL sorguları ve tema davranışı masaüstü ve 390 px mobil tarayıcıda, rol erişimleri demo hesaplarıyla doğrulandı. 132 .NET testi ve 10 Power BI dosya kontrolü geçti.
+- Kullanıcı `git add`, `git commit` ve `git push` adımlarını kendi çalıştırır.
+
 ## 14 Aralık 2026 — ERP demo verisi
 
 - DemoData.SeedErpDataAsync: tüm ERP modülleri için kapsamlı demo seed.

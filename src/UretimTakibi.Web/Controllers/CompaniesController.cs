@@ -5,7 +5,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = ProductionRoles.CompanyUsers)]
 [Route("firmalar")]
 public sealed class CompaniesController(CompanyService service) : Controller
 {

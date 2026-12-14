@@ -9,6 +9,11 @@
         </a>
     </div>
 
+    <nav aria-label="Satış işlemleri" class="flex flex-wrap gap-4 text-sm">
+        <a asp-action="Shipments" class="text-primary hover:underline">Sevkiyatlar</a>
+        <a asp-action="Invoices" class="text-primary hover:underline">Satış Faturaları</a>
+    </nav>
+
     @if (TempData["Success"] is string success)
     {
         <div class="px-4 py-3 rounded-lg bg-success/10 text-success text-sm">@success</div>

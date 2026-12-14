@@ -38,6 +38,8 @@ builder.Services.AddScoped<ISalesRepository, SqlSalesRepository>();
 builder.Services.AddScoped<SalesService>();
 builder.Services.AddScoped<IMrpRepository, SqlMrpRepository>();
 builder.Services.AddScoped<MrpService>();
+builder.Services.AddScoped<IMaterialPlanningRepository, SqlMaterialPlanningRepository>();
+builder.Services.AddScoped<MaterialPlanningService>();
 builder.Services.AddScoped<IFinanceRepository, SqlFinanceRepository>();
 builder.Services.AddScoped<FinanceService>();
 builder.Services.AddScoped<IDashboardRepository, SqlDashboardRepository>();
@@ -47,7 +49,11 @@ ErpDispatch.Configure(builder.Services, builder.Configuration);
 builder.Services.AddIdentity<IdentityUser, IdentityRole>().AddEntityFrameworkStores<ProductionDbContext>();
 builder.Services.AddAuthentication()
     .AddScheme<AuthenticationSchemeOptions, ErpKeyAuthentication>(ErpKeyAuthentication.SchemeName, _ => { });
-builder.Services.ConfigureApplicationCookie(options => options.LoginPath = "/oturum");
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/oturum";
+    options.AccessDeniedPath = "/oturum/yetki-yok";
+});
 builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
 
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;

@@ -1,3 +1,7 @@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@using Microsoft.Extensions.Hosting
+@using Microsoft.Extensions.Configuration
 @model LoginForm
 @{
     ViewData["Title"] = "Oturum aç";
@@ -9,40 +13,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Oturum Aç · Üretim Takibi</title>
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-    <script>
-    tailwind.config = {
-        theme: {
-            extend: {
-                colors: {
-                    'primary': '#1E3A5F',
-                    'primary-hover': '#133155',
-                    'on-primary': '#FFFFFF',
-                    'on-surface': '#0F172A',
-                    'on-surface-muted': '#475569',
-                    'outline': '#CBD5E1',
-                    'background': '#F8FAFC',
-                    'surface': '#FFFFFF',
-                },
-                fontFamily: {
-                    'display': ['"Mulish"', 'sans-serif'],
-                    'body': ['"Instrument Sans"', 'sans-serif'],
-                },
-            },
-        },
-    };
-    </script>
-    <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-    <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; vertical-align: middle; }</style>
+    <partial name="_ThemeHead" />
 </head>
 <body class="bg-background text-on-surface font-body antialiased">
-    <div class="min-h-screen flex items-center justify-center p-4">
+    <div class="fixed right-4 top-4"><partial name="_ThemeToggle" /></div>
+    <div class="min-h-dvh flex items-center justify-center p-4 pt-16 sm:pt-12">
         <main class="w-full max-w-[920px] bg-surface border border-outline rounded-xl shadow-lg overflow-hidden grid grid-cols-1 md:grid-cols-2">
 
-            <section class="bg-primary text-on-primary p-8 md:p-10 flex flex-col justify-between gap-8 min-h-[200px] md:min-h-[520px]">
+            <section class="bg-sidebar text-white p-8 md:p-10 flex flex-col justify-between gap-8 min-h-[200px] md:min-h-[520px]">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-primary-hover flex items-center justify-center border border-white/20">
+                    <div class="w-10 h-10 rounded-lg bg-sidebar-hover flex items-center justify-center border border-white/20">
                         <span class="material-symbols-outlined text-white text-[22px]">precision_manufacturing</span>
                     </div>
                     <span class="font-display font-bold text-lg">Üretim Takibi</span>
@@ -89,6 +69,14 @@
                         Giriş yap
                     </button>
                 </form>
+                @if (Environment.IsDevelopment() && Configuration.GetValue<bool>("Demo:Seed"))
+                {
+                    <details class="rounded-lg border border-outline bg-surface-subtle p-3 text-sm">
+                        <summary class="cursor-pointer font-semibold">Demo kullanıcıları</summary>
+                        <p class="mt-2 text-on-surface-muted">operator, kalite, vardiya, satis, satinalma, muhasebe, planlama, yonetici</p>
+                        <p class="mt-1 text-on-surface-muted">Kurulumda yapılandırılan demo parolasını kullanın.</p>
+                    </details>
+                }
             </section>
         </main>
     </div>

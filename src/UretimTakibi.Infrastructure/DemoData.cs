@@ -11,7 +11,17 @@ public static class DemoData
         ProductionDbContext database, RoleManager<IdentityRole> roles,
         UserManager<IdentityUser> users, string password, CancellationToken cancellationToken)
     {
-        foreach (var (name, role) in new[] { ("operator", ProductionRoles.Operator), ("kalite", ProductionRoles.Quality), ("vardiya", ProductionRoles.Supervisor) })
+        foreach (var (name, role) in new[]
+        {
+            ("operator", ProductionRoles.Operator),
+            ("kalite", ProductionRoles.Quality),
+            ("vardiya", ProductionRoles.Supervisor),
+            ("satis", ProductionRoles.Satis),
+            ("satinalma", ProductionRoles.SatinAlma),
+            ("muhasebe", ProductionRoles.Muhasebe),
+            ("planlama", ProductionRoles.UretimPlanlama),
+            ("yonetici", ProductionRoles.Yonetici)
+        })
         {
             if (!await roles.RoleExistsAsync(role))
                 Check(await roles.CreateAsync(new IdentityRole(role)));
@@ -28,16 +38,18 @@ public static class DemoData
 
         var supervisor = await users.FindByNameAsync("vardiya")
             ?? throw new InvalidOperationException("Demo vardiya sorumlusu oluşturulamadı.");
-        var existingShift = await database.WorkOrders.Where(order => order.Number == "UE-024")
-            .Select(order => (Guid?)order.ShiftId).SingleOrDefaultAsync(cancellationToken);
-        if (existingShift is { } shiftId)
+        var existingOrder = await database.WorkOrders.Where(order => order.Number == "UE-024")
+            .Select(order => new { order.ShiftId, order.Product }).SingleOrDefaultAsync(cancellationToken);
+        if (existingOrder is not null)
         {
+            var shiftId = existingOrder.ShiftId;
             if (!await database.Set<ShiftSupervisor>().AnyAsync(
                     assignment => assignment.ShiftId == shiftId && assignment.UserId == supervisor.Id, cancellationToken))
             {
                 database.Add(new ShiftSupervisor { ShiftId = shiftId, UserId = supervisor.Id });
                 await database.SaveChangesAsync(cancellationToken);
             }
+            await SeedErpDataAsync(database, existingOrder.Product, cancellationToken);
             return;
         }
 
@@ -107,14 +119,32 @@ public static class DemoData
         db.AddRange(rawSteel, rawPlastic, rawBolt, semiPart, finishedAssembly);
 
         // --- BOM ---
-        var bom1 = new BomHeader { Id = Guid.CreateVersion7(), ProductId = finishedAssembly.Id, Version = 1, ValidFrom = now.AddMonths(-6), CreatedAt = now, CreatedBy = "demo", Lines = {
+        var bom1 = new BomHeader
+        {
+            Id = Guid.CreateVersion7(),
+            ProductId = finishedAssembly.Id,
+            Version = 1,
+            ValidFrom = now.AddMonths(-6),
+            CreatedAt = now,
+            CreatedBy = "demo",
+            Lines = {
             new BomLine { Id = Guid.CreateVersion7(), ComponentId = semiPart.Id, Quantity = 2, SortOrder = 1 },
             new BomLine { Id = Guid.CreateVersion7(), ComponentId = rawBolt.Id, Quantity = 8, SortOrder = 2 },
             new BomLine { Id = Guid.CreateVersion7(), ComponentId = rawPlastic.Id, Quantity = 0.5m, SortOrder = 3 }
-        }};
-        var bom2 = new BomHeader { Id = Guid.CreateVersion7(), ProductId = semiPart.Id, Version = 1, ValidFrom = now.AddMonths(-6), CreatedAt = now, CreatedBy = "demo", Lines = {
+        }
+        };
+        var bom2 = new BomHeader
+        {
+            Id = Guid.CreateVersion7(),
+            ProductId = semiPart.Id,
+            Version = 1,
+            ValidFrom = now.AddMonths(-6),
+            CreatedAt = now,
+            CreatedBy = "demo",
+            Lines = {
             new BomLine { Id = Guid.CreateVersion7(), ComponentId = rawSteel.Id, Quantity = 1.2m, SortOrder = 1 }
-        }};
+        }
+        };
         db.AddRange(bom1, bom2);
 
         // --- Depolar + Stok ---
@@ -134,28 +164,90 @@ public static class DemoData
         // Stock alerts: rawSteel 420 < 500, rawPlastic 180 < 200, semiPart 85 < 100, finishedAssembly 35 < 50
 
         // --- Satın Alma Siparişleri ---
-        var po1 = new PurchaseOrder { Id = Guid.CreateVersion7(), OrderNo = "SA-2024-001", SupplierId = supplier1.Id, OrderDate = now.AddDays(-10), Status = PurchaseOrderStatus.Approved, RequestedBy = "demo", CreatedAt = now, Lines = {
-            new PurchaseOrderLine { Id = Guid.CreateVersion7(), ProductId = rawSteel.Id, Quantity = 1000m, UnitPrice = 32m, VatRate = 0.20m, SortOrder = 1 }
-        }};
-        var po2 = new PurchaseOrder { Id = Guid.CreateVersion7(), OrderNo = "SA-2024-002", SupplierId = supplier2.Id, OrderDate = now.AddDays(-5), Status = PurchaseOrderStatus.Approved, RequestedBy = "demo", CreatedAt = now, Lines = {
-            new PurchaseOrderLine { Id = Guid.CreateVersion7(), ProductId = rawPlastic.Id, Quantity = 500m, UnitPrice = 18m, VatRate = 0.20m, SortOrder = 1 }
-        }};
-        var po3 = new PurchaseOrder { Id = Guid.CreateVersion7(), OrderNo = "SA-2024-003", SupplierId = supplier1.Id, OrderDate = now.AddDays(-30), Status = PurchaseOrderStatus.Completed, RequestedBy = "demo", CreatedAt = now, Lines = {
-            new PurchaseOrderLine { Id = Guid.CreateVersion7(), ProductId = rawBolt.Id, Quantity = 5000m, UnitPrice = 1.5m, VatRate = 0.20m, ReceivedQuantity = 5000m, SortOrder = 1 }
-        }};
+        var po1 = new PurchaseOrder
+        {
+            Id = Guid.CreateVersion7(),
+            OrderNo = "SA-2024-001",
+            SupplierId = supplier1.Id,
+            OrderDate = now.AddDays(-10),
+            Status = PurchaseOrderStatus.Approved,
+            RequestedBy = "demo",
+            CreatedAt = now,
+            Lines = {
+            new PurchaseOrderLine { Id = Guid.CreateVersion7(), ProductId = rawSteel.Id, Quantity = 1000m, UnitPrice = 32m, VatRate = 0.20m, SortOrder = 0 }
+        }
+        };
+        var po2 = new PurchaseOrder
+        {
+            Id = Guid.CreateVersion7(),
+            OrderNo = "SA-2024-002",
+            SupplierId = supplier2.Id,
+            OrderDate = now.AddDays(-5),
+            Status = PurchaseOrderStatus.Approved,
+            RequestedBy = "demo",
+            CreatedAt = now,
+            Lines = {
+            new PurchaseOrderLine { Id = Guid.CreateVersion7(), ProductId = rawPlastic.Id, Quantity = 500m, UnitPrice = 18m, VatRate = 0.20m, SortOrder = 0 }
+        }
+        };
+        var po3 = new PurchaseOrder
+        {
+            Id = Guid.CreateVersion7(),
+            OrderNo = "SA-2024-003",
+            SupplierId = supplier1.Id,
+            OrderDate = now.AddDays(-30),
+            Status = PurchaseOrderStatus.Completed,
+            RequestedBy = "demo",
+            CreatedAt = now,
+            Lines = {
+            new PurchaseOrderLine { Id = Guid.CreateVersion7(), ProductId = rawBolt.Id, Quantity = 5000m, UnitPrice = 1.5m, VatRate = 0.20m, ReceivedQuantity = 5000m, SortOrder = 0 }
+        }
+        };
         db.AddRange(po1, po2, po3);
 
         // --- Satış Siparişleri ---
-        var so1 = new SalesOrder { Id = Guid.CreateVersion7(), OrderNo = "SS-2024-001", CustomerId = customer1.Id, OrderDate = now.AddDays(-7), RequestedDeliveryDate = now.AddDays(14), Status = SalesOrderStatus.Confirmed, CreatedBy = "demo", CreatedAt = now, Lines = {
-            new SalesOrderLine { Id = Guid.CreateVersion7(), ProductId = finishedAssembly.Id, Quantity = 100m, UnitPrice = 250m, VatRate = 0.20m, SortOrder = 1 }
-        }};
-        var so2 = new SalesOrder { Id = Guid.CreateVersion7(), OrderNo = "SS-2024-002", CustomerId = customer2.Id, OrderDate = now.AddDays(-3), RequestedDeliveryDate = now.AddDays(21), Status = SalesOrderStatus.Confirmed, CreatedBy = "demo", CreatedAt = now, Lines = {
-            new SalesOrderLine { Id = Guid.CreateVersion7(), ProductId = existingProduct.Id, Quantity = 200m, UnitPrice = 55m, VatRate = 0.20m, SortOrder = 1 },
-            new SalesOrderLine { Id = Guid.CreateVersion7(), ProductId = semiPart.Id, Quantity = 50m, UnitPrice = 85m, VatRate = 0.20m, SortOrder = 2 }
-        }};
-        var so3 = new SalesOrder { Id = Guid.CreateVersion7(), OrderNo = "SS-2024-003", CustomerId = customer1.Id, OrderDate = now.AddDays(-20), Status = SalesOrderStatus.PartiallyShipped, CreatedBy = "demo", CreatedAt = now, Lines = {
-            new SalesOrderLine { Id = Guid.CreateVersion7(), ProductId = finishedAssembly.Id, Quantity = 50m, UnitPrice = 250m, VatRate = 0.20m, ShippedQuantity = 30m, SortOrder = 1 }
-        }};
+        var so1 = new SalesOrder
+        {
+            Id = Guid.CreateVersion7(),
+            OrderNo = "SS-2024-001",
+            CustomerId = customer1.Id,
+            OrderDate = now.AddDays(-7),
+            RequestedDeliveryDate = now.AddDays(14),
+            Status = SalesOrderStatus.Confirmed,
+            CreatedBy = "demo",
+            CreatedAt = now,
+            Lines = {
+            new SalesOrderLine { Id = Guid.CreateVersion7(), ProductId = finishedAssembly.Id, Quantity = 100m, UnitPrice = 250m, VatRate = 0.20m, SortOrder = 0 }
+        }
+        };
+        var so2 = new SalesOrder
+        {
+            Id = Guid.CreateVersion7(),
+            OrderNo = "SS-2024-002",
+            CustomerId = customer2.Id,
+            OrderDate = now.AddDays(-3),
+            RequestedDeliveryDate = now.AddDays(21),
+            Status = SalesOrderStatus.Confirmed,
+            CreatedBy = "demo",
+            CreatedAt = now,
+            Lines = {
+            new SalesOrderLine { Id = Guid.CreateVersion7(), ProductId = existingProduct.Id, Quantity = 200m, UnitPrice = 55m, VatRate = 0.20m, SortOrder = 0 },
+            new SalesOrderLine { Id = Guid.CreateVersion7(), ProductId = semiPart.Id, Quantity = 50m, UnitPrice = 85m, VatRate = 0.20m, SortOrder = 1 }
+        }
+        };
+        var so3 = new SalesOrder
+        {
+            Id = Guid.CreateVersion7(),
+            OrderNo = "SS-2024-003",
+            CustomerId = customer1.Id,
+            OrderDate = now.AddDays(-20),
+            Status = SalesOrderStatus.PartiallyShipped,
+            CreatedBy = "demo",
+            CreatedAt = now,
+            Lines = {
+            new SalesOrderLine { Id = Guid.CreateVersion7(), ProductId = finishedAssembly.Id, Quantity = 50m, UnitPrice = 250m, VatRate = 0.20m, ShippedQuantity = 30m, SortOrder = 0 }
+        }
+        };
         db.AddRange(so1, so2, so3);
 
         // --- Üretim Emirleri ---
@@ -171,7 +263,13 @@ public static class DemoData
         for (int i = 6; i >= 0; i--)
         {
             var d = today.AddDays(-i);
-            var oee = 70m + (decimal)(rng.NextDouble() * 20);
+            const decimal plannedSeconds = 28800;
+            var availability = .88m + (decimal)(rng.NextDouble() * .09);
+            var performance = .82m + (decimal)(rng.NextDouble() * .13);
+            var good = 400 + rng.Next(100);
+            var scrap = rng.Next(20);
+            var quality = (decimal)good / (good + scrap);
+            var runSeconds = plannedSeconds * availability;
             db.Add(new ReportingShift
             {
                 ShiftId = Guid.CreateVersion7(),
@@ -183,15 +281,16 @@ public static class DemoData
                 EndsAt = new DateTimeOffset(d.ToDateTime(new TimeOnly(16, 0)), TimeSpan.FromHours(3)),
                 CalculatedAt = now,
                 RefreshStartedAt = now,
-                PlannedSeconds = 28800,
-                RunSeconds = 25000 + (decimal)(rng.NextDouble() * 3000),
-                DowntimeSeconds = 800 + (decimal)(rng.NextDouble() * 1000),
-                GoodQuantity = 400 + rng.Next(100),
-                ScrapQuantity = rng.Next(20),
-                Availability = oee / 100m + 0.05m,
-                Performance = oee / 100m,
-                Quality = 0.95m + (decimal)(rng.NextDouble() * 0.04),
-                Oee = oee
+                PlannedSeconds = plannedSeconds,
+                RunSeconds = runSeconds,
+                DowntimeSeconds = plannedSeconds - runSeconds,
+                GoodQuantity = good,
+                ScrapQuantity = scrap,
+                Availability = availability,
+                Performance = performance,
+                Quality = quality,
+                PieceQuality = quality,
+                Oee = availability * performance * quality
             });
         }
 

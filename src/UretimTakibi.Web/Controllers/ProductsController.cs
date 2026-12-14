@@ -5,7 +5,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = ProductionRoles.ProductUsers)]
 [Route("urunler")]
 public sealed class ProductsController(ProductService service) : Controller
 {
@@ -17,9 +17,11 @@ public sealed class ProductsController(ProductService service) : Controller
         return View(await service.ListAsync(q, tip, token));
     }
 
+    [Authorize(Roles = ProductionRoles.MaterialPlanners)]
     [HttpGet("yeni")]
     public IActionResult Create() => View("Edit", new ProductFormModel());
 
+    [Authorize(Roles = ProductionRoles.MaterialPlanners)]
     [HttpPost("yeni")]
     public async Task<IActionResult> Create(ProductFormModel form, CancellationToken token)
     {
@@ -47,6 +49,7 @@ public sealed class ProductsController(ProductService service) : Controller
         return View(product);
     }
 
+    [Authorize(Roles = ProductionRoles.MaterialPlanners)]
     [HttpGet("{id:guid}/duzenle")]
     public async Task<IActionResult> Edit(Guid id, CancellationToken token)
     {
@@ -55,6 +58,7 @@ public sealed class ProductsController(ProductService service) : Controller
         return View(ProductFormModel.From(product));
     }
 
+    [Authorize(Roles = ProductionRoles.MaterialPlanners)]
     [HttpPost("{id:guid}/duzenle")]
     public async Task<IActionResult> Edit(Guid id, ProductFormModel form, CancellationToken token)
     {
@@ -72,6 +76,7 @@ public sealed class ProductsController(ProductService service) : Controller
         }
     }
 
+    [Authorize(Roles = ProductionRoles.MaterialPlanners)]
     [HttpPost("{id:guid}/bom")]
     public async Task<IActionResult> CreateBom(Guid id, BomFormModel form, CancellationToken token)
     {

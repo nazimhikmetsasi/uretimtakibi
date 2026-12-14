@@ -1,382 +1,51 @@
-@{
-    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-    var isOrders = currentController == "Orders";
-    var isTrace = currentController == "Trace";
-    var isShifts = currentController == "Shifts";
-    var isQuality = currentController == "Quality";
-    var isCompanies = currentController == "Companies";
-    var isProducts = currentController == "Products";
-    var isWarehouses = currentController == "Warehouses";
-    var isStock = currentController == "Stock";
-    var isPurchasing = currentController == "Purchasing";
-    var isSales = currentController == "Sales";
-    var isMrp = currentController == "Mrp";
-    var isFinance = currentController == "Finance";
-    var isDashboard = currentController == "Dashboard";
-    var userName = User.Identity?.Name ?? "Kullanıcı";
-    var userRole = User.IsInRole(ProductionRoles.Supervisor) ? "Vardiya Sorumlusu"
-                 : User.IsInRole(ProductionRoles.Quality) ? "Kalite Sorumlusu"
-                 : User.IsInRole(ProductionRoles.Operator) ? "Operatör" : "";
-}
+
 <!doctype html>
 <html lang="tr">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@ViewData["Title"] · Üretim Takibi</title>
-    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-    <script>
-    tailwind.config = {
-        theme: {
-            extend: {
-                colors: {
-                    'background': '#F8FAFC',
-                    'surface': '#FFFFFF',
-                    'surface-subtle': '#F1F5F9',
-                    'sidebar': '#1E293B',
-                    'sidebar-hover': '#334155',
-                    'sidebar-active': '#0F172A',
-                    'primary': '#1E3A5F',
-                    'primary-hover': '#133155',
-                    'on-primary': '#FFFFFF',
-                    'on-surface': '#0F172A',
-                    'on-surface-muted': '#475569',
-                    'outline': '#CBD5E1',
-                    'accent': '#F59E0B',
-                    'success': '#0C875E',
-                    'danger': '#D83D3D',
-                    'danger-text': '#B91C1C',
-                    'status-open-bg': '#EBF1FF',
-                    'status-open-text': '#1E3A5F',
-                    'status-success-bg': '#D1FAE5',
-                    'status-success-text': '#065F46',
-                    'status-warning-bg': '#FEF3C7',
-                    'status-warning-text': '#92400E',
-                    'status-danger-bg': '#FEE2E2',
-                    'status-danger-text': '#991B1B',
-                    'status-closed-bg': '#F1F5F9',
-                    'status-closed-text': '#334155',
-                },
-                fontFamily: {
-                    'display': ['"Mulish"', 'sans-serif'],
-                    'body': ['"Instrument Sans"', 'sans-serif'],
-                    'mono': ['"Source Code Pro"', 'monospace'],
-                },
-            },
-        },
-    };
-    </script>
-    <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700&family=Instrument+Sans:wght@400;500;600&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-    <style>
-        .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; vertical-align: middle; direction: ltr; }
-        .tabular-nums { font-variant-numeric: tabular-nums; }
-    </style>
-    <link rel="stylesheet" href="~/starter.css" asp-append-version="true">
+    <partial name="_ThemeHead" />
 </head>
 <body class="bg-background text-on-surface font-body antialiased">
-    <div class="min-h-screen flex flex-col md:flex-row">
-
-        <!-- Sidebar (masaüstü) -->
-        <aside class="hidden md:flex md:w-[240px] shrink-0 bg-sidebar flex-col justify-between">
-            <div class="flex flex-col">
-                <div class="flex items-center gap-2 px-4 py-5 border-b border-white/10">
-                    <div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-                        <span class="material-symbols-outlined text-white text-[20px]">precision_manufacturing</span>
-                    </div>
-                    <span class="font-display font-bold text-white text-lg">Üretim Takibi</span>
-                </div>
-
-                <nav aria-label="Ana Menü" class="flex flex-col gap-1 p-3">
-                    <a asp-controller="Dashboard" asp-action="Index"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isDashboard ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                        <span class="material-symbols-outlined text-[20px]">dashboard</span>
-                        Yönetici Paneli
-                    </a>
-                    <a asp-controller="Orders" asp-action="Index"
-                       class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isOrders ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                        <span class="material-symbols-outlined text-[20px]">assignment</span>
-                        İş Emirleri
-                    </a>
-                    @if (User.IsInRole(ProductionRoles.Supervisor) || User.IsInRole(ProductionRoles.Quality))
-                    {
-                        <a asp-controller="Trace" asp-action="Index"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isTrace ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">manage_search</span>
-                            İzlenebilirlik
-                        </a>
-                    }
-                    @if (User.IsInRole(ProductionRoles.Operator) || User.IsInRole(ProductionRoles.Supervisor))
-                    {
-                        <a asp-controller="Shifts" asp-action="Index"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isShifts ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">schedule</span>
-                            Vardiyalar
-                        </a>
-                    }
-                    @if (User.IsInRole(ProductionRoles.Quality))
-                    {
-                        <a asp-controller="Quality" asp-action="Index"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isQuality ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">verified</span>
-                            Kalite
-                        </a>
-                    }
-
-                    <div class="mt-3 pt-3 border-t border-white/10">
-                        <p class="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">ERP</p>
-                        <a asp-controller="Companies" asp-action="Index"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isCompanies ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">business</span>
-                            Firmalar
-                        </a>
-                        <a asp-controller="Products" asp-action="Index"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isProducts ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">inventory_2</span>
-                            Ürünler
-                        </a>
-                        <a asp-controller="Warehouses" asp-action="Index"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isWarehouses ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">warehouse</span>
-                            Depolar
-                        </a>
-                        <a asp-controller="Stock" asp-action="Balances"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isStock ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">inventory</span>
-                            Stok
-                        </a>
-                        <a asp-controller="Purchasing" asp-action="Orders"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isPurchasing ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">shopping_cart</span>
-                            Satın Alma
-                        </a>
-                        <a asp-controller="Sales" asp-action="Orders"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isSales ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">point_of_sale</span>
-                            Satış
-                        </a>
-                        <a asp-controller="Mrp" asp-action="Index"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isMrp ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">precision_manufacturing</span>
-                            Üretim Planlama
-                        </a>
-                        <a asp-controller="Finance" asp-action="Index"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isFinance ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
-                            <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
-                            Finans
-                        </a>
-                    </div>
-                </nav>
-            </div>
-
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <div class="p-3 border-t border-white/10">
-                    <div class="px-3 py-2 mb-2">
-                        <p class="text-sm font-medium text-white">@userName</p>
-                        <p class="text-xs text-slate-400">@userRole</p>
-                    </div>
-                    <form method="post" asp-controller="Account" asp-action="Logout">
-                        <button type="submit" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-sidebar-hover hover:text-white border border-white/10 transition-colors">
-                            <span class="material-symbols-outlined text-[18px]">logout</span>
-                            Oturumu kapat
-                        </button>
-                    </form>
-                </div>
-            }
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3">Ana içeriğe geç</a>
+    <div class="min-h-dvh md:grid md:grid-cols-[15.5rem_minmax(0,1fr)]">
+        <aside class="hidden md:sticky md:top-0 md:flex md:h-dvh md:flex-col bg-sidebar" aria-label="Çalışma alanı menüsü">
+            <partial name="_WorkspaceNavigation" />
         </aside>
-
-        <!-- Ana içerik -->
-        <div class="flex-1 flex flex-col min-w-0">
-            <!-- Header -->
-            <header class="bg-surface border-b border-outline px-4 md:px-6 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <!-- Mobil menü butonu -->
-                    <button id="mobile-menu-btn" type="button" class="md:hidden p-1.5 rounded-lg hover:bg-surface-subtle" aria-label="Menüyü aç">
-                        <span class="material-symbols-outlined text-[24px]">menu</span>
+        <div class="min-w-0">
+            <header class="sticky top-0 z-20 bg-surface border-b border-outline px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                    <button id="open-menu" type="button" class="md:hidden grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-outline hover:bg-surface-subtle" aria-label="Menüyü aç" aria-controls="workspace-menu" aria-expanded="false">
+                        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
                     </button>
-                    <div>
-                        <nav aria-label="Breadcrumb" class="text-xs text-on-surface-muted hidden sm:block">
-                            <span>Çalışma alanı</span>
-                            <span class="mx-1">/</span>
-                            <span class="text-on-surface">@ViewData["Title"]</span>
-                        </nav>
-                        <h1 class="font-display font-bold text-lg md:text-xl text-on-surface md:hidden">@ViewData["Title"]</h1>
-                    </div>
+                    <span class="text-sm font-semibold">@ViewData["Title"]</span>
                 </div>
-                <div class="flex items-center gap-3">
-                    <div class="hidden md:flex items-center gap-2 text-sm">
-                        <span class="text-on-surface font-medium">@userName</span>
-                        <span class="text-on-surface-muted">@userRole</span>
-                    </div>
-                </div>
+                <partial name="_ThemeToggle" />
             </header>
-
-            <!-- Sayfa içeriği -->
-            <main class="flex-1 p-4 md:p-6 overflow-y-auto">
+            <main id="main-content" tabindex="-1" class="p-4 md:p-6">
                 @if (TempData["Error"] is string error)
                 {
-                    <div class="mb-4 px-4 py-3 rounded-lg bg-status-danger-bg border border-red-200 text-status-danger-text text-sm" role="alert">
-                        <span class="material-symbols-outlined text-[18px] align-middle mr-1">error</span>
-                        @error
-                    </div>
+                    <div class="mb-4 rounded-lg bg-status-danger-bg px-4 py-3 text-sm text-status-danger-text" role="alert">@error</div>
                 }
                 @if (TempData["Success"] is string success)
                 {
-                    <div class="mb-4 px-4 py-3 rounded-lg bg-status-success-bg border border-green-200 text-status-success-text text-sm" role="status">
-                        <span class="material-symbols-outlined text-[18px] align-middle mr-1">check_circle</span>
-                        @success
-                    </div>
+                    <div class="mb-4 rounded-lg bg-status-success-bg px-4 py-3 text-sm text-status-success-text" role="status">@success</div>
                 }
                 @RenderBody()
             </main>
         </div>
-
-        <!-- Mobil alt tab bar -->
-        <nav class="md:hidden fixed bottom-0 inset-x-0 bg-surface border-t border-outline flex items-center justify-around py-2 z-50" aria-label="Mobil menü">
-            <a asp-controller="Orders" asp-action="Index" class="flex flex-col items-center gap-0.5 px-3 py-1 text-xs @(isOrders ? "text-primary font-medium" : "text-on-surface-muted")">
-                <span class="material-symbols-outlined text-[22px]">assignment</span>
-                Emirler
-            </a>
-            @if (User.IsInRole(ProductionRoles.Operator) || User.IsInRole(ProductionRoles.Supervisor))
-            {
-                <a asp-controller="Shifts" asp-action="Index" class="flex flex-col items-center gap-0.5 px-3 py-1 text-xs @(isShifts ? "text-primary font-medium" : "text-on-surface-muted")">
-                    <span class="material-symbols-outlined text-[22px]">schedule</span>
-                    Vardiyalar
-                </a>
-            }
-            @if (User.IsInRole(ProductionRoles.Quality))
-            {
-                <a asp-controller="Quality" asp-action="Index" class="flex flex-col items-center gap-0.5 px-3 py-1 text-xs @(isQuality ? "text-primary font-medium" : "text-on-surface-muted")">
-                    <span class="material-symbols-outlined text-[22px]">verified</span>
-                    Kalite
-                </a>
-            }
-            @if (User.IsInRole(ProductionRoles.Supervisor) || User.IsInRole(ProductionRoles.Quality))
-            {
-                <a asp-controller="Trace" asp-action="Index" class="flex flex-col items-center gap-0.5 px-3 py-1 text-xs @(isTrace ? "text-primary font-medium" : "text-on-surface-muted")">
-                    <span class="material-symbols-outlined text-[22px]">manage_search</span>
-                    İzleme
-                </a>
-            }
-        </nav>
     </div>
 
-    <!-- Mobil sidebar overlay -->
-    <div id="mobile-sidebar" class="fixed inset-0 z-50 hidden">
-        <div id="mobile-backdrop" class="absolute inset-0 bg-black/50"></div>
-        <aside class="absolute left-0 top-0 bottom-0 w-[280px] bg-sidebar flex flex-col justify-between transform transition-transform">
-            <div class="flex flex-col">
-                <div class="flex items-center justify-between px-4 py-5 border-b border-white/10">
-                    <div class="flex items-center gap-2">
-                        <div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-                            <span class="material-symbols-outlined text-white text-[20px]">precision_manufacturing</span>
-                        </div>
-                        <span class="font-display font-bold text-white text-lg">Üretim Takibi</span>
-                    </div>
-                    <button id="mobile-close-btn" type="button" class="p-1 rounded text-slate-400 hover:text-white">
-                        <span class="material-symbols-outlined text-[24px]">close</span>
-                    </button>
-                </div>
-                <nav class="flex flex-col gap-1 p-3">
-                    <a asp-controller="Dashboard" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isDashboard ? "bg-primary text-white" : "text-slate-300")">
-                        <span class="material-symbols-outlined text-[20px]">dashboard</span>
-                        Yönetici Paneli
-                    </a>
-                    <a asp-controller="Orders" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isOrders ? "bg-primary text-white" : "text-slate-300")">
-                        <span class="material-symbols-outlined text-[20px]">assignment</span>
-                        İş Emirleri
-                    </a>
-                    @if (User.IsInRole(ProductionRoles.Supervisor) || User.IsInRole(ProductionRoles.Quality))
-                    {
-                        <a asp-controller="Trace" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isTrace ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">manage_search</span>
-                            İzlenebilirlik
-                        </a>
-                    }
-                    @if (User.IsInRole(ProductionRoles.Operator) || User.IsInRole(ProductionRoles.Supervisor))
-                    {
-                        <a asp-controller="Shifts" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isShifts ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">schedule</span>
-                            Vardiyalar
-                        </a>
-                    }
-                    @if (User.IsInRole(ProductionRoles.Quality))
-                    {
-                        <a asp-controller="Quality" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isQuality ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">verified</span>
-                            Kalite
-                        </a>
-                    }
-
-                    <div class="mt-3 pt-3 border-t border-white/10">
-                        <p class="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">ERP</p>
-                        <a asp-controller="Companies" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isCompanies ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">business</span>
-                            Firmalar
-                        </a>
-                        <a asp-controller="Products" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isProducts ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">inventory_2</span>
-                            Ürünler
-                        </a>
-                        <a asp-controller="Warehouses" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isWarehouses ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">warehouse</span>
-                            Depolar
-                        </a>
-                        <a asp-controller="Stock" asp-action="Balances" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isStock ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">inventory</span>
-                            Stok
-                        </a>
-                        <a asp-controller="Purchasing" asp-action="Orders" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isPurchasing ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">shopping_cart</span>
-                            Satın Alma
-                        </a>
-                        <a asp-controller="Sales" asp-action="Orders" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isSales ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">point_of_sale</span>
-                            Satış
-                        </a>
-                        <a asp-controller="Mrp" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isMrp ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">precision_manufacturing</span>
-                            Üretim Planlama
-                        </a>
-                        <a asp-controller="Finance" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isFinance ? "bg-primary text-white" : "text-slate-300")">
-                            <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
-                            Finans
-                        </a>
-                    </div>
-                </nav>
-            </div>
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                <div class="p-3 border-t border-white/10">
-                    <div class="px-3 py-2 mb-2">
-                        <p class="text-sm font-medium text-white">@userName</p>
-                        <p class="text-xs text-slate-400">@userRole</p>
-                    </div>
-                    <form method="post" asp-controller="Account" asp-action="Logout">
-                        <button type="submit" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-300 hover:bg-sidebar-hover border border-white/10">
-                            <span class="material-symbols-outlined text-[18px]">logout</span>
-                            Oturumu kapat
-                        </button>
-                    </form>
-                </div>
-            }
-        </aside>
-    </div>
-
-    <script>
-    (function() {
-        var btn = document.getElementById('mobile-menu-btn');
-        var sidebar = document.getElementById('mobile-sidebar');
-        var close = document.getElementById('mobile-close-btn');
-        var backdrop = document.getElementById('mobile-backdrop');
-        if (!btn || !sidebar) return;
-        function open() { sidebar.classList.remove('hidden'); }
-        function shut() { sidebar.classList.add('hidden'); }
-        btn.addEventListener('click', open);
-        if (close) close.addEventListener('click', shut);
-        if (backdrop) backdrop.addEventListener('click', shut);
-    })();
-    </script>
+    <dialog id="workspace-menu" class="workspace-drawer bg-sidebar text-white" aria-label="Çalışma alanı menüsü">
+        <form method="dialog" class="absolute right-3 top-3">
+            <button type="submit" autofocus class="grid h-11 w-11 place-items-center rounded-lg hover:bg-sidebar-hover" aria-label="Menüyü kapat">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
+            </button>
+        </form>
+        <partial name="_WorkspaceNavigation" />
+    </dialog>
+    <script src="~/workspace.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

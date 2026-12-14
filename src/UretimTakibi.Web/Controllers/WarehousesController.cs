@@ -4,7 +4,7 @@ using UretimTakibi.Application;
 
 namespace UretimTakibi.Web.Controllers;
 
-[Authorize]
+[Authorize(Roles = ProductionRoles.StockUsers)]
 [Route("depolar")]
 public sealed class WarehousesController(StockService service) : Controller
 {
@@ -15,9 +15,11 @@ public sealed class WarehousesController(StockService service) : Controller
         return View(await service.ListWarehousesAsync(q, true, token));
     }
 
+    [Authorize(Roles = ProductionRoles.StockEditors)]
     [HttpGet("yeni")]
     public IActionResult Create() => View("Edit", new WarehouseFormModel());
 
+    [Authorize(Roles = ProductionRoles.StockEditors)]
     [HttpPost("yeni")]
     public async Task<IActionResult> Create(WarehouseFormModel form, CancellationToken token)
     {
@@ -44,6 +46,7 @@ public sealed class WarehousesController(StockService service) : Controller
         return View(detail);
     }
 
+    [Authorize(Roles = ProductionRoles.StockEditors)]
     [HttpGet("{id:guid}/duzenle")]
     public async Task<IActionResult> Edit(Guid id, CancellationToken token)
     {
@@ -52,6 +55,7 @@ public sealed class WarehousesController(StockService service) : Controller
         return View(WarehouseFormModel.From(detail));
     }
 
+    [Authorize(Roles = ProductionRoles.StockEditors)]
     [HttpPost("{id:guid}/duzenle")]
     public async Task<IActionResult> Edit(Guid id, WarehouseFormModel form, CancellationToken token)
     {
