@@ -48,6 +48,34 @@ jobs:
           --no-build --configuration ${{ env.CONFIGURATION }}
           -- -trx TestResults/results.trx
 
+      - name: SQL Server concurrency tests
+        shell: bash
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          sql_password="$(openssl rand -hex 24)Aa!"
+          echo "::add-mask::$sql_password"
+          sql_container="$(docker run --detach --rm \
+            --env ACCEPT_EULA=Y --env MSSQL_PID=Developer \
+            --env MSSQL_SA_PASSWORD="$sql_password" --publish 127.0.0.1::1433 \
+            mcr.microsoft.com/mssql/server:2025-GA-ubuntu)"
+          trap 'docker rm -f "$sql_container" >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..45}; do
+            if docker exec "$sql_container" sh -c 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -l 2 -b -Q "SELECT 1"' >/dev/null 2>&1; then
+              break
+            fi
+            if [ "$attempt" -eq 45 ]; then
+              docker logs "$sql_container" >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          endpoint="$(docker port "$sql_container" 1433/tcp)"
+          sql_port="${endpoint##*:}"
+          export URETIMTAKIBI_SQL_TEST_CONNECTION="Server=127.0.0.1,$sql_port;Database=master;User ID=sa;Password=$sql_password;Encrypt=True;TrustServerCertificate=True"
+          dotnet run --project tests/UretimTakibi.Tests --no-build --configuration "$CONFIGURATION" \
+            -- -class UretimTakibi.Tests.SqlConcurrencyTests -failskips -trx TestResults/sql-concurrency.trx
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4

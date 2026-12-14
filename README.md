@@ -41,6 +41,20 @@ Tüm demo hesapları kurulumda tanımlanan demo parolasını kullanır. ERP roll
 dotnet run --project tests/UretimTakibi.Tests
 ```
 
+## SQL Server eşzamanlı işlem testleri
+
+SQL testleri ayrı bağlantılarla çalışır. Testler migration’ları kendileri uygular ve kendi oluşturdukları `UretimTakibi_Concurrency_...` veritabanını bitince kaldırır. `master` bağlantısı için yalnızca test amaçlı bir SQL Server örneği ve geçici veritabanı oluşturup silebilen kullanıcı kullan. Bağlantı değişkeni tanımlanmadığında bu testler atlanır.
+
+Yerel SQL Server Express için CMD’de aşağıdaki komutları ayrı ayrı çalıştır.
+
+```cmd
+set "URETIMTAKIBI_SQL_TEST_CONNECTION=Server=lpc:.\SQLEXPRESS;Database=master;Integrated Security=True;Encrypt=True;TrustServerCertificate=True"
+dotnet run --project tests/UretimTakibi.Tests -- -class UretimTakibi.Tests.SqlConcurrencyTests -failskips
+set "URETIMTAKIBI_SQL_TEST_CONNECTION="
+```
+
+Testler ilk işlemi SQL commit noktasında bekletir, ikinci bağlantıyı çekişen sorguya ulaştırır ve ardından ilk işlemin devam etmesine izin verir. Aynı isteğin tekrarında tek bildirim ve tek ERP kuyruğu kaydı, farklı operatör bildirimlerinde her iki kaydın korunması, blokaj ve sevkin iki farklı sırası ve çift sevk onayında tek stok çıkışı doğrulanır. GitHub CI aynı testleri geçici SQL Server 2025 kapsayıcısında çalıştırır ve sonucu `sql-concurrency.trx` olarak saklar.
+
 ## Satış faturası için UBL-TR XML taslağı
 
 Yerel veritabanına `dotnet ef database update --project src/UretimTakibi.Infrastructure --startup-project src/UretimTakibi.Web` komutunu uygula. Satıcı için aşağıdaki sentetik değerleri yerel kullanıcı sırlarına kaydet.

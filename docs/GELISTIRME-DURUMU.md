@@ -1,5 +1,12 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — SQL Server eşzamanlı işlem testleri
+
+- İki ayrı SQL oturumu kullanan beş senaryo eklendi. Aynı üretim bildirimi tek üretim kaydı ve tek ERP kuyruğu kaydı oluşturur. Farklı operatörlerin bildirimleri birlikte korunur.
+- Blokaj önce işlenirse bekleyen sevk durur. Sevk önce işlenirse stok çıkışı ve müşteri kaydı korunur. Çift sevk onayı tek stok çıkışı oluşturur.
+- Testler her çalıştırmada migration’larla geçici bir veritabanı kurar ve sonunda yalnızca kendi veritabanını kaldırır. Yerel SQL Server’da tüm 139 test geçti. Beş SQL senaryosu iki kez daha başarılı çalıştı. Kalan geçici test veritabanı sayısı sıfır.
+- GitHub Actions için SQL Server 2025 test ortamı ve TRX çıktısı eklendi. YAML ve Bash sözdizimi yerelde doğrulandı. GitHub çalışması commit ve push sonrasında doğrulanır.
+
 ## 14 Aralık 2026 — Lot blokajı ve sevkiyat etki analizi
 
 - Kalite ekranına **Etkiyi Gör** eklendi. Sac lotundan parça lotuna, iş emrine ve üretim giriş deposuna ulaşılır. Planlanan ve gerçekleşen sevkler müşteriyle birlikte listelenir. Lotu kaydedilmemiş eski satış sevkleri ayrıca gösterilir.

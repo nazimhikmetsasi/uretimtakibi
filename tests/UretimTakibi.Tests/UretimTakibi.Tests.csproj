@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/UretimTakibi.Application/UretimTakibi.Application.csproj" />
+    <ProjectReference Include="../../src/UretimTakibi.Infrastructure/UretimTakibi.Infrastructure.csproj" />
     <PackageReference Include="xunit.v3" Version="3.2.2" />
   </ItemGroup>
 </Project>
