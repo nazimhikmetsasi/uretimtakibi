@@ -211,17 +211,33 @@ public sealed class ProductService(IProductRepository repository, TimeProvider c
 
     async Task DetectCycleAsync(Guid productId, List<Guid> componentIds, CancellationToken token)
     {
-        var visited = new HashSet<Guid> { productId };
-        var queue = new Queue<Guid>(componentIds);
-        while (queue.Count > 0)
+        var visiting = new HashSet<Guid> { productId };
+        var complete = new HashSet<Guid>();
+        foreach (var componentId in componentIds)
         {
-            var id = queue.Dequeue();
-            if (!visited.Add(id))
-                throw new ProductionRuleException(ProductionError.Conflict, "Döngüsel BOM tespit edildi.");
-            var bom = await repository.GetActiveBomAsync(id, token);
-            if (bom is null) continue;
-            foreach (var line in bom.Lines)
-                queue.Enqueue(line.ComponentId);
+            var stack = new Stack<(Guid Id, bool Expanded)>();
+            stack.Push((componentId, false));
+            while (stack.TryPop(out var entry))
+            {
+                if (entry.Expanded)
+                {
+                    visiting.Remove(entry.Id);
+                    complete.Add(entry.Id);
+                    continue;
+                }
+
+                if (complete.Contains(entry.Id))
+                    continue;
+                if (!visiting.Add(entry.Id))
+                    throw new ProductionRuleException(ProductionError.Conflict, "Döngüsel BOM tespit edildi.");
+
+                stack.Push((entry.Id, true));
+                if (await repository.GetActiveBomAsync(entry.Id, token) is { } bom)
+                {
+                    foreach (var line in bom.Lines)
+                        stack.Push((line.ComponentId, false));
+                }
+            }
         }
     }
 

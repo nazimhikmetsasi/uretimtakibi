@@ -25,6 +25,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
         {
             product.Property(item => item.Code).HasMaxLength(32);
             product.Property(item => item.Name).HasMaxLength(120);
+            product.Property(item => item.MinimumPurchaseQuantity).HasPrecision(18, 6);
             product.Property(item => item.IdealCycleSeconds).HasPrecision(9, 3);
             product.HasIndex(item => item.Code).IsUnique();
             product.Property(item => item.Weight).HasPrecision(18, 3);

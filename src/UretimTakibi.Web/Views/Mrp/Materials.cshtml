@@ -1,0 +1,68 @@
+@model UretimTakibi.Web.Models.MaterialSettingsPageModel
+@using System.Globalization
+@using UretimTakibi.Web.Models
+@{
+    ViewData["Title"] = "Hammadde Temin Ayarları";
+}
+
+<div class="mx-auto max-w-3xl space-y-6">
+    <a asp-action="Index" class="text-sm text-primary hover:underline">&larr; Malzeme İhtiyaç Planı</a>
+    <h1 class="text-2xl font-display font-bold">Hammadde Temin Ayarları</h1>
+
+    @if (TempData["Success"] is string success)
+    {
+        <p role="status" class="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">@success</p>
+    }
+
+    @if (Model.Materials.Count == 0)
+    {
+        <p class="rounded-xl border border-outline bg-white p-4 text-sm text-on-surface-muted">Ürün kartlarında hammadde kaydı bulunamadı.</p>
+    }
+    else
+    {
+        <form asp-action="Materials" method="get" class="flex flex-wrap items-end gap-3 rounded-xl border border-outline bg-white p-4">
+            <div class="grow">
+                <label for="malzemeId" class="mb-1 block text-sm font-medium">Hammadde</label>
+                <select id="malzemeId" name="malzemeId" required class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+                    <option value="">Seçiniz</option>
+                    @foreach (var material in Model.Materials)
+                    {
+                        <option value="@material.MaterialId" selected="@(Model.Selected?.MaterialId == material.MaterialId)">
+                            @material.Code · @material.Name
+                        </option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="rounded-lg border border-outline px-4 py-2 text-sm font-medium">Ayarları Aç</button>
+        </form>
+    }
+
+    @if (Model.Selected is { } selected && Model.Form is { } form)
+    {
+        <form asp-action="SaveMaterial" asp-route-id="@selected.MaterialId" method="post"
+              class="space-y-4 rounded-xl border border-outline bg-white p-5">
+            <h2 class="text-lg font-semibold">@selected.Code · @selected.Name</h2>
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div asp-validation-summary="All" role="alert" class="rounded-lg bg-red-50 p-3 text-sm text-red-800"></div>
+            }
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="MinimumPurchaseQuantity" class="mb-1 block text-sm font-medium">
+                        Asgari Alım Miktarı (@MrpPresentation.UnitLabel(selected.Unit))
+                    </label>
+                    <input id="MinimumPurchaseQuantity" name="MinimumPurchaseQuantity" type="number" min="0" step="0.000001"
+                           value="@form.MinimumPurchaseQuantity?.ToString(CultureInfo.InvariantCulture)"
+                           class="w-full rounded-lg border border-outline px-3 py-2 text-sm" />
+                </div>
+                <div>
+                    <label for="ProcurementLeadDays" class="mb-1 block text-sm font-medium">Temin Süresi (takvim günü)</label>
+                    <input id="ProcurementLeadDays" name="ProcurementLeadDays" type="number" min="0" step="1"
+                           value="@form.ProcurementLeadDays" class="w-full rounded-lg border border-outline px-3 py-2 text-sm" />
+                </div>
+            </div>
+            <p class="text-sm text-on-surface-muted">Temin süresi boşsa plan yalnızca alım miktarını önerir.</p>
+            <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white">Kaydet</button>
+        </form>
+    }
+</div>

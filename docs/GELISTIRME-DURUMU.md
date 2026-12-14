@@ -1,5 +1,15 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Paket 9.1, malzeme ihtiyaç hesabı (MRP)
+
+- Onaylı, üretimdeki ve kısmen sevk edilmiş siparişlerin kalan miktarları teslim tarihine göre hesaplanır. Teslim tarihi boşsa sipariş tarihi kullanılır. Plan bitiş tarihi varsayılan olarak bugünden 30 gün sonradır ve geçmiş vadeli açık siparişler de hesaplanır.
+- Hesap anındaki geçerli ürün ağaçları çok seviyeli açılır. Mamul, yarı mamul ve hammadde stokları aktif depolardan okunur. Aynı hammaddenin farklı BOM dallarındaki ihtiyacı birleştirilir. Paylaşılan bileşen döngü sayılmaz, gerçek döngü hesaplamada gösterilir. Ürün ağacı eksik dallar açık miktarlarıyla görünür.
+- Temin Ayarları ekranında asgari alım miktarı ve takvim günü cinsinden temin süresi tanımlanır. Aynı hammadde için önceki önerilerden artan planlı miktar sonraki tarihlerin hesabına katılır. Temin süresi boşsa miktar önerisi yine görünür.
+- Sonuçlar öneri niteliğindedir. Başlangıç arzı kayda geçmiş mevcut stoktan oluşur. Üretim rezervasyonu ve iş emri maliyetinin bağlanması Paket 9.2 kapsamındadır.
+- Malzeme İhtiyaç Planı ve Temin Ayarları için yetkili roller `Supervisor` ve `Purchasing`. Kurulumda `AddMrpMaterialSettings` migration'ı uygulanır.
+- Doğrulama — 114 başarılı xUnit testi, GitHub Actions biçim komutu ve EF model kontrolü. Geçici SQL Server'da önceki ürün kaydı, aktif BOM sürümü, kısmi sevk, aktif depo stoğu, eksik BOM, asgari alım ve temin tarihi doğrulandı. Örnek hesapta 25 kg brüt ihtiyaçtan 8 kg stok kullanıldı ve 17 kg net ihtiyaç için 20 kg alım önerildi.
+- Sonraki adım Paket 9.2, iş emri başlangıcında BOM’a göre hammadde rezervasyonu ve üretim tamamlandığında stok hareketleri.
+
 ## 14 Aralık 2026 — Paket 8 tamamlandı, UBL-TR satış faturası taslağı
 
 - Onaylı standart satış faturası detayından `TEMELFATURA / SATIS` profiliyle UTF-8 XML taslağı indirilir. Sipariş ve irsaliye referansları, vade, satır iskontosu, KDV grupları, birim kodları ve ödenecek tutar mevcut kayıtlardan üretilir.

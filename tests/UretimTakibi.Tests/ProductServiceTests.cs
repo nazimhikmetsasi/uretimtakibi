@@ -31,6 +31,22 @@ public sealed class ProductServiceTests
     }
 
     [Fact]
+    public async Task SharedRawMaterialAcrossBomBranchesDoesNotCountAsACycle()
+    {
+        var finished = await _service.CreateAsync(new("M-D", "Mamul", ProductType.Finished, ProductUnit.Piece,
+            null, null, null, 1m, null), Token);
+        var semi = await _service.CreateAsync(new("Y-D", "Yarı mamul", ProductType.SemiFinished, ProductUnit.Piece,
+            null, null, null, 1m, null), Token);
+        var raw = await _service.CreateAsync(new("H-D", "Hammadde", ProductType.RawMaterial, ProductUnit.Kg,
+            null, null, null, 0m, null), Token);
+        await _service.CreateBomAsync(semi, [new(raw, 2m, 1, null)], "test", token: Token);
+
+        var bom = await _service.CreateBomAsync(finished, [new(semi, 1m, 1, null), new(raw, 1m, 2, null)],
+            "test", token: Token);
+        Assert.NotEqual(Guid.Empty, bom);
+    }
+
+    [Fact]
     public async Task DuplicateCodeThrows()
     {
         await _service.CreateAsync(new SaveProduct("DUP", "Ürün 1", ProductType.RawMaterial,

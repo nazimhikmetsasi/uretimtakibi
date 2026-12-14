@@ -1,11 +1,10 @@
 using System.Security.Claims;
-using System.Globalization;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using UretimTakibi.Application;
 using UretimTakibi.Domain;
+using UretimTakibi.Web.Models;
 
 namespace UretimTakibi.Web.Controllers;
 
@@ -402,13 +401,13 @@ public sealed class SalesOrderFormModel
 public sealed class SalesOrderLineFormModel
 {
     public Guid ProductId { get; set; }
-    [ModelBinder(BinderType = typeof(SalesDecimalModelBinder))]
+    [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]
     public decimal Quantity { get; set; }
-    [ModelBinder(BinderType = typeof(SalesDecimalModelBinder))]
+    [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]
     public decimal UnitPrice { get; set; }
-    [ModelBinder(BinderType = typeof(SalesDecimalModelBinder))]
+    [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]
     public decimal DiscountRate { get; set; }
-    [ModelBinder(BinderType = typeof(SalesDecimalModelBinder))]
+    [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]
     public decimal VatRate { get; set; } = 0.20m;
 }
 
@@ -427,7 +426,7 @@ public sealed class ShipmentLineFormModel
 {
     public Guid SalesOrderLineId { get; set; }
     public Guid ProductId { get; set; }
-    [ModelBinder(BinderType = typeof(SalesDecimalModelBinder))]
+    [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]
     public decimal Quantity { get; set; }
 }
 
@@ -446,31 +445,12 @@ public sealed class SalesInvoiceFormModel
 public sealed class SalesInvoiceLineFormModel
 {
     public Guid ProductId { get; set; }
-    [ModelBinder(BinderType = typeof(SalesDecimalModelBinder))]
+    [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]
     public decimal Quantity { get; set; }
-    [ModelBinder(BinderType = typeof(SalesDecimalModelBinder))]
+    [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]
     public decimal UnitPrice { get; set; }
-    [ModelBinder(BinderType = typeof(SalesDecimalModelBinder))]
+    [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]
     public decimal DiscountRate { get; set; }
-    [ModelBinder(BinderType = typeof(SalesDecimalModelBinder))]
+    [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]
     public decimal VatRate { get; set; } = 0.20m;
-}
-
-public sealed class SalesDecimalModelBinder : IModelBinder
-{
-    public Task BindModelAsync(ModelBindingContext context)
-    {
-        var value = context.ValueProvider.GetValue(context.ModelName);
-        if (value == ValueProviderResult.None)
-            return Task.CompletedTask;
-
-        context.ModelState.SetModelValue(context.ModelName, value);
-        if (decimal.TryParse(value.FirstValue, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-            CultureInfo.InvariantCulture, out var number))
-            context.Result = ModelBindingResult.Success(number);
-        else
-            context.ModelState.TryAddModelError(context.ModelName, "Geçerli bir sayı girin.");
-
-        return Task.CompletedTask;
-    }
 }
