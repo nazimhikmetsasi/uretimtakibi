@@ -24,6 +24,17 @@ public sealed class SqlProductionRepository(ProductionDbContext database) : IPro
     public Task<MaterialLot?> GetMaterialAsync(Guid materialId, CancellationToken cancellationToken)
         => MaterialLotLock.LoadAsync(database, materialId, cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, long>> GetShippedLotQuantitiesAsync(Guid orderId, CancellationToken token)
+    {
+        var quantities = await (from line in database.Set<ShipmentLine>().AsNoTracking()
+                                join shipment in database.Set<Shipment>() on line.ShipmentId equals shipment.Id
+                                where line.PartLot != null && line.PartLot.WorkOrderId == orderId
+                                    && shipment.Status == ShipmentStatus.Shipped
+                                group line by line.PartLotId!.Value into lot
+                                select new { Id = lot.Key, Quantity = lot.Sum(line => line.Quantity) }).ToListAsync(token);
+        return quantities.ToDictionary(lot => lot.Id, lot => decimal.ToInt64(lot.Quantity));
+    }
+
     public Task<PartLotReview?> GetReviewAsync(Guid partLotId, CancellationToken cancellationToken)
         => database.Set<PartLotReview>().SingleOrDefaultAsync(item => item.PartLotId == partLotId, cancellationToken);
 

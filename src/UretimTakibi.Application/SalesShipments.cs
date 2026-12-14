@@ -4,7 +4,13 @@ namespace UretimTakibi.Application;
 
 public record SaveShipment(Guid SalesOrderId, Guid WarehouseId, string? DocumentNo, string? Notes,
     List<SaveShipmentLine> Lines);
-public record SaveShipmentLine(Guid SalesOrderLineId, Guid ProductId, decimal Quantity);
+public record SaveShipmentLine(Guid SalesOrderLineId, Guid ProductId, decimal Quantity)
+{
+    public Guid? PartLotId { get; init; }
+}
+
+public sealed record ShipmentLotChoice(Guid Id, string Code, string Warehouse, decimal AvailableQuantity);
+public sealed record ShipmentLotChoices(string WorkOrderNumber, IReadOnlyList<ShipmentLotChoice> Available);
 public record PlanShipment(SaveShipment Shipment, DateOnly PlannedFor, Guid RequestId);
 
 public record ShipmentSummary(Guid Id, string ShipmentNo, string OrderNo, string WarehouseName,
@@ -28,6 +34,7 @@ public record ShipmentLineDetail(Guid Id, Guid ProductId, string ProductCode, st
 {
     public Guid SalesOrderLineId { get; init; }
     public ProductUnit Unit { get; init; }
+    public string? PartLotCode { get; init; }
 }
 
 public record ShipmentDocument(ShipmentDetail Shipment, string RecipientName, string RecipientAddress, string? WarehouseLocation);
@@ -107,6 +114,9 @@ public sealed partial class SalesService
             EnsureOrderCanShip(order);
             var warehouse = await RequireWarehouseAsync(shipment.WarehouseId, ct);
             ValidateShipmentLines(order, ShipmentLines(shipment), new Dictionary<Guid, decimal>());
+            var otherShipments = (await repository.ListShipmentsAsync(order.Id, ct))
+                .Where(other => other.Id != shipment.Id).ToArray();
+            await ValidateShipmentLotsAsync(order.Id, warehouse.Id, ShipmentLines(shipment), otherShipments, ct);
             await DispatchCoreAsync(shipment, order, warehouse, dispatchedBy, clock.GetUtcNow(), ct);
             await repository.SaveAsync(ct);
             return true;
@@ -154,8 +164,9 @@ public sealed partial class SalesService
         var warehouse = await RequireWarehouseAsync(input.WarehouseId, token);
         ValidateText(input.DocumentNo, 30, "İrsaliye numarası");
         ValidateText(input.Notes, 500, "Not");
-        var planned = PlannedShipmentQuantities(await repository.ListShipmentsAsync(order.Id, token));
-        ValidateShipmentLines(order, input.Lines, planned);
+        var shipments = await repository.ListShipmentsAsync(order.Id, token);
+        ValidateShipmentLines(order, input.Lines, PlannedShipmentQuantities(shipments));
+        await ValidateShipmentLotsAsync(order.Id, warehouse.Id, input.Lines, shipments, token);
         return warehouse;
     }
 
@@ -212,7 +223,8 @@ public sealed partial class SalesService
                 Id = Guid.CreateVersion7(),
                 SalesOrderLineId = line.SalesOrderLineId,
                 ProductId = line.ProductId,
-                Quantity = line.Quantity
+                Quantity = line.Quantity,
+                PartLotId = line.PartLotId
             }).ToList()
         };
     }
@@ -257,7 +269,8 @@ public sealed partial class SalesService
             .GroupBy(line => line.SalesOrderLineId).ToDictionary(group => group.Key, group => group.Sum(line => line.Quantity));
 
     private static SaveShipmentLine[] ShipmentLines(Shipment shipment) =>
-        shipment.Lines.Select(line => new SaveShipmentLine(line.SalesOrderLineId, line.ProductId, line.Quantity)).ToArray();
+        shipment.Lines.Select(line => new SaveShipmentLine(line.SalesOrderLineId, line.ProductId, line.Quantity)
+        { PartLotId = line.PartLotId }).ToArray();
 
     private static bool MatchesPlan(Shipment existing, PlanShipment plan, string actor) =>
         existing.SalesOrderId == plan.Shipment.SalesOrderId && existing.WarehouseId == plan.Shipment.WarehouseId
@@ -287,6 +300,7 @@ public sealed partial class SalesService
                 line.DispatchProductCode ?? line.Product.Code, line.DispatchProductName ?? line.Product.Name, line.Quantity)
             {
                 SalesOrderLineId = line.SalesOrderLineId,
+                PartLotCode = line.PartLot?.Code,
                 Unit = line.DispatchUnit ?? line.Product.Unit
             }).ToArray())
         {

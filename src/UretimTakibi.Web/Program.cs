@@ -26,6 +26,8 @@ builder.Services.AddScoped<IReportingSnapshotRepository, SqlReportingSnapshotRep
 builder.Services.AddScoped<ReportingRefreshService>();
 builder.Services.AddScoped<IQualityRepository, SqlQualityRepository>();
 builder.Services.AddScoped<QualityService>();
+builder.Services.AddScoped<IQualityImpactRepository, SqlQualityImpactRepository>();
+builder.Services.AddScoped<QualityImpactService>();
 builder.Services.AddScoped<ICompanyRepository, SqlCompanyRepository>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<IProductRepository, SqlProductRepository>();

@@ -36,6 +36,10 @@ else
                         <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-status-success-bg text-status-success-text">Aktif</span>
                     }
                 </div>
+                <a asp-action="Impact" asp-route-id="@lot.Id"
+                   class="mb-2 inline-flex rounded-lg border border-outline px-3 py-2 text-sm font-medium hover:bg-surface-subtle">
+                    Etkiyi Gör
+                </a>
                 @if (lot.BlockedAt is { } blockedAt)
                 {
                     <p class="text-sm text-on-surface-muted mb-1">

@@ -48,8 +48,11 @@ public sealed class SqlSalesRepository(ProductionDbContext db) : ISalesRepositor
     public void AddProductionOrder(WorkOrder order) => db.WorkOrders.Add(order);
 
     private IQueryable<WorkOrder> ProductionOrders() =>
-        db.WorkOrders.AsNoTracking().Include(order => order.PartLots).ThenInclude(lot => lot.Reports)
-            .ThenInclude(report => report.Revisions);
+        db.WorkOrders.AsNoTracking()
+            .Include(order => order.Inventory).ThenInclude(inventory => inventory!.Warehouse)
+            .Include(order => order.PartLots).ThenInclude(lot => lot.Reports).ThenInclude(report => report.Revisions)
+            .Include(order => order.PartLots).ThenInclude(lot => lot.MaterialLot)
+            .Include(order => order.PartLots).ThenInclude(lot => lot.Review);
 
     private IQueryable<SalesProductionRoute> ProductionRoutes(string actorId, Guid? lineId = null, Guid? shiftId = null) =>
         from shift in db.Set<Shift>()
@@ -91,7 +94,9 @@ public sealed class SqlSalesRepository(ProductionDbContext db) : ISalesRepositor
 
     private IQueryable<Shipment> ShipmentDetails() =>
         db.Set<Shipment>().Include(shipment => shipment.SalesOrder).ThenInclude(order => order.Customer)
-            .Include(shipment => shipment.Warehouse).Include(shipment => shipment.Lines).ThenInclude(line => line.Product);
+            .Include(shipment => shipment.Warehouse)
+            .Include(shipment => shipment.Lines).ThenInclude(line => line.Product)
+            .Include(shipment => shipment.Lines).ThenInclude(line => line.PartLot);
 
     public async Task AddShipmentAsync(Shipment shipment, CancellationToken token) => await db.Set<Shipment>().AddAsync(shipment, token);
 

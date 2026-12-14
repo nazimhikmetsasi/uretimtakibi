@@ -69,6 +69,7 @@ public static class SalesMapping
             e.Property(x => x.DispatchProductCode).HasMaxLength(32);
             e.Property(x => x.DispatchProductName).HasMaxLength(120);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.PartLot).WithMany().HasForeignKey(x => x.PartLotId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Shipment>().WithMany(s => s.Lines).HasForeignKey(x => x.ShipmentId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<SalesOrderLine>().WithMany().HasForeignKey(x => x.SalesOrderLineId).OnDelete(DeleteBehavior.Restrict);
         });

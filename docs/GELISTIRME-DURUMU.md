@@ -1,5 +1,13 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Lot blokajı ve sevkiyat etki analizi
+
+- Kalite ekranına **Etkiyi Gör** eklendi. Sac lotundan parça lotuna, iş emrine ve üretim giriş deposuna ulaşılır. Planlanan ve gerçekleşen sevkler müşteriyle birlikte listelenir. Lotu kaydedilmemiş eski satış sevkleri ayrıca gösterilir.
+- MES bağlantılı satış kaleminde sevk planı için kapanmış parça lotu, yeterli sağlam adet ve üretim deposuyla eşleşme gerekir. Plan ve sevk işlemi kalite durumunu ayrı ayrı doğrular. Sevk PDF’inde parça lotu görünür.
+- Karantina veya bekleyen kalite incelemesi sevki engeller. İş emrinde stok eşitlenirken daha önce müşteriye giden miktar ikinci kez stoktan düşmez.
+- 134 otomatik test geçti. Ayrı SQL Server veritabanında Code First migration ve tarayıcı akışı doğrulandı. Örnek vakada 4 adet sevk edildi, 6 adetlik bekleyen sevk blokajdan sonra reddedildi ve lotu bilinmeyen 2 adet geçmiş kayıtta ayrı kaldı. Stok eşitlemesi sevk edilmiş 4 adedi koruyarak 14 adetlik farkı işledi.
+- Depo bilgisi üretim stok girişinin kaynağıdır. Lot bazında fiziksel stok takibine depo transferi ve sayım hareketleri dahil edilebilir.
+
 ## 14 Aralık 2026 — ERP rolleri, responsive arayüz ve Power BI
 
 - Satış Yöneticisi, Satın Alma, Muhasebe, Üretim Planlama ve Yönetici rolleri. Geçiş, eski ERP rol üyeliklerini ve rol claim kayıtlarını korur.

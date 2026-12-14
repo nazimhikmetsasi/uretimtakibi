@@ -81,6 +81,9 @@ public sealed partial class ProductionService
         }, token);
     }
 
+    internal static bool IsHeldForQuality(PartLot lot) =>
+        IsQuarantined(lot) || lot.MaterialLot.BlockedAt is not null && lot.Review?.Decision != QualityDisposition.Cleared;
+
     private static bool IsQuarantined(PartLot lot)
         => lot.DirectBlockedAt is not null || lot.Review?.Decision == QualityDisposition.Quarantined;
 

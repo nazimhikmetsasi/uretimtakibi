@@ -177,7 +177,7 @@ public sealed class SalesController(SalesService service, CompanyService company
     [HttpGet("sevkiyat/yeni")]
     public async Task<IActionResult> CreateShipment(Guid? siparisId, CancellationToken token)
     {
-        await LoadShipmentLookups(token);
+        await LoadShipmentLookups(siparisId, token);
         var model = new ShipmentFormModel
         {
             PlanRequestId = Guid.NewGuid(),
@@ -208,13 +208,14 @@ public sealed class SalesController(SalesService service, CompanyService company
             ModelState.AddModelError(nameof(form.PlannedFor), "Planlanan sevk tarihini girin.");
         if (!ModelState.IsValid || form.PlannedFor is not { } plannedFor)
         {
-            await LoadShipmentLookups(token);
+            await LoadShipmentLookups(form.SalesOrderId, token);
             return View(form);
         }
         try
         {
             var lines = form.Lines.Where(l => l.Quantity != 0)
-                .Select(l => new SaveShipmentLine(l.SalesOrderLineId, l.ProductId, l.Quantity)).ToList();
+                .Select(l => new SaveShipmentLine(l.SalesOrderLineId, l.ProductId, l.Quantity) { PartLotId = l.PartLotId })
+                .ToList();
             var input = new SaveShipment(form.SalesOrderId, form.WarehouseId, form.DocumentNo, form.Notes, lines);
             var shipment = await service.PlanShipmentAsync(new(input, plannedFor, form.PlanRequestId),
                 User.Identity?.Name ?? "system", token);
@@ -224,7 +225,7 @@ public sealed class SalesController(SalesService service, CompanyService company
         catch (ProductionRuleException error)
         {
             ModelState.AddModelError("", error.Message);
-            await LoadShipmentLookups(token);
+            await LoadShipmentLookups(form.SalesOrderId, token);
             return View(form);
         }
     }
@@ -377,8 +378,10 @@ public sealed class SalesController(SalesService service, CompanyService company
         ViewBag.Products = await productService.ListAsync(typeFilter: ProductType.Finished, token: token);
     }
 
-    private async Task LoadShipmentLookups(CancellationToken token)
+    private async Task LoadShipmentLookups(Guid? orderId, CancellationToken token)
     {
+        if (orderId is { } id)
+            ViewBag.Lots = await service.GetShipmentLotChoicesAsync(id, token);
         var orders = await service.ListOrdersAsync(token: token);
         ViewBag.Orders = orders.Where(order => order.Status is SalesOrderStatus.Confirmed
             or SalesOrderStatus.InProduction or SalesOrderStatus.PartiallyShipped).ToArray();
@@ -424,6 +427,7 @@ public sealed class ShipmentFormModel
 
 public sealed class ShipmentLineFormModel
 {
+    public Guid? PartLotId { get; set; }
     public Guid SalesOrderLineId { get; set; }
     public Guid ProductId { get; set; }
     [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]

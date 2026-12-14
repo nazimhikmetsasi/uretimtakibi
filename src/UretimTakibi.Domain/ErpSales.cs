@@ -88,6 +88,8 @@ public sealed class ShipmentLine
     public Guid ProductId { get; init; }
     public Product Product { get; init; } = null!;
     public decimal Quantity { get; set; }
+    public Guid? PartLotId { get; init; }
+    public PartLot? PartLot { get; init; }
     public string? DispatchProductCode { get; set; }
     public string? DispatchProductName { get; set; }
     public ProductUnit? DispatchUnit { get; set; }

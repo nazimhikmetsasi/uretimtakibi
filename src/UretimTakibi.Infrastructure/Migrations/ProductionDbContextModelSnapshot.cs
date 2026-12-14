@@ -2128,6 +2128,9 @@ namespace UretimTakibi.Infrastructure.Migrations
                     b.Property<int?>("DispatchUnit")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("PartLotId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2142,6 +2145,8 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PartLotId");
 
                     b.HasIndex("ProductId");
 
@@ -3056,6 +3061,11 @@ namespace UretimTakibi.Infrastructure.Migrations
 
             modelBuilder.Entity("UretimTakibi.Domain.ShipmentLine", b =>
                 {
+                    b.HasOne("UretimTakibi.Domain.PartLot", "PartLot")
+                        .WithMany()
+                        .HasForeignKey("PartLotId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("UretimTakibi.Domain.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -3073,6 +3083,8 @@ namespace UretimTakibi.Infrastructure.Migrations
                         .HasForeignKey("ShipmentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("PartLot");
 
                     b.Navigation("Product");
                 });

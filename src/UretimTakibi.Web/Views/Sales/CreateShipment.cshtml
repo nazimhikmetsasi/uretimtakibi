@@ -5,6 +5,7 @@
     var orders = (ViewBag.Orders as IReadOnlyList<UretimTakibi.Application.SalesOrderSummary>) ?? [];
     var warehouses = (ViewBag.Warehouses as IReadOnlyList<UretimTakibi.Application.WarehouseSummary>) ?? [];
     var products = (ViewBag.Products as IReadOnlyList<UretimTakibi.Application.ProductSummary>) ?? [];
+    var lots = ViewBag.Lots as IReadOnlyDictionary<Guid, ShipmentLotChoices>;
     var selectedOrder = orders.FirstOrDefault(order => order.Id == Model.SalesOrderId);
 }
 
@@ -67,13 +68,30 @@
                 {
                     var line = Model.Lines[i];
                     var product = products.FirstOrDefault(item => item.Id == line.ProductId);
-                    <div class="grid gap-2 sm:grid-cols-2 sm:items-center">
+                    <div class="grid gap-2 rounded-lg border border-outline p-3 sm:grid-cols-2 sm:items-center">
                         <input type="hidden" asp-for="Lines[i].SalesOrderLineId" />
                         <input type="hidden" asp-for="Lines[i].ProductId" />
                         <label for="shipment-quantity-@i" class="text-sm font-medium">@product?.Code · @product?.Name</label>
                         <input id="shipment-quantity-@i" type="number" min="0" step="0.000001" required
                                name="Lines[@i].Quantity" value="@line.Quantity.ToString(CultureInfo.InvariantCulture)"
                                class="w-full rounded-lg border border-outline px-3 py-2 text-sm text-right" />
+                        @if (lots?.GetValueOrDefault(line.SalesOrderLineId) is { } choices)
+                        {
+                            <label asp-for="Lines[i].PartLotId" class="text-sm font-medium">@choices.WorkOrderNumber parça lotu</label>
+                            <div>
+                                <select asp-for="Lines[i].PartLotId" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+                                    <option value="">Lot seç</option>
+                                    @foreach (var lot in choices.Available)
+                                    {
+                                        <option value="@lot.Id">@lot.Code · @lot.Warehouse · @lot.AvailableQuantity adet</option>
+                                    }
+                                </select>
+                                @if (choices.Available.Count == 0)
+                                {
+                                    <p class="mt-1 text-xs text-on-surface-muted">Sevke uygun lot yok. Kalite durumunu, üretim stok girişini ve sevk geçmişini kontrol et.</p>
+                                }
+                            </div>
+                        }
                     </div>
                 }
             </div>

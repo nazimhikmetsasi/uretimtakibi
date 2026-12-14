@@ -1,0 +1,155 @@
+@using UretimTakibi.Domain
+@model QualityImpactReport
+@{
+    ViewData["Title"] = "Sac Lotu Etki Analizi";
+    var linked = Model.Shipments.Where(item => item.PartLotId.HasValue).ToArray();
+    var unverified = Model.Shipments.Where(item => item.PartLotId is null).ToArray();
+}
+
+<div class="mx-auto max-w-7xl space-y-6">
+    <div>
+        <a asp-action="Index" class="text-sm text-primary hover:underline">Kalite İnceleme</a>
+        <h1 class="mt-2 font-display text-2xl font-bold sm:text-3xl">@Model.Material.Code · Etki Analizi</h1>
+        <p class="mt-1 text-sm text-on-surface-muted">Kaynak sac lotundan üretilen parça lotları ve ilgili sevk kayıtları.</p>
+    </div>
+
+    @if (Model.Material.BlockedAt is { } blockedAt)
+    {
+        <div class="rounded-lg bg-status-danger-bg px-4 py-3 text-sm text-status-danger-text">
+            <strong>Bloke</strong> · <time datetime="@blockedAt.ToString("o")">@ProductionLocalTime.Display(blockedAt)</time>
+            @if (Model.Material.BlockReason is { } reason) { <span> · @reason</span> }
+        </div>
+    }
+
+    <div class="grid gap-3 sm:grid-cols-3">
+        <section class="rounded-xl border border-outline bg-surface p-4">
+            <h2 class="text-sm text-on-surface-muted">Parça lotu</h2>
+            <p class="text-2xl font-semibold">@Model.Lots.Count</p>
+        </section>
+        <section class="rounded-xl border border-outline bg-surface p-4">
+            <h2 class="text-sm text-on-surface-muted">Planlı sevkiyat</h2>
+            <p class="text-2xl font-semibold">@linked.Where(item => item.Status == ShipmentStatus.Planned).Select(item => item.ShipmentId).Distinct().Count()</p>
+        </section>
+        <section class="rounded-xl border border-outline bg-surface p-4">
+            <h2 class="text-sm text-on-surface-muted">Gerçekleşen sevkiyat</h2>
+            <p class="text-2xl font-semibold">@linked.Where(item => item.Status == ShipmentStatus.Shipped).Select(item => item.ShipmentId).Distinct().Count()</p>
+        </section>
+    </div>
+
+    <section class="space-y-3">
+        <h2 class="font-display text-lg font-bold">Parça lotları ve iş emirleri</h2>
+        @if (Model.Lots.Count == 0)
+        {
+            <p class="rounded-lg border border-outline bg-surface p-4 text-sm text-on-surface-muted">Bu sac lotuna bağlı parça lotu yok.</p>
+        }
+        else
+        {
+            <p class="text-sm text-on-surface-muted">Depo sütunu iş emrinin üretim giriş deposunu gösterir. Fiziksel lot bakiyesi depo hareketlerinden ayrıca doğrulanır.</p>
+            <div class="overflow-x-auto rounded-xl border border-outline bg-surface">
+                <table class="w-full min-w-[860px] text-left text-sm">
+                    <thead class="bg-surface-subtle">
+                        <tr>
+                            <th scope="col" class="p-3">Parça lotu</th>
+                            <th scope="col" class="p-3">İş emri ve ürün</th>
+                            <th scope="col" class="p-3">Kalite</th>
+                            <th scope="col" class="p-3">Üretim giriş deposu</th>
+                            <th scope="col" class="p-3 text-right">Sağlam / ıskarta</th>
+                            <th scope="col" class="p-3 text-right">Planlı / sevk</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-outline">
+                        @foreach (var lot in Model.Lots)
+                        {
+                            <tr>
+                                <td class="p-3"><a asp-controller="Trace" asp-action="Index" asp-route-lot="@lot.Code" class="font-mono text-primary hover:underline">@lot.Code</a></td>
+                                <td class="p-3">
+                                    <a asp-controller="Orders" asp-action="Details" asp-route-id="@lot.WorkOrderId" class="font-medium text-primary hover:underline">@lot.WorkOrderNumber</a>
+                                    <span class="block text-xs text-on-surface-muted">@lot.ProductCode · @lot.ProductName</span>
+                                </td>
+                                <td class="p-3">
+                                    @if (lot.IsHeld)
+                                    {
+                                        <span class="rounded-full bg-status-danger-bg px-2 py-1 text-xs text-status-danger-text">@(lot.Decision == QualityDisposition.Quarantined || lot.Reason is not null ? "Karantina" : "İnceleme gerekli")</span>
+                                    }
+                                    else if (lot.Decision == QualityDisposition.Cleared)
+                                    {
+                                        <span class="rounded-full bg-status-success-bg px-2 py-1 text-xs text-status-success-text">Serbest</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Aktif</span>
+                                    }
+                                    @if (lot.Reason is { } note) { <span class="mt-1 block text-xs text-on-surface-muted">@note</span> }
+                                </td>
+                                <td class="p-3">@(lot.ProductionWarehouse ?? "Stok girişi yok")</td>
+                                <td class="p-3 text-right tabular-nums">@lot.Good / @lot.Scrap</td>
+                                <td class="p-3 text-right tabular-nums">@lot.Planned.ToString("0.######") / @lot.Shipped.ToString("0.######")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    @foreach (var group in new[] { (Title: "Lotu doğrulanmış sevkiyatlar", Items: linked, Verified: true), (Title: "Lotu doğrulanmamış sevk kayıtları", Items: unverified, Verified: false) })
+    {
+        <section class="space-y-3">
+            <h2 class="font-display text-lg font-bold">@group.Title</h2>
+            @if (group.Items.Length == 0)
+            {
+                <p class="rounded-lg border border-outline bg-surface p-4 text-sm text-on-surface-muted">Bu bölümde kayıt yok.</p>
+            }
+            else
+            {
+                @if (!group.Verified)
+                {
+                    <p class="rounded-lg bg-status-warning-bg px-4 py-3 text-sm text-status-warning-text">Kayıtlar aynı satış siparişi kalemine bağlı. Sevkte hangi lotun kullanıldığı kaydedilmediği için müşteri etkisi ayrıca doğrulanmalı.</p>
+                }
+                <div class="overflow-x-auto rounded-xl border border-outline bg-surface">
+                    <table class="w-full min-w-[870px] text-left text-sm">
+                        <thead class="bg-surface-subtle">
+                            <tr>
+                                <th scope="col" class="p-3">Sevkiyat</th>
+                                <th scope="col" class="p-3">Müşteri</th>
+                                <th scope="col" class="p-3">Parça lotu</th>
+                                <th scope="col" class="p-3">Depo</th>
+                                <th scope="col" class="p-3">Durum ve tarih</th>
+                                <th scope="col" class="p-3 text-right">Adet</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-outline">
+                            @foreach (var item in group.Items)
+                            {
+                                <tr>
+                                    <td class="p-3">
+                                        @if (User.HasAnyRole(ProductionRoles.SalesUsers))
+                                        {
+                                            <a asp-controller="Sales" asp-action="ShipmentDetails" asp-route-id="@item.ShipmentId" class="text-primary hover:underline">@item.ShipmentNumber</a>
+                                        }
+                                        else { <span class="font-medium">@item.ShipmentNumber</span> }
+                                        <span class="block text-xs text-on-surface-muted">@item.OrderNumber</span>
+                                    </td>
+                                    <td class="p-3">@item.Recipient</td>
+                                    <td class="p-3 font-mono">@(item.PartLotCode ?? "—")</td>
+                                    <td class="p-3">@item.Warehouse</td>
+                                    <td class="p-3">
+                                        @if (item.ShippedAt is { } shippedAt)
+                                        {
+                                            <span>Sevk edildi</span><time class="block text-xs text-on-surface-muted" datetime="@shippedAt.ToString("o")">@ProductionLocalTime.Display(shippedAt)</time>
+                                        }
+                                        else
+                                        {
+                                            <span>Planlandı</span><span class="block text-xs text-on-surface-muted">@item.PlannedFor?.ToString("dd.MM.yyyy")</span>
+                                        }
+                                    </td>
+                                    <td class="p-3 text-right tabular-nums">@item.Quantity.ToString("0.######")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+</div>

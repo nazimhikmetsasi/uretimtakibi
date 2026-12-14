@@ -8,10 +8,14 @@ namespace UretimTakibi.Web.Controllers;
 
 [Authorize(Roles = ProductionRoles.Quality)]
 [Route("kalite")]
-public sealed class QualityController(QualityService service, ProductionService production) : Controller
+public sealed class QualityController(QualityService service, ProductionService production, QualityImpactService impact) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(CancellationToken token) => View(await service.GetOverviewAsync(token));
+
+    [HttpGet("sac-lot/{id:guid}/etki")]
+    public async Task<IActionResult> Impact(Guid id, CancellationToken token) =>
+        await impact.GetAsync(id, token) is { } report ? View(report) : NotFound();
 
     [HttpPost("sac-lot/{id:guid}/bloke-et")]
     public Task<IActionResult> Block(Guid id, QualityReasonForm form, CancellationToken token)

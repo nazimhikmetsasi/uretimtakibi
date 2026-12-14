@@ -117,8 +117,10 @@ public sealed partial class ProductionService
             // Share the material lock with quality before deciding which output can enter stock.
             await repository.GetMaterialAsync(materialId, token);
         }
-        var counts = CountInventoryOutput(order);
         var firstPosting = inventory.PostedAt is null;
+        var shipped = firstPosting ? new Dictionary<Guid, long>()
+            : await repository.GetShippedLotQuantitiesAsync(order.Id, token);
+        var counts = CountInventoryOutput(order, shipped);
         if (!firstPosting && inventory.PostedGood == counts.EligibleGood && inventory.PostedProcessed == counts.Processed)
             return false;
 
@@ -183,14 +185,16 @@ public sealed partial class ProductionService
         return true;
     }
 
-    private static ProductionInventoryDetails GetInventoryDetails(WorkOrder order, ProductionActor? actor)
+    private async Task<ProductionInventoryDetails> GetInventoryDetailsAsync(WorkOrder order, ProductionActor? actor, CancellationToken token)
     {
         var supervisor = actor is not null && IsAssignedSupervisor(order.Shift, actor);
         var canConfigure = supervisor && order.StartedAt is null && order.ClosedAt is null;
         if (order.Inventory is not { } inventory)
             return ProductionInventoryDetails.Empty with { Required = order.RequiresInventoryControl, CanConfigure = canConfigure };
 
-        var counts = CountInventoryOutput(order);
+        var shipped = inventory.PostedAt is null ? new Dictionary<Guid, long>()
+            : await repository.GetShippedLotQuantitiesAsync(order.Id, token);
+        var counts = CountInventoryOutput(order, shipped);
         var pending = inventory.PostedAt is not null
             && (inventory.PostedGood != counts.EligibleGood || inventory.PostedProcessed != counts.Processed);
         return new(true, canConfigure, inventory.WarehouseId, inventory.Warehouse.Name, inventory.ReservedAt, inventory.PostedAt,
@@ -201,23 +205,30 @@ public sealed partial class ProductionService
                 .ToArray());
     }
 
-    private static InventoryOutput CountInventoryOutput(WorkOrder order)
+    internal static InventoryOutput CountInventoryOutput(WorkOrder order, IReadOnlyDictionary<Guid, long> shipped)
     {
         var eligible = 0L;
         var held = 0L;
         var processed = 0L;
         foreach (var lot in order.PartLots)
         {
-            var blocked = IsQuarantined(lot)
-                || (lot.MaterialLot.BlockedAt is not null && lot.Review?.Decision != QualityDisposition.Cleared);
+            var good = 0L;
             foreach (var report in lot.Reports)
             {
                 var amounts = ProductionReportQuantities.From(report);
                 processed += (long)amounts.Good + amounts.Scrap;
-                if (blocked)
-                    held += amounts.Good;
-                else
-                    eligible += amounts.Good;
+                good += amounts.Good;
+            }
+            var dispatched = shipped.GetValueOrDefault(lot.Id);
+            // Dispatch already posted the stock exit. Keep the corresponding production credit.
+            if (IsHeldForQuality(lot))
+            {
+                held += Math.Max(0, good - dispatched);
+                eligible += dispatched;
+            }
+            else
+            {
+                eligible += Math.Max(good, dispatched);
             }
         }
         return new(eligible, held, processed);
@@ -241,5 +252,5 @@ public sealed partial class ProductionService
 
     private sealed record MaterialConsumption(WorkOrderMaterialReservation Line, StockBalance Balance,
         decimal Quantity, decimal Release, decimal Delta, decimal UnitCost);
-    private readonly record struct InventoryOutput(long EligibleGood, long HeldGood, long Processed);
+    internal readonly record struct InventoryOutput(long EligibleGood, long HeldGood, long Processed);
 }

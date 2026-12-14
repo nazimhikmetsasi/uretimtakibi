@@ -110,6 +110,9 @@ public sealed partial class ProductionServiceTests
             => Task.FromResult(Order.PartLots.Any(lot => lot.Code == code) ? Order : null);
         public Task<IReadOnlyList<MaterialLot>> ListMaterialsAsync(CancellationToken token) => Task.FromResult<IReadOnlyList<MaterialLot>>([First, Second]);
         public Task<MaterialLot?> GetMaterialAsync(Guid id, CancellationToken token) => Task.FromResult(new[] { First, Second }.SingleOrDefault(lot => lot.Id == id));
+        public Task<IReadOnlyDictionary<Guid, long>> GetShippedLotQuantitiesAsync(Guid orderId, CancellationToken token) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, long>>(new Dictionary<Guid, long>());
+
         public Task<PartLotReview?> GetReviewAsync(Guid id, CancellationToken token)
             => Task.FromResult(Order.PartLots.SingleOrDefault(lot => lot.Id == id)?.Review);
         public Task<Shift?> FindPlannedShiftAsync(Guid lineId, DateTimeOffset producedAt, CancellationToken token)

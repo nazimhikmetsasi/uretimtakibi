@@ -61,7 +61,12 @@ public static class ShipmentPdfGenerator
                         foreach (var line in shipment.Lines)
                         {
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(line.ProductCode);
-                            table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(line.ProductName);
+                            table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Column(product =>
+                            {
+                                product.Item().Text(line.ProductName);
+                                if (line.PartLotCode is { } lotCode)
+                                    product.Item().Text($"Parça lotu  {lotCode}").FontSize(8);
+                            });
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5)
                                 .AlignRight().Text(line.Quantity.ToString("0.######", culture));
                             table.Cell().BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(line.Unit switch

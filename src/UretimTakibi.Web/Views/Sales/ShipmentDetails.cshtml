@@ -55,6 +55,7 @@
                     <th class="text-left px-4 py-3 font-semibold">#</th>
                     <th class="text-left px-4 py-3 font-semibold">Ürün Kodu</th>
                     <th class="text-left px-4 py-3 font-semibold">Ürün Adı</th>
+                    <th class="text-left px-4 py-3 font-semibold">Parça lotu</th>
                     <th class="text-right px-4 py-3 font-semibold">Miktar</th>
                 </tr>
             </thead>
@@ -66,6 +67,7 @@
                         <td class="px-4 py-3">@(++idx)</td>
                         <td class="px-4 py-3 font-mono text-xs">@line.ProductCode</td>
                         <td class="px-4 py-3">@line.ProductName</td>
+                        <td class="px-4 py-3 font-mono text-xs">@(line.PartLotCode ?? "—")</td>
                         <td class="px-4 py-3 text-right font-mono">@line.Quantity.ToString("0.######")</td>
                     </tr>
                 }

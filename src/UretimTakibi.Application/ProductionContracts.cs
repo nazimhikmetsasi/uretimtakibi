@@ -55,6 +55,7 @@ public interface IProductionRepository
     Task<WorkOrder?> FindOrderByLotAsync(string lotCode, CancellationToken cancellationToken);
     Task<IReadOnlyList<MaterialLot>> ListMaterialsAsync(CancellationToken cancellationToken);
     Task<MaterialLot?> GetMaterialAsync(Guid materialId, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<Guid, long>> GetShippedLotQuantitiesAsync(Guid orderId, CancellationToken token);
     Task<PartLotReview?> GetReviewAsync(Guid partLotId, CancellationToken cancellationToken);
     Task<Shift?> FindPlannedShiftAsync(Guid lineId, DateTimeOffset producedAt, CancellationToken cancellationToken);
     Task<bool> HasPlannedShiftsAsync(Guid lineId, CancellationToken cancellationToken);

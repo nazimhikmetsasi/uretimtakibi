@@ -329,6 +329,73 @@ public sealed class SalesServiceTests
     }
 
     [Fact]
+    public async Task MaterialBlockPreservesDispatchedLotAndStopsPendingLot()
+    {
+        var order = await _service.CreateOrderAsync(MakeOrder(), "sales", Token);
+        await _service.ConfirmOrderAsync(order.Id, "supervisor", Token);
+        var line = Assert.Single(order.Lines);
+        await _service.PlanProductionAsync(new(order.Id, line.Id,
+            _repo.Route.LineId, _repo.Route.ShiftId, new("supervisor", false, true)), Token);
+        var workOrder = Assert.Single(await _repo.ListProductionOrdersAsync(order.Id, Token));
+        var material = new MaterialLot { Id = Guid.NewGuid(), Code = "SAC-RECALL" };
+        var now = DateTimeOffset.UtcNow;
+        var shippedLot = Output("KASA-01", 8);
+        var pendingLot = Output("KASA-02", 10);
+        workOrder.PartLots.AddRange([shippedLot, pendingLot]);
+        workOrder.ClosedAt = now;
+        workOrder.Inventory = new WorkOrderInventory
+        {
+            WorkOrderId = workOrder.Id,
+            WarehouseId = _repo.WarehouseId,
+            Warehouse = Assert.IsType<Warehouse>(await _repo.GetWarehouseAsync(_repo.WarehouseId, Token)),
+            PostedAt = now,
+            PostedGood = 18
+        };
+
+        var noLot = await Assert.ThrowsAsync<ProductionRuleException>(() =>
+            _service.CreateShipmentAsync(Input(null, 4), "sales", Token));
+        Assert.Equal(ProductionError.Conflict, noLot.Error);
+        var shipped = await _service.CreateShipmentAsync(Input(shippedLot.Id, 4), "sales", Token);
+        var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, ShiftSchedulingService.TimeZone).DateTime);
+        var request = new PlanShipment(Input(pendingLot.Id, 6), date, Guid.NewGuid());
+        var planned = await _service.PlanShipmentAsync(request, "sales", Token);
+        Assert.Equal(planned.Id, (await _service.PlanShipmentAsync(request, "sales", Token)).Id);
+        var overbooked = await Assert.ThrowsAsync<ProductionRuleException>(() =>
+            _service.PlanShipmentAsync(new PlanShipment(Input(pendingLot.Id, 5), date, Guid.NewGuid()), "sales", Token));
+        Assert.Equal(ProductionError.InvalidQuantity, overbooked.Error);
+
+        material.BlockedAt = now.AddSeconds(1);
+        var blocked = await Assert.ThrowsAsync<ProductionRuleException>(() =>
+            _service.DispatchShipmentAsync(planned.Id, "warehouse", Token));
+        Assert.Equal(ProductionError.BlockedPartLot, blocked.Error);
+        Assert.Equal(ShipmentStatus.Planned, planned.Status);
+        Assert.Equal(ShipmentStatus.Shipped, shipped.Status);
+        Assert.Equal(shippedLot.Id, Assert.Single(shipped.Lines).PartLotId);
+        Assert.Equal(4m, line.ShippedQuantity);
+        Assert.Empty((await _service.GetShipmentLotChoicesAsync(order.Id, Token))[line.Id].Available);
+
+        SaveShipment Input(Guid? lotId, decimal quantity) => new(order.Id, _repo.WarehouseId, null, null,
+            [new(line.Id, _repo.ProductId, quantity) { PartLotId = lotId }]);
+
+        PartLot Output(string code, int good)
+        {
+            var lot = new PartLot
+            {
+                Id = Guid.NewGuid(),
+                Code = code,
+                WorkOrderId = workOrder.Id,
+                MaterialLotId = material.Id,
+                MaterialLot = material,
+                OpenedAt = now.AddHours(-1),
+                ClosedAt = now,
+                OpenedBy = "operator"
+            };
+            lot.Reports.Add(new ProductionReport { GoodQuantity = good, RecordedBy = "operator" });
+            return lot;
+        }
+    }
+
+    [Fact]
     public async Task PlanningRejectsUnapprovedOrderOrUnavailableRoute()
     {
         var order = await _service.CreateOrderAsync(MakeOrder(), "sales", Token);

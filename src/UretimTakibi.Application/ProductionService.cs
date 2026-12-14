@@ -43,7 +43,7 @@ public sealed partial class ProductionService(IProductionRepository repository, 
         {
             ActivityVersion = order.ActivityVersion,
             CanReportProduction = activeShift is not null && (!order.RequiresInventoryControl || order.Inventory is not null),
-            Inventory = GetInventoryDetails(order, actor),
+            Inventory = await GetInventoryDetailsAsync(order, actor, cancellationToken),
             ActiveShiftId = activeShift?.Id,
             ActiveShiftCode = activeShift?.Code,
             CanClose = actor is not null && IsAssignedSupervisor(order.Shift, actor) && order.StartedAt is not null && order.ClosedAt is null,

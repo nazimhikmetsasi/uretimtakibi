@@ -70,6 +70,15 @@ Satıcı adresi ve vergi dairesi için `UblInvoice:Issuer:Address` ve `UblInvoic
 - İlgili parça lotu üzerinden izlenebilirlik ve iş emrine ulaş. İnceleme kaydında karantina ya da serbest bırakma kararını gerekçeyle kaydet. Karar izlenebilirlik ekranında da görünür.
 - Önceki demo veritabanını kullanıyorsan yeni migration için kurulumdaki `dotnet ef database update` adımını yeniden çalıştır.
 
+## Sac lotunun sevkiyat etkisi
+
+1. Kalite hesabıyla **Kalite → Sac Lotları → Etkiyi Gör** seç. Parça lotları, iş emirleri, kalite durumu ve üretim stok giriş deposu görünür.
+2. **Lotu doğrulanmış sevkiyatlar** altında seçilen lotu, planlanan veya gerçekleşen sevki, depoyu ve müşteriyi kontrol et. Lotu kaydedilmemiş eski satırlar ayrıca görünür. Bu satırlarda müşteriye hangi parça lotunun gittiğini sevk belgesiyle doğrula.
+3. MES iş emrine bağlı satış kaleminde **Sevk Planla** ekranından açıkça bir parça lotu seç. Lot kapanmış, sağlam miktarı yeterli ve üretim stok girişi tamamlanmış olmalı. Depo olarak üretim giriş deposunu seç. Bir kalemin miktarı farklı lotlardan karşılanacaksa ayrı sevk planları oluştur.
+4. Sac blokajından sonra inceleme bekleyen ve karantinadaki lotlar planlanamaz veya sevk edilemez. Önceden sevk edilen miktar, sevk belgesi ve alıcı geçmişte korunur. Zamanı gelmeden planı iptal edip uygun lotla yeniden planlayabilirsin.
+
+Bu adım MES bağlantılı satış sevklerini izler. Stok kartı ürün ve depo bazında tutulduğu için etki ekranındaki depo bilgisi iş emrinin kayıtlı üretim giriş deposudur. Lot bazında depo transferi ve fiziksel sayım için ayrı hareket kaydı gerekir.
+
 ## Parça lotu karantinası ve kesin ıskarta
 
 - `kalite` hesabıyla ilgili iş emrini aç. Parça lotunun altında gerekçeli doğrudan blokajı onayla. O parça lotuna yeni üretim kaydı girilemez. Kullanılabilir sacla farklı bir parça lotu açılabilir.
