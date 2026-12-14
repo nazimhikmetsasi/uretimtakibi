@@ -20,6 +20,46 @@ public sealed class SqlSalesRepository(ProductionDbContext db) : ISalesRepositor
         await db.Set<SalesOrder>().Include(o => o.Customer).Include(o => o.Lines).ThenInclude(l => l.Product)
             .FirstOrDefaultAsync(o => o.Id == id, token);
 
+    public async Task<IReadOnlyList<WorkOrder>> ListProductionOrdersAsync(Guid orderId, CancellationToken token) =>
+        await ProductionOrders().Where(order => order.SalesOrderLineId.HasValue
+            && db.Set<SalesOrderLine>().Any(line => line.Id == order.SalesOrderLineId && line.SalesOrderId == orderId))
+            .ToListAsync(token);
+
+    public Task<bool> LockProductionOrderPlanningAsync(Guid orderId, CancellationToken token) =>
+        db.Database.SqlQuery<Guid>(
+            $"""SELECT [Id] AS [Value] FROM [erp].[SalesOrders] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId}""")
+            .AnyAsync(token);
+
+    public Task<WorkOrder?> FindProductionOrderAsync(Guid orderLineId, CancellationToken token) =>
+        ProductionOrders().SingleOrDefaultAsync(order => order.SalesOrderLineId == orderLineId, token);
+
+    public async Task<IReadOnlyList<SalesProductionRoute>> ListProductionRoutesAsync(string actorId, CancellationToken token) =>
+        await ProductionRoutes(actorId).ToListAsync(token);
+
+    public async Task<SalesProductionRoute?> FindProductionRouteAsync(
+        Guid lineId, Guid shiftId, string actorId, CancellationToken token)
+    {
+        if (!await ProductionLineLock.AcquireAsync(db, lineId, token))
+            return null;
+
+        return await ProductionRoutes(actorId, lineId, shiftId).SingleOrDefaultAsync(token);
+    }
+
+    public void AddProductionOrder(WorkOrder order) => db.WorkOrders.Add(order);
+
+    private IQueryable<WorkOrder> ProductionOrders() =>
+        db.WorkOrders.AsNoTracking().Include(order => order.PartLots).ThenInclude(lot => lot.Reports)
+            .ThenInclude(report => report.Revisions);
+
+    private IQueryable<SalesProductionRoute> ProductionRoutes(string actorId, Guid? lineId = null, Guid? shiftId = null) =>
+        from shift in db.Set<Shift>()
+        join line in db.Set<ProductionLine>() on shift.LineId equals (Guid?)line.Id
+        where shift.ClosedAt == null && (lineId == null || line.Id == lineId) && (shiftId == null || shift.Id == shiftId)
+            && db.Set<Shift>().Any(assignmentShift => assignmentShift.LineId == line.Id
+            && assignmentShift.Supervisors.Any(assignment => assignment.UserId == actorId))
+        orderby line.Code, shift.Code, shift.Id
+        select new SalesProductionRoute(line.Id, line.Code, shift.Id, shift.Code);
+
     public async Task<bool> OrderNoExistsAsync(string orderNo, CancellationToken token) =>
         await db.Set<SalesOrder>().AnyAsync(o => o.OrderNo == orderNo, token);
 

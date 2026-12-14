@@ -107,9 +107,15 @@ public sealed class ProductFormModel
 
     public static ProductFormModel From(ProductDetail p) => new()
     {
-        Code = p.Code, Name = p.Name, Type = p.Type, Unit = p.Unit,
-        Weight = p.Weight, Category = p.Category, Barcode = p.Barcode,
-        IdealCycleSeconds = p.IdealCycleSeconds, UnitCost = p.UnitCost
+        Code = p.Code,
+        Name = p.Name,
+        Type = p.Type,
+        Unit = p.Unit,
+        Weight = p.Weight,
+        Category = p.Category,
+        Barcode = p.Barcode,
+        IdealCycleSeconds = p.IdealCycleSeconds,
+        UnitCost = p.UnitCost
     };
 }
 

@@ -1,5 +1,9 @@
 @model UretimTakibi.Application.SalesOrderDetail
-@{ ViewData["Title"] = $"Sipariş {Model.OrderNo}"; }
+@{
+    ViewData["Title"] = $"Sipariş {Model.OrderNo}";
+    var routes = ViewBag.ProductionRoutes as IReadOnlyList<UretimTakibi.Application.SalesProductionRoute> ?? [];
+    var canPlan = Model.CanPlanProduction && User.IsInRole(UretimTakibi.Application.ProductionRoles.Supervisor);
+}
 
 <div class="max-w-6xl mx-auto space-y-6">
     <a asp-action="Orders" class="text-sm text-primary hover:underline">&larr; Siparişler</a>
@@ -59,6 +63,7 @@
                     <th class="text-right px-4 py-3 font-semibold">İskonto</th>
                     <th class="text-right px-4 py-3 font-semibold">KDV %</th>
                     <th class="text-right px-4 py-3 font-semibold">Sevk</th>
+                    <th class="text-left px-4 py-3 font-semibold">Üretim</th>
                     <th class="text-right px-4 py-3 font-semibold">Toplam</th>
                 </tr>
             </thead>
@@ -74,6 +79,41 @@
                         <td class="px-4 py-3 text-right">%@((line.DiscountRate * 100).ToString("N0"))</td>
                         <td class="px-4 py-3 text-right">%@((line.VatRate * 100).ToString("N0"))</td>
                         <td class="px-4 py-3 text-right font-mono">@line.ShippedQuantity.ToString("N2")</td>
+                        <td class="px-4 py-3 min-w-52">
+                            @if (line.Production is { } production)
+                            {
+                                <a asp-controller="Orders" asp-action="Details" asp-route-id="@production.WorkOrderId"
+                                   class="text-primary font-medium hover:underline">@production.Number</a>
+                                <p class="mt-1 text-xs text-on-surface-muted">
+                                    @production.GoodQuantity.ToString("N0") / @production.TargetQuantity.ToString("N0") sağlam adet
+                                    @if (production.ClosedAt.HasValue)
+                                    {
+                                        <span>· Kapalı</span>
+                                    }
+                                </p>
+                            }
+                            else if (canPlan && line.CanPlanProduction && routes.Count > 0)
+                            {
+                                <form asp-action="PlanProduction" asp-route-id="@Model.Id" asp-route-lineId="@line.Id"
+                                      method="post" class="flex flex-wrap items-center gap-2">
+                                    <select name="route" required aria-label="@line.ProductCode için hat ve vardiya"
+                                            class="rounded-lg border border-outline px-2 py-1.5 text-xs">
+                                        <option value="">Hat ve vardiya seç</option>
+                                        @foreach (var route in routes)
+                                        {
+                                            <option value="@($"{route.LineId:D}/{route.ShiftId:D}")">@route.LineCode · @route.ShiftCode</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="rounded-lg bg-primary px-2.5 py-1.5 text-xs font-medium text-white">
+                                        İş Emri Aç
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-xs text-on-surface-muted">—</span>
+                            }
+                        </td>
                         <td class="px-4 py-3 text-right font-mono font-medium">@line.LineTotal.ToString("N2") ₺</td>
                     </tr>
                 }

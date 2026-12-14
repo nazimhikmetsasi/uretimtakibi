@@ -22,7 +22,10 @@ public sealed class SalesServiceTests
         _repo.SeedStockRepo(stockRepo);
         stockRepo.AddBalanceAsync(new StockBalance
         {
-            Id = Guid.NewGuid(), WarehouseId = _repo.WarehouseId, ProductId = _repo.ProductId, Quantity = 10000m
+            Id = Guid.NewGuid(),
+            WarehouseId = _repo.WarehouseId,
+            ProductId = _repo.ProductId,
+            Quantity = 10000m
         }, Token).GetAwaiter().GetResult();
     }
 
@@ -187,6 +190,89 @@ public sealed class SalesServiceTests
         Assert.Equal(300m, _repo.GetCariCreditTotal());
     }
 
+    [Fact]
+    public async Task PlanningCreatesOneWorkOrderAndShowsCorrectedGoodQuantity()
+    {
+        var order = await _service.CreateOrderAsync(MakeOrder(), "sales", Token);
+        await _service.ConfirmOrderAsync(order.Id, "supervisor", Token);
+        var plan = new PlanSalesProduction(order.Id, order.Lines[0].Id,
+            _repo.Route.LineId, _repo.Route.ShiftId, new("supervisor", false, true));
+
+        var created = await _service.PlanProductionAsync(plan, Token);
+        var replay = await _service.PlanProductionAsync(plan, Token);
+        Assert.Equal(created.WorkOrderId, replay.WorkOrderId);
+        Assert.Equal(100, created.TargetQuantity);
+        Assert.Equal(SalesOrderStatus.InProduction, order.Status);
+        await Assert.ThrowsAsync<ProductionRuleException>(() =>
+            _service.PlanProductionAsync(plan with { ShiftId = Guid.NewGuid() }, Token));
+        await Assert.ThrowsAsync<ProductionRuleException>(() => _service.CancelOrderAsync(order.Id, Token));
+
+        var workOrder = Assert.Single(await _repo.ListProductionOrdersAsync(order.Id, Token));
+        var lot = new PartLot { Code = "KASA-01", OpenedBy = "operator" };
+        var report = new ProductionReport { GoodQuantity = 50, ScrapQuantity = 2, RecordedBy = "operator" };
+        lot.Reports.Add(report);
+        workOrder.PartLots.Add(lot);
+
+        var detail = Assert.IsType<SalesOrderDetail>(await _service.GetOrderAsync(order.Id, Token));
+        Assert.Equal(50, Assert.IsType<SalesProductionProgress>(Assert.Single(detail.Lines).Production).GoodQuantity);
+
+        report.Revisions.Add(new ProductionRevision
+        {
+            Version = 1,
+            Good = 47,
+            Scrap = 5,
+            Reason = "Sayım düzeltmesi",
+            ChangedBy = "supervisor"
+        });
+        report.Revisions.Add(new ProductionRevision
+        {
+            Version = 2,
+            AdditionalQualityScrap = 3,
+            Reason = "Kalite ıskartası",
+            ChangedBy = "quality"
+        });
+        detail = Assert.IsType<SalesOrderDetail>(await _service.GetOrderAsync(order.Id, Token));
+        Assert.Equal(44, Assert.IsType<SalesProductionProgress>(Assert.Single(detail.Lines).Production).GoodQuantity);
+    }
+
+    [Fact]
+    public async Task PlanningRejectsUnapprovedOrderOrUnavailableRoute()
+    {
+        var order = await _service.CreateOrderAsync(MakeOrder(), "sales", Token);
+        var plan = new PlanSalesProduction(order.Id, order.Lines[0].Id,
+            _repo.Route.LineId, _repo.Route.ShiftId, new("supervisor", false, true));
+
+        await Assert.ThrowsAsync<ProductionRuleException>(() => _service.PlanProductionAsync(plan, Token));
+        await _service.ConfirmOrderAsync(order.Id, "supervisor", Token);
+        var forbidden = await Assert.ThrowsAsync<ProductionRuleException>(() =>
+            _service.PlanProductionAsync(plan with { Actor = new("operator", true, false) }, Token));
+        Assert.Equal(ProductionError.Forbidden, forbidden.Error);
+        await Assert.ThrowsAsync<ProductionRuleException>(() =>
+            _service.PlanProductionAsync(plan with { ShiftId = Guid.NewGuid() }, Token));
+
+        Assert.Empty(await _repo.ListProductionOrdersAsync(order.Id, Token));
+        Assert.Equal(SalesOrderStatus.Confirmed, order.Status);
+    }
+
+    [Fact]
+    public async Task PlanningUsesUnshippedQuantityAndRejectsFractionalPieces()
+    {
+        var order = await _service.CreateOrderAsync(MakeOrder(
+            [new(_repo.ProductId, 100m, 5m, 0m, .2m), new(_repo.ProductId, 20.5m, 5m, 0m, .2m)]), "sales", Token);
+        await _service.ConfirmOrderAsync(order.Id, "supervisor", Token);
+        await _service.CreateShipmentAsync(new(order.Id, _repo.WarehouseId, null, null,
+            [new(order.Lines[0].Id, _repo.ProductId, 40m)]), "sales", Token);
+        var plan = new PlanSalesProduction(order.Id, order.Lines[0].Id,
+            _repo.Route.LineId, _repo.Route.ShiftId, new("supervisor", false, true));
+
+        var production = await _service.PlanProductionAsync(plan, Token);
+        Assert.Equal(60, production.TargetQuantity);
+        Assert.Equal(SalesOrderStatus.PartiallyShipped, order.Status);
+        await Assert.ThrowsAsync<ProductionRuleException>(() =>
+            _service.PlanProductionAsync(plan with { OrderLineId = order.Lines[1].Id }, Token));
+        Assert.Single(await _repo.ListProductionOrdersAsync(order.Id, Token));
+    }
+
     // --- Fatura ---
 
     [Fact]
@@ -233,6 +319,7 @@ public sealed class SalesServiceTests
 internal sealed class InMemorySalesRepository : ISalesRepository
 {
     private readonly List<SalesOrder> _orders = [];
+    private readonly List<WorkOrder> _workOrders = [];
     private readonly List<Shipment> _shipments = [];
     private readonly List<SalesInvoice> _invoices = [];
     private readonly List<CariTransaction> _cariTransactions = [];
@@ -247,6 +334,7 @@ internal sealed class InMemorySalesRepository : ISalesRepository
     public Guid ProductId { get; private set; }
     public Guid WarehouseId { get; private set; }
     public Guid SupplierOnlyId { get; private set; }
+    public SalesProductionRoute Route { get; } = new(Guid.NewGuid(), "PRES-01", Guid.NewGuid(), "V-01");
 
     public void SeedCustomer()
     {
@@ -266,7 +354,7 @@ internal sealed class InMemorySalesRepository : ISalesRepository
     public void SeedProduct()
     {
         ProductId = Guid.CreateVersion7();
-        _products[ProductId] = new Product { Id = ProductId, Code = "MM-001", Name = "Test Mamul" };
+        _products[ProductId] = new Product { Id = ProductId, Code = "MM-001", Name = "Test Mamul", IdealCycleSeconds = 2m };
     }
 
     public void SeedWarehouse()
@@ -294,6 +382,24 @@ internal sealed class InMemorySalesRepository : ISalesRepository
 
     public Task<SalesOrder?> GetOrderAsync(Guid id, CancellationToken token) =>
         Task.FromResult(_orders.FirstOrDefault(o => o.Id == id));
+
+    public Task<bool> LockProductionOrderPlanningAsync(Guid orderId, CancellationToken token) =>
+        Task.FromResult(_orders.Any(order => order.Id == orderId));
+
+    public Task<IReadOnlyList<WorkOrder>> ListProductionOrdersAsync(Guid orderId, CancellationToken token) =>
+        Task.FromResult<IReadOnlyList<WorkOrder>>(_workOrders.Where(workOrder => _orders
+            .Any(order => order.Id == orderId && order.Lines.Any(line => line.Id == workOrder.SalesOrderLineId))).ToArray());
+
+    public Task<WorkOrder?> FindProductionOrderAsync(Guid orderLineId, CancellationToken token) =>
+        Task.FromResult(_workOrders.SingleOrDefault(order => order.SalesOrderLineId == orderLineId));
+
+    public Task<IReadOnlyList<SalesProductionRoute>> ListProductionRoutesAsync(string actorId, CancellationToken token) =>
+        Task.FromResult<IReadOnlyList<SalesProductionRoute>>(actorId == "supervisor" ? [Route] : []);
+
+    public Task<SalesProductionRoute?> FindProductionRouteAsync(Guid lineId, Guid shiftId, string actorId, CancellationToken token) =>
+        Task.FromResult<SalesProductionRoute?>(actorId == "supervisor" && lineId == Route.LineId && shiftId == Route.ShiftId ? Route : null);
+
+    public void AddProductionOrder(WorkOrder order) => _workOrders.Add(order);
 
     public Task<bool> OrderNoExistsAsync(string orderNo, CancellationToken token) =>
         Task.FromResult(_orders.Any(o => o.OrderNo == orderNo));

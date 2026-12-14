@@ -60,6 +60,9 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
             order.HasIndex(item => item.Number).IsUnique();
             order.Property(item => item.ExternalOrderNumber).HasMaxLength(ErpOrderIntakeService.ExternalOrderLimit);
             order.HasIndex(item => item.ExternalOrderNumber).IsUnique();
+            order.HasIndex(item => item.SalesOrderLineId).IsUnique();
+            order.HasOne<SalesOrderLine>().WithOne().HasForeignKey<WorkOrder>(item => item.SalesOrderLineId)
+                .OnDelete(DeleteBehavior.Restrict);
             order.HasIndex(item => item.LineId).IsUnique().HasFilter("[StartedAt] IS NOT NULL AND [ClosedAt] IS NULL");
             order.HasOne(item => item.Line).WithMany().HasForeignKey(item => item.LineId).OnDelete(DeleteBehavior.Restrict);
             order.HasOne(item => item.Product).WithMany().HasForeignKey(item => item.ProductId).OnDelete(DeleteBehavior.Restrict);

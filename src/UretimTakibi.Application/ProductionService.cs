@@ -4,6 +4,20 @@ namespace UretimTakibi.Application;
 
 public sealed partial class ProductionService(IProductionRepository repository, TimeProvider clock)
 {
+    internal static WorkOrder NewWorkOrder(string number, Guid lineId, Guid shiftId, Product product,
+        int targetQuantity, string? externalOrderNumber = null, Guid? salesOrderLineId = null) => new()
+        {
+            Id = Guid.NewGuid(),
+            Number = number,
+            ExternalOrderNumber = externalOrderNumber,
+            SalesOrderLineId = salesOrderLineId,
+            LineId = lineId,
+            ShiftId = shiftId,
+            ProductId = product.Id,
+            TargetQuantity = targetQuantity,
+            IdealCycleSeconds = product.IdealCycleSeconds
+        };
+
     public async Task<IReadOnlyList<OrderSummary>> ListAsync(CancellationToken cancellationToken = default)
         => (await repository.ListAsync(cancellationToken)).Select(Summary).ToArray();
 

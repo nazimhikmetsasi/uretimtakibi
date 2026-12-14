@@ -80,6 +80,9 @@ public sealed class WarehouseFormModel
     public SaveWarehouse ToSave() => new(Code, Name, Location, ResponsiblePerson);
     public static WarehouseFormModel From(WarehouseDetail d) => new()
     {
-        Code = d.Code, Name = d.Name, Location = d.Location, ResponsiblePerson = d.ResponsiblePerson
+        Code = d.Code,
+        Name = d.Name,
+        Location = d.Location,
+        ResponsiblePerson = d.ResponsiblePerson
     };
 }

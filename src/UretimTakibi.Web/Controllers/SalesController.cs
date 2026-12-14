@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Authorization;
@@ -25,8 +26,41 @@ public sealed class SalesController(SalesService service, CompanyService company
     {
         var detail = await service.GetOrderAsync(id, token);
         if (detail is null) return NotFound();
+        ViewBag.ProductionRoutes = detail.CanPlanProduction && detail.Lines.Any(line => line.CanPlanProduction && line.Production is null)
+            ? await service.ListProductionRoutesAsync(ProductionActor(), token)
+            : Array.Empty<SalesProductionRoute>();
         return View(detail);
     }
+
+    [Authorize(Roles = ProductionRoles.Supervisor)]
+    [HttpPost("siparisler/{id:guid}/kalemler/{lineId:guid}/is-emri")]
+    public async Task<IActionResult> PlanProduction(Guid id, Guid lineId, [FromForm] string? route, CancellationToken token)
+    {
+        var parts = route?.Split('/');
+        if (parts is not { Length: 2 } || !Guid.TryParseExact(parts[0], "D", out var productionLineId)
+            || !Guid.TryParseExact(parts[1], "D", out var shiftId))
+        {
+            TempData["Error"] = "Hat ve vardiya seç.";
+            return RedirectToAction(nameof(OrderDetails), new { id });
+        }
+
+        try
+        {
+            var workOrder = await service.PlanProductionAsync(new(id, lineId, productionLineId, shiftId, ProductionActor()), token);
+            TempData["Success"] = $"İş emri {workOrder.Number} siparişe bağlandı.";
+        }
+        catch (ProductionRuleException error)
+        {
+            TempData["Error"] = error.Message;
+        }
+
+        return RedirectToAction(nameof(OrderDetails), new { id });
+    }
+
+    private ProductionActor ProductionActor() => new(
+        User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",
+        User.IsInRole(ProductionRoles.Operator),
+        User.IsInRole(ProductionRoles.Supervisor));
 
     [HttpGet("siparisler/yeni")]
     public async Task<IActionResult> CreateOrder(CancellationToken token)
@@ -71,8 +105,11 @@ public sealed class SalesController(SalesService service, CompanyService company
             Notes = detail.Notes,
             Lines = detail.Lines.Select(l => new SalesOrderLineFormModel
             {
-                ProductId = l.ProductId, Quantity = l.Quantity, UnitPrice = l.UnitPrice,
-                DiscountRate = l.DiscountRate, VatRate = l.VatRate
+                ProductId = l.ProductId,
+                Quantity = l.Quantity,
+                UnitPrice = l.UnitPrice,
+                DiscountRate = l.DiscountRate,
+                VatRate = l.VatRate
             }).ToList()
         });
     }
@@ -150,9 +187,11 @@ public sealed class SalesController(SalesService service, CompanyService company
                 return NotFound();
             model.Lines = order.Lines.Where(l => l.ShippedQuantity < l.Quantity)
                 .Select(l => new ShipmentLineFormModel
-                    {
-                        SalesOrderLineId = l.Id, ProductId = l.ProductId, Quantity = l.Quantity - l.ShippedQuantity
-                    }).ToList();
+                {
+                    SalesOrderLineId = l.Id,
+                    ProductId = l.ProductId,
+                    Quantity = l.Quantity - l.ShippedQuantity
+                }).ToList();
         }
         return View(model);
     }
@@ -229,8 +268,11 @@ public sealed class SalesController(SalesService service, CompanyService company
                 }
                 return new SalesInvoiceLineFormModel
                 {
-                    ProductId = line.ProductId, Quantity = quantity, UnitPrice = line.UnitPrice,
-                    DiscountRate = line.DiscountRate, VatRate = line.VatRate
+                    ProductId = line.ProductId,
+                    Quantity = quantity,
+                    UnitPrice = line.UnitPrice,
+                    DiscountRate = line.DiscountRate,
+                    VatRate = line.VatRate
                 };
             }).Where(line => line.Quantity > 0).ToList();
         }

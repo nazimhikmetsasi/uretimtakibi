@@ -53,20 +53,11 @@ public sealed partial class ErpOrderIntakeService(IErpOrderRepository repository
                 return new(ErpIntakeStatus.UnavailableRouting,
                     Message: "Üretim hattı, ürün ve açık vardiyayı kontrol et. Üründe pozitif ideal çevrim süresi tanımlanmalı.");
 
-            var order = new WorkOrder
-            {
-                Id = Guid.NewGuid(),
-                Number = number,
-                ExternalOrderNumber = external,
-                LineId = route.Line.Id,
-                Line = route.Line,
-                ProductId = route.Product.Id,
-                Product = route.Product,
-                ShiftId = route.Shift.Id,
-                Shift = route.Shift,
-                TargetQuantity = request.TargetQuantity,
-                IdealCycleSeconds = route.Product.IdealCycleSeconds
-            };
+            var order = ProductionService.NewWorkOrder(number, route.Line.Id, route.Shift.Id,
+                route.Product, request.TargetQuantity, externalOrderNumber: external);
+            order.Line = route.Line;
+            order.Product = route.Product;
+            order.Shift = route.Shift;
             repository.Add(order);
             return new(ErpIntakeStatus.Created, Receipt(order));
         }, token);

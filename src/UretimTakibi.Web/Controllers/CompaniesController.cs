@@ -123,10 +123,16 @@ public sealed class CompanyFormModel
 
     public static CompanyFormModel From(CompanyDetail c) => new()
     {
-        Code = c.Code, Title = c.Title, Type = c.Type,
-        TaxOffice = c.TaxOffice, TaxNumber = c.TaxNumber,
-        Address = c.Address, City = c.City,
-        Phone = c.Phone, Email = c.Email, Notes = c.Notes
+        Code = c.Code,
+        Title = c.Title,
+        Type = c.Type,
+        TaxOffice = c.TaxOffice,
+        TaxNumber = c.TaxNumber,
+        Address = c.Address,
+        City = c.City,
+        Phone = c.Phone,
+        Email = c.Email,
+        Notes = c.Notes
     };
 }
 

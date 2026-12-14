@@ -162,19 +162,35 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
 
         var outMovement = new StockMovement
         {
-            Id = Guid.CreateVersion7(), MovementDate = now, DocumentNo = input.DocumentNo?.Trim(),
-            WarehouseId = input.SourceWarehouseId, ProductId = input.ProductId,
-            Type = StockMovementType.TransferOut, Quantity = input.Quantity, UnitPrice = unitPrice,
-            TransferGroupId = transferGroupId, ReferenceType = "Transfer",
-            Notes = input.Notes?.Trim(), CreatedBy = createdBy, CreatedAt = now
+            Id = Guid.CreateVersion7(),
+            MovementDate = now,
+            DocumentNo = input.DocumentNo?.Trim(),
+            WarehouseId = input.SourceWarehouseId,
+            ProductId = input.ProductId,
+            Type = StockMovementType.TransferOut,
+            Quantity = input.Quantity,
+            UnitPrice = unitPrice,
+            TransferGroupId = transferGroupId,
+            ReferenceType = "Transfer",
+            Notes = input.Notes?.Trim(),
+            CreatedBy = createdBy,
+            CreatedAt = now
         };
         var inMovement = new StockMovement
         {
-            Id = Guid.CreateVersion7(), MovementDate = now, DocumentNo = input.DocumentNo?.Trim(),
-            WarehouseId = input.TargetWarehouseId, ProductId = input.ProductId,
-            Type = StockMovementType.TransferIn, Quantity = input.Quantity, UnitPrice = unitPrice,
-            TransferGroupId = transferGroupId, ReferenceType = "Transfer",
-            Notes = input.Notes?.Trim(), CreatedBy = createdBy, CreatedAt = now
+            Id = Guid.CreateVersion7(),
+            MovementDate = now,
+            DocumentNo = input.DocumentNo?.Trim(),
+            WarehouseId = input.TargetWarehouseId,
+            ProductId = input.ProductId,
+            Type = StockMovementType.TransferIn,
+            Quantity = input.Quantity,
+            UnitPrice = unitPrice,
+            TransferGroupId = transferGroupId,
+            ReferenceType = "Transfer",
+            Notes = input.Notes?.Trim(),
+            CreatedBy = createdBy,
+            CreatedAt = now
         };
 
         await repository.AddMovementAsync(outMovement, token);
@@ -223,9 +239,13 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
 
         await repository.AddPendingAsync(new PendingStockMovement
         {
-            Id = Guid.CreateVersion7(), ShiftProductionId = shiftProductionId,
-            WarehouseId = warehouseId, ProductId = productId,
-            Type = StockMovementType.ProductionIn, Quantity = 1, UnitPrice = product.UnitCost ?? 0,
+            Id = Guid.CreateVersion7(),
+            ShiftProductionId = shiftProductionId,
+            WarehouseId = warehouseId,
+            ProductId = productId,
+            Type = StockMovementType.ProductionIn,
+            Quantity = 1,
+            UnitPrice = product.UnitCost ?? 0,
             CreatedAt = now
         }, token);
 
@@ -235,10 +255,14 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
             {
                 await repository.AddPendingAsync(new PendingStockMovement
                 {
-                    Id = Guid.CreateVersion7(), ShiftProductionId = shiftProductionId,
-                    WarehouseId = warehouseId, ProductId = line.ComponentId,
-                    Type = StockMovementType.ProductionOut, Quantity = line.Quantity,
-                    UnitPrice = line.Component.UnitCost ?? 0, CreatedAt = now
+                    Id = Guid.CreateVersion7(),
+                    ShiftProductionId = shiftProductionId,
+                    WarehouseId = warehouseId,
+                    ProductId = line.ComponentId,
+                    Type = StockMovementType.ProductionOut,
+                    Quantity = line.Quantity,
+                    UnitPrice = line.Component.UnitCost ?? 0,
+                    CreatedAt = now
                 }, token);
             }
         }
@@ -265,11 +289,17 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
 
         var movement = new StockMovement
         {
-            Id = Guid.CreateVersion7(), MovementDate = clock.GetUtcNow(),
-            WarehouseId = pending.WarehouseId, ProductId = pending.ProductId,
-            Type = pending.Type, Quantity = quantity, UnitPrice = pending.UnitPrice,
-            ReferenceType = "Production", ReferenceId = pending.ShiftProductionId,
-            CreatedBy = approvedBy, CreatedAt = clock.GetUtcNow()
+            Id = Guid.CreateVersion7(),
+            MovementDate = clock.GetUtcNow(),
+            WarehouseId = pending.WarehouseId,
+            ProductId = pending.ProductId,
+            Type = pending.Type,
+            Quantity = quantity,
+            UnitPrice = pending.UnitPrice,
+            ReferenceType = "Production",
+            ReferenceId = pending.ShiftProductionId,
+            CreatedBy = approvedBy,
+            CreatedAt = clock.GetUtcNow()
         };
         await repository.AddMovementAsync(movement, token);
         await UpdateBalance(pending.WarehouseId, pending.ProductId, pending.Type, quantity, pending.UnitPrice, token);
@@ -312,8 +342,11 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
         {
             balance = new StockBalance
             {
-                Id = Guid.CreateVersion7(), WarehouseId = warehouseId, ProductId = productId,
-                Quantity = 0, UnitCost = 0
+                Id = Guid.CreateVersion7(),
+                WarehouseId = warehouseId,
+                ProductId = productId,
+                Quantity = 0,
+                UnitCost = 0
             };
             await repository.AddBalanceAsync(balance, token);
         }

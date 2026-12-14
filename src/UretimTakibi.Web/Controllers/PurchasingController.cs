@@ -284,7 +284,10 @@ public sealed class PurchaseOrderFormModel
         Notes = d.Notes,
         Lines = d.Lines.Select(l => new OrderLineFormModel
         {
-            ProductId = l.ProductId, Quantity = l.Quantity, UnitPrice = l.UnitPrice, VatRate = l.VatRate
+            ProductId = l.ProductId,
+            Quantity = l.Quantity,
+            UnitPrice = l.UnitPrice,
+            VatRate = l.VatRate
         }).ToList()
     };
 }

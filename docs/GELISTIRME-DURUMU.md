@@ -1,5 +1,14 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Paket 8, satış siparişi ve MES bağlantısı
+
+- Vardiya sorumlusu, yetkili olduğu bir hat ve açık vardiyayı seçerek onaylı sipariş kalemindeki kalan tam adet için iş emri oluşturabilir. Paket 8'de her sipariş kalemi en fazla bir MES iş emrine bağlanır. Aynı plan isteği mevcut emri döndürür.
+- Sipariş detayında iş emri bağlantısı ve net sağlam adet gösterilir. Üretim bildirimleri, gerekçeli bildirim düzeltmeleri ve kesinleşmiş kalite ıskartası mevcut MES hesabından okunur. Sipariş ekranı üretim toplamını ayrıca saklamaz.
+- `LinkSalesOrdersToMes` migration'ı eski iş emirlerini koruyan isteğe bağlı ilişki ve tekil indeks ekler. ERP simülatörünün mevcut iş emri alımı korunur.
+- GitHub Actions Format Check hatasını üreten C# girinti ve boşluk farklılıkları giderildi. CI'ın `dotnet format --verify-no-changes --no-restore` komutu yerelde geçti.
+- Doğrulama — 104 başarılı xUnit testi. Geçici SQL Server'da Paket 8 şemasından geçiş, erişim yetkisi, eşzamanlı tekrar, MES bildirimi ve düzeltmesinin satışa yansıması ile ERP iş emri alımı doğrulandı.
+- Sonraki adım ayrı sevk planı ve irsaliye çıktısı. Ardından GİB UBL-TR XML taslağı.
+
 ## 14 Aralık 2026 — Paket 8, satış ve sevkiyat çekirdeği
 
 - Teklif oluşturma ve düzenleme, ayrı kullanıcıyla sipariş onayı, siparişten kısmi veya tam sevk ve satış faturası ekranları eklendi. Depo, müşteri, mamul ve miktar kontrolleri servis katmanında çalışıyor.

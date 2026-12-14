@@ -11,10 +11,22 @@ public record SalesOrderSummary(Guid Id, string OrderNo, string CustomerTitle, D
 public record SalesOrderDetail(Guid Id, string OrderNo, Guid CustomerId, string CustomerTitle,
     DateTimeOffset OrderDate, DateTimeOffset? RequestedDeliveryDate, SalesOrderStatus Status, string? Notes,
     string CreatedBy, string? ApprovedBy, DateTimeOffset? ApprovedAt, DateTimeOffset CreatedAt,
-    IReadOnlyList<SalesOrderLineDetail> Lines, IReadOnlyList<ShipmentSummary> Shipments);
+    IReadOnlyList<SalesOrderLineDetail> Lines, IReadOnlyList<ShipmentSummary> Shipments)
+{
+    public bool CanPlanProduction => Status is SalesOrderStatus.Confirmed or SalesOrderStatus.InProduction
+        or SalesOrderStatus.PartiallyShipped;
+}
 public record SalesOrderLineDetail(Guid Id, Guid ProductId, string ProductCode, string ProductName,
     decimal Quantity, decimal UnitPrice, decimal DiscountRate, decimal VatRate,
-    decimal ShippedQuantity, decimal LineTotal);
+    decimal ShippedQuantity, decimal LineTotal)
+{
+    public bool CanPlanProduction { get; init; }
+    public SalesProductionProgress? Production { get; init; }
+}
+
+public record SalesProductionRoute(Guid LineId, string LineCode, Guid ShiftId, string ShiftCode);
+public record SalesProductionProgress(Guid WorkOrderId, string Number, int TargetQuantity, long GoodQuantity, DateTimeOffset? ClosedAt);
+public record PlanSalesProduction(Guid OrderId, Guid OrderLineId, Guid LineId, Guid ShiftId, ProductionActor Actor);
 
 public record SaveShipment(Guid SalesOrderId, Guid WarehouseId, string? DocumentNo, string? Notes,
     List<SaveShipmentLine> Lines);
@@ -49,6 +61,12 @@ public interface ISalesRepository
     Task<bool> OrderNoExistsAsync(string orderNo, CancellationToken token);
     Task AddOrderAsync(SalesOrder order, CancellationToken token);
     Task<int> GetNextOrderSequenceAsync(DateTimeOffset date, CancellationToken token);
+    Task<IReadOnlyList<WorkOrder>> ListProductionOrdersAsync(Guid orderId, CancellationToken token);
+    Task<bool> LockProductionOrderPlanningAsync(Guid orderId, CancellationToken token);
+    Task<WorkOrder?> FindProductionOrderAsync(Guid orderLineId, CancellationToken token);
+    Task<IReadOnlyList<SalesProductionRoute>> ListProductionRoutesAsync(string actorId, CancellationToken token);
+    Task<SalesProductionRoute?> FindProductionRouteAsync(Guid lineId, Guid shiftId, string actorId, CancellationToken token);
+    void AddProductionOrder(WorkOrder order);
 
     Task<IReadOnlyList<Shipment>> ListShipmentsAsync(Guid? orderId, CancellationToken token);
     Task<Shipment?> GetShipmentAsync(Guid id, CancellationToken token);
@@ -90,15 +108,80 @@ public sealed class SalesService(ISalesRepository repository, StockService stock
         var o = await repository.GetOrderAsync(id, token);
         if (o is null) return null;
         var shipments = await repository.ListShipmentsAsync(o.Id, token);
+        var production = (await repository.ListProductionOrdersAsync(o.Id, token))
+            .ToDictionary(order => order.SalesOrderLineId!.Value, Progress);
         return new SalesOrderDetail(o.Id, o.OrderNo, o.CustomerId, o.Customer.Title,
             o.OrderDate, o.RequestedDeliveryDate, o.Status, o.Notes,
             o.CreatedBy, o.ApprovedBy, o.ApprovedAt, o.CreatedAt,
             o.Lines.OrderBy(l => l.SortOrder).Select(l => new SalesOrderLineDetail(l.Id, l.ProductId,
                 l.Product.Code, l.Product.Name, l.Quantity, l.UnitPrice, l.DiscountRate, l.VatRate,
-                l.ShippedQuantity, l.LineTotal)).ToList(),
+                l.ShippedQuantity, l.LineTotal)
+            {
+                CanPlanProduction = IsPlannable(l),
+                Production = production.GetValueOrDefault(l.Id)
+            }).ToList(),
             shipments.Select(s => new ShipmentSummary(s.Id, s.ShipmentNo, o.OrderNo,
                 s.Warehouse.Name, s.ShipmentDate, s.Status, s.Lines.Count)).ToList());
     }
+
+    public Task<IReadOnlyList<SalesProductionRoute>> ListProductionRoutesAsync(ProductionActor actor, CancellationToken token = default) =>
+        actor.IsSupervisor ? repository.ListProductionRoutesAsync(actor.Id, token)
+            : Task.FromResult<IReadOnlyList<SalesProductionRoute>>([]);
+
+    public Task<SalesProductionProgress> PlanProductionAsync(PlanSalesProduction plan, CancellationToken token = default)
+    {
+        if (!plan.Actor.IsSupervisor)
+            throw new ProductionRuleException(ProductionError.Forbidden, "İş emri oluşturmak için vardiya sorumlusu yetkisi gerekli.");
+
+        return repository.InTransactionAsync(async ct =>
+        {
+            if (!await repository.LockProductionOrderPlanningAsync(plan.OrderId, ct))
+                throw new ProductionRuleException(ProductionError.NotFound, "Sipariş bulunamadı.");
+
+            var order = await repository.GetOrderAsync(plan.OrderId, ct)
+                ?? throw new ProductionRuleException(ProductionError.NotFound, "Sipariş bulunamadı.");
+            var line = order.Lines.SingleOrDefault(item => item.Id == plan.OrderLineId)
+                ?? throw new ProductionRuleException(ProductionError.NotFound, "Seçilen kalem bu siparişe ait değil.");
+            var existing = await repository.FindProductionOrderAsync(line.Id, ct);
+            if (existing is not null)
+            {
+                if (existing.LineId == plan.LineId && existing.ShiftId == plan.ShiftId)
+                    return Progress(existing);
+                throw new ProductionRuleException(ProductionError.Conflict, "Bu sipariş kalemi için zaten bir iş emri var.");
+            }
+            if (order.Status is not (SalesOrderStatus.Confirmed or SalesOrderStatus.InProduction or SalesOrderStatus.PartiallyShipped))
+                throw new ProductionRuleException(ProductionError.Conflict, "Bu sipariş iş emri oluşturmaya açık değil.");
+            if (!IsPlannable(line))
+                throw new ProductionRuleException(ProductionError.InvalidQuantity, "Üretime açmak için kalan miktar tam adet ve ürünün ideal çevrim süresi pozitif olmalı.");
+
+            var route = await repository.FindProductionRouteAsync(plan.LineId, plan.ShiftId, plan.Actor.Id, ct)
+                ?? throw new ProductionRuleException(ProductionError.Forbidden, "Yetkili olduğun bir hat ve açık vardiya seç.");
+            var number = FormattableString.Invariant($"SAT-{order.OrderNo}-{line.SortOrder + 1}");
+            if (number.Length > 32)
+                throw new ProductionRuleException(ProductionError.InvalidQuantity, "İş emri numarası desteklenen uzunluğu aşıyor.");
+
+            var production = ProductionService.NewWorkOrder(number, route.LineId, route.ShiftId, line.Product,
+                decimal.ToInt32(line.Quantity - line.ShippedQuantity), salesOrderLineId: line.Id);
+            repository.AddProductionOrder(production);
+            if (order.Status == SalesOrderStatus.Confirmed)
+                order.Status = SalesOrderStatus.InProduction;
+
+            await repository.SaveAsync(ct);
+            return Progress(production);
+        }, token);
+    }
+
+    private static bool IsPlannable(SalesOrderLine line)
+    {
+        var remaining = line.Quantity - line.ShippedQuantity;
+        return line.Product is { Type: ProductType.Finished, Unit: ProductUnit.Piece, IdealCycleSeconds: > 0 }
+            && remaining > 0 && remaining <= int.MaxValue && remaining == decimal.Truncate(remaining);
+    }
+
+    private static SalesProductionProgress Progress(WorkOrder order) =>
+        new(order.Id, order.Number, order.TargetQuantity,
+            order.PartLots.SelectMany(lot => lot.Reports).Sum(report => (long)ProductionReportQuantities.From(report).Good),
+            order.ClosedAt);
 
     public Task<SalesOrder> CreateOrderAsync(SaveSalesOrder dto, string createdBy, CancellationToken token = default) =>
         repository.InTransactionAsync(async ct =>
@@ -189,8 +272,8 @@ public sealed class SalesService(ISalesRepository repository, StockService stock
         {
             var order = await repository.GetOrderAsync(id, ct)
                 ?? throw new ProductionRuleException(ProductionError.InvalidQuantity, "Sipariş bulunamadı.");
-            if (order.Status is SalesOrderStatus.PartiallyShipped or SalesOrderStatus.Shipped or SalesOrderStatus.Invoiced)
-                throw new ProductionRuleException(ProductionError.InvalidQuantity, "Sevk edilmiş veya faturalanmış sipariş iptal edilemez.");
+            if (order.Status is SalesOrderStatus.InProduction or SalesOrderStatus.PartiallyShipped or SalesOrderStatus.Shipped or SalesOrderStatus.Invoiced)
+                throw new ProductionRuleException(ProductionError.InvalidQuantity, "Üretime açılmış, sevk edilmiş veya faturalanmış sipariş iptal edilemez.");
 
             if ((await repository.ListOrderInvoiceQuantitiesAsync(id, ct)).Count > 0)
                 throw new ProductionRuleException(ProductionError.Conflict, "Fatura kaydı olan sipariş iptal edilemez.");
