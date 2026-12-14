@@ -8,7 +8,7 @@ namespace UretimTakibi.Web.Controllers;
 
 [Authorize]
 [Route("is-emirleri")]
-public sealed class OrdersController(ProductionService service) : Controller
+public sealed class OrdersController(ProductionService service, StockService stock) : Controller
 {
     [HttpGet(""), HttpGet("/")]
     public async Task<IActionResult> Index(CancellationToken token) => View(await service.ListAsync(token));
@@ -17,7 +17,22 @@ public sealed class OrdersController(ProductionService service) : Controller
     public async Task<IActionResult> Details(Guid id, CancellationToken token)
     {
         var order = await service.GetAsync(id, token, CurrentActor());
-        return order is null ? NotFound() : View(order);
+        if (order is null) return NotFound();
+        if (order.Inventory.CanConfigure)
+            ViewBag.ProductionWarehouses = await stock.ListWarehousesAsync(token: token);
+        return View(order);
+    }
+
+    [Authorize(Roles = ProductionRoles.Supervisor)]
+    [HttpPost("{id:guid}/uretim-deposu")]
+    public Task<IActionResult> ConfigureInventory(Guid id, ConfigureInventoryForm form, CancellationToken token)
+    {
+        if (!ModelState.IsValid || form.WarehouseId == Guid.Empty || form.ExpectedActivityVersion is null)
+            return Task.FromResult(InvalidForm(id, "Aktif bir üretim deposu seç."));
+
+        return SaveChange(id, () => service.ConfigureInventoryAsync(
+            new(id, form.WarehouseId, form.ExpectedActivityVersion.Value, CurrentActor()), token),
+            "Üretim deposu kaydedildi.");
     }
 
     [Authorize(Roles = ProductionRoles.Operator)]
@@ -103,8 +118,19 @@ public sealed class OrdersController(ProductionService service) : Controller
 
         return SaveChange(id, async () =>
         {
-            await service.CloseAsync(new(id, form.ExpectedActivityVersion.Value, CurrentActor()), token);
+            await service.CloseAsync(new(id, form.ExpectedActivityVersion.Value, CurrentActor()) { LaborCost = form.LaborCost }, token);
         }, "İş emri kapatıldı.");
+    }
+
+    [Authorize(Roles = ProductionRoles.Supervisor)]
+    [HttpPost("{id:guid}/stok-esitle")]
+    public Task<IActionResult> ReconcileInventory(Guid id, CloseForm form, CancellationToken token)
+    {
+        if (!ModelState.IsValid || form.ExpectedActivityVersion is null || !form.Confirm)
+            return Task.FromResult(InvalidForm(id, "Güncel üretim adetlerini ve stok farkını kontrol edip onayla."));
+
+        return SaveChange(id, () => service.ReconcileInventoryAsync(
+            new(id, form.ExpectedActivityVersion.Value, CurrentActor()), token), "Stok farkı işlendi.");
     }
 
     private async Task<IActionResult> SaveChange(Guid id, Func<Task> change, string success)

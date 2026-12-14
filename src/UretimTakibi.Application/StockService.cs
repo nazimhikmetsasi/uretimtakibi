@@ -19,7 +19,11 @@ public record StockMovementSummary(Guid Id, DateTimeOffset MovementDate, string?
 
 public record StockBalanceSummary(Guid WarehouseId, string WarehouseCode, string WarehouseName,
     Guid ProductId, string ProductCode, string ProductName,
-    decimal Quantity, decimal UnitCost, decimal TotalValue, decimal? MinStockLevel, bool IsBelowMin);
+    decimal Quantity, decimal UnitCost, decimal TotalValue, decimal? MinStockLevel, bool IsBelowMin)
+{
+    public decimal ReservedQuantity { get; init; }
+    public decimal AvailableQuantity => Quantity - ReservedQuantity;
+}
 
 public record PendingMovementSummary(Guid Id, Guid? ShiftProductionId,
     string WarehouseCode, string ProductCode, string ProductName,
@@ -110,6 +114,24 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
 
     public async Task<Guid> CreateMovementAsync(SaveStockMovement input, string createdBy, CancellationToken token = default)
     {
+        if (input.Type is StockMovementType.ProductionReturn or StockMovementType.ProductionCorrectionOut)
+            throw new ProductionRuleException(ProductionError.Forbidden, "Üretim stok düzeltmesini ilgili iş emrinden yap.");
+
+        var id = await StageMovementAsync(input, createdBy, token);
+        await repository.SaveAsync(token);
+        return id;
+    }
+
+    internal Task<Warehouse?> FindWarehouseAsync(Guid id, CancellationToken token) => repository.GetWarehouseAsync(id, token);
+
+    internal Task<BomHeader?> FindActiveBomAsync(Guid productId, CancellationToken token) =>
+        repository.GetActiveBomAsync(productId, token);
+
+    internal Task<StockBalance?> FindBalanceAsync(Guid warehouseId, Guid productId, CancellationToken token) =>
+        repository.GetBalanceAsync(warehouseId, productId, token);
+
+    internal async Task<Guid> StageMovementAsync(SaveStockMovement input, string createdBy, CancellationToken token)
+    {
         if (input.Quantity <= 0)
             throw new ProductionRuleException(ProductionError.InvalidQuantity, "Miktar sıfırdan büyük olmalı.");
         if (input.UnitPrice < 0)
@@ -119,7 +141,7 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
 
         if (IsOutbound(input.Type))
         {
-            if (balance is null || balance.Quantity < input.Quantity)
+            if (balance is null || balance.AvailableQuantity < input.Quantity)
                 throw new ProductionRuleException(ProductionError.InvalidQuantity, "Yetersiz stok bakiyesi.");
         }
 
@@ -140,8 +162,8 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
             CreatedAt = clock.GetUtcNow()
         };
         await repository.AddMovementAsync(movement, token);
-        await UpdateBalance(input.WarehouseId, input.ProductId, input.Type, input.Quantity, input.UnitPrice, token);
-        await repository.SaveAsync(token);
+        balance ??= await CreateBalanceAsync(input.WarehouseId, input.ProductId, token);
+        ApplyBalanceChange(balance, input.Type, input.Quantity, input.UnitPrice);
         return movement.Id;
     }
 
@@ -153,7 +175,7 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
             throw new ProductionRuleException(ProductionError.Conflict, "Kaynak ve hedef depo aynı olamaz.");
 
         var sourceBalance = await repository.GetBalanceAsync(input.SourceWarehouseId, input.ProductId, token);
-        if (sourceBalance is null || sourceBalance.Quantity < input.Quantity)
+        if (sourceBalance is null || sourceBalance.AvailableQuantity < input.Quantity)
             throw new ProductionRuleException(ProductionError.InvalidQuantity, "Kaynak depoda yetersiz stok.");
 
         var transferGroupId = Guid.CreateVersion7();
@@ -225,7 +247,10 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
             b.ProductId, b.Product.Code, b.Product.Name,
             b.Quantity, b.UnitCost, b.Quantity * b.UnitCost,
             b.Product.MinStockLevel,
-            b.Product.MinStockLevel.HasValue && b.Quantity < b.Product.MinStockLevel.Value)).ToArray();
+            b.Product.MinStockLevel.HasValue && b.AvailableQuantity < b.Product.MinStockLevel.Value)
+        {
+            ReservedQuantity = b.ReservedQuantity
+        }).ToArray();
     }
 
     // MES Pending
@@ -283,7 +308,7 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
         if (IsOutbound(pending.Type))
         {
             var balance = await repository.GetBalanceAsync(pending.WarehouseId, pending.ProductId, token);
-            if (balance is null || balance.Quantity < quantity)
+            if (balance is null || balance.AvailableQuantity < quantity)
                 throw new ProductionRuleException(ProductionError.InvalidQuantity, "Yetersiz stok bakiyesi.");
         }
 
@@ -337,20 +362,25 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
 
     private async Task UpdateBalance(Guid warehouseId, Guid productId, StockMovementType type, decimal quantity, decimal unitPrice, CancellationToken token)
     {
-        var balance = await repository.GetBalanceAsync(warehouseId, productId, token);
-        if (balance is null)
-        {
-            balance = new StockBalance
-            {
-                Id = Guid.CreateVersion7(),
-                WarehouseId = warehouseId,
-                ProductId = productId,
-                Quantity = 0,
-                UnitCost = 0
-            };
-            await repository.AddBalanceAsync(balance, token);
-        }
+        var balance = await repository.GetBalanceAsync(warehouseId, productId, token)
+            ?? await CreateBalanceAsync(warehouseId, productId, token);
+        ApplyBalanceChange(balance, type, quantity, unitPrice);
+    }
 
+    private async Task<StockBalance> CreateBalanceAsync(Guid warehouseId, Guid productId, CancellationToken token)
+    {
+        var balance = new StockBalance
+        {
+            Id = Guid.CreateVersion7(),
+            WarehouseId = warehouseId,
+            ProductId = productId
+        };
+        await repository.AddBalanceAsync(balance, token);
+        return balance;
+    }
+
+    private static void ApplyBalanceChange(StockBalance balance, StockMovementType type, decimal quantity, decimal unitPrice)
+    {
         if (IsOutbound(type))
         {
             balance.Quantity -= quantity;
@@ -367,7 +397,7 @@ public sealed class StockService(IStockRepository repository, TimeProvider clock
 
     private static bool IsOutbound(StockMovementType type) =>
         type is StockMovementType.SaleOut or StockMovementType.ProductionOut
-            or StockMovementType.TransferOut or StockMovementType.Scrap;
+            or StockMovementType.TransferOut or StockMovementType.Scrap or StockMovementType.ProductionCorrectionOut;
 
     private static void ValidateWarehouse(SaveWarehouse input)
     {

@@ -70,6 +70,11 @@
     </div>
 }
 
+@if (Model.Inventory.Required || Model.Inventory.CanConfigure)
+{
+    <partial name="_WorkOrderInventory" model="Model" />
+}
+
 <!-- Operatör formları -->
 @if (Model.CanReportProduction)
 {
@@ -169,6 +174,13 @@ else if (User.IsInRole(ProductionRoles.Operator) && Model.Order.ClosedAt is null
         <p class="text-sm text-on-surface-muted mb-4">Adetleri ve lotları kontrol et. Onay verildiğinde aktif parça lotu da kapanır.</p>
         <form method="post" asp-action="Close" asp-route-id="@Model.Order.Id" class="flex flex-col gap-3 max-w-md">
             <input type="hidden" name="ExpectedActivityVersion" value="@Model.ActivityVersion">
+            @if (Model.Inventory.WarehouseId.HasValue)
+            {
+                <label for="laborCost" class="text-sm font-medium">Toplam işçilik maliyeti (TL)</label>
+                <input id="laborCost" name="LaborCost" type="number" min="0" step="0.01" required
+                       class="h-10 rounded-lg border border-outline px-3 text-sm" />
+                <p class="text-xs text-on-surface-muted">İşçilik maliyeti yoksa 0 gir. Kapanışta tüketim ve uygun mamul adedi depoya işlenir.</p>
+            }
             <label class="confirmation flex items-center gap-2 text-sm">
                 <input type="checkbox" name="Confirm" value="true" required class="w-5 h-5 rounded border-outline text-primary focus:ring-primary">
                 Son kontrolü yaptım

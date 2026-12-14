@@ -8,7 +8,9 @@ public enum StockMovementType
     SaleOut = 4,
     ProductionOut = 5,
     TransferOut = 6,
-    Scrap = 7
+    Scrap = 7,
+    ProductionReturn = 8,
+    ProductionCorrectionOut = 9
 }
 
 public enum PendingMovementStatus
@@ -58,6 +60,8 @@ public sealed class StockBalance
     public Product Product { get; set; } = null!;
     public decimal Quantity { get; set; }
     public decimal UnitCost { get; set; }
+    public decimal ReservedQuantity { get; set; }
+    public decimal AvailableQuantity => Quantity - ReservedQuantity;
 }
 
 public sealed class PendingStockMovement

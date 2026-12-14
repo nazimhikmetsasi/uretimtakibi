@@ -22,3 +22,12 @@ Mevcut uygulamanın koyu renkli sol menüsünü, açık çalışma alanını ve 
 - Asgari alım boş kalabilir. Temin süresi boşken hesap miktar önerisi üretir ve sipariş tarihi için ayar ister. Sıfır gün, aynı gün temin anlamına gelir. Geçersiz değerde hata ilgili alan ve form özetiyle görülebilsin. Kaydetme başarılıysa kısa onay mesajı göster.
 - Klavye odak halkası, açık etiketler ve okunur renk kontrastı kullan. Durumu renkle birlikte metinle belirt.
 
+## İş emri detayında Üretim Stoku
+
+Paket 9.2 için mevcut iş emri detayına **Üretim Stoku** bölümü tasarla. İş emri üstündeki hedef, sağlam ve hatalı adet kartları mevcut düzende kalsın. Üretim Stoku bölümü ilk lot onayına ve iş emri kapanışına bağlansın.
+
+- Başlangıç durumunda atanmış vardiya sorumlusuna **Üretim Deposu** seçtir. Depo adı ve kodunu birlikte göster. Operatör seçilen depoyu okuyabilsin ve ilk lot onayında hedef için bileşen rezervasyonu yapılacağını görebilsin.
+- Açık iş emrinde bileşen kodu ve adı, hedef için ayrılan miktar ve işlenen tüketimi göster. Örnek veri olarak **SAC-01 · Çelik sac**, hedef için **20 kg** ve kapanışta işlenen **16 kg** kullan.
+- Kapanış formunda **Toplam İşçilik Maliyeti (TL)** alanı, son kontrol onayı ve tek bir kapanış düğmesi olsun. Kapanış sonrası **Stoğa İşlenen Mamul**, **Son Stok Kaydı**, **Malzeme Maliyeti**, **İşçilik** ve **Mamul Birim Maliyeti** görünsün. Örnek hesap **6 adet**, **64 TL malzeme**, **32 TL işçilik**, **16 TL/adet**.
+- Kalite bekletmesindeki sağlam adedi ayrı bir uyarı olarak göster. Sonradan düzeltilen MES adedi ile depoya işlenen adet farklıysa **Stok Farkını İşle** onayını yalnızca vardiya sorumlusu için göster.
+- Telefon görünümünde depo seçimi ve kapanış formu tek sütuna geçsin. Miktarları etiketleriyle birlikte hizala. Bekletme veya eksik stok durumunu renk ve açıklayıcı metinle belirt.

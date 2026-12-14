@@ -21,7 +21,12 @@ public sealed class SqlMrpRepository(ProductionDbContext db) : IMrpRepository
                 where (order.Status == SalesOrderStatus.Confirmed || order.Status == SalesOrderStatus.InProduction
                        || order.Status == SalesOrderStatus.PartiallyShipped)
                     && due.Date <= end && line.Quantity > line.ShippedQuantity
-                select new { line.ProductId, Due = due, Quantity = line.Quantity - line.ShippedQuantity })
+                let scheduled = db.WorkOrders.Where(workOrder => workOrder.SalesOrderLineId == line.Id
+                    && workOrder.Inventory != null && workOrder.Inventory.ReservedAt != null && workOrder.Inventory.PostedAt == null)
+                    .Select(workOrder => (decimal?)workOrder.TargetQuantity).FirstOrDefault() ?? 0m
+                let quantity = line.Quantity - line.ShippedQuantity - scheduled
+                where quantity > 0
+                select new { line.ProductId, Due = due, Quantity = quantity })
                 .ToListAsync(token);
             var demand = orders.Select(row => new MrpDemand(row.ProductId,
                 DateOnly.FromDateTime(row.Due.Date), row.Quantity)).ToArray();
@@ -31,8 +36,8 @@ public sealed class SqlMrpRepository(ProductionDbContext db) : IMrpRepository
                 .SelectMany(bom => bom.Lines.Select(line => new MrpComponent(bom.ProductId, line.ComponentId, line.Quantity)))
                 .ToListAsync(token);
             var products = await db.Set<Product>().AsNoTracking().ToListAsync(token);
-            var stock = await db.Set<StockBalance>().Where(row => row.Warehouse.IsActive && row.Quantity > 0)
-                .GroupBy(row => row.ProductId).Select(group => new MrpStock(group.Key, group.Sum(row => row.Quantity)))
+            var stock = await db.Set<StockBalance>().Where(row => row.Warehouse.IsActive && row.Quantity > row.ReservedQuantity)
+                .GroupBy(row => row.ProductId).Select(group => new MrpStock(group.Key, group.Sum(row => row.Quantity - row.ReservedQuantity)))
                 .ToListAsync(token);
 
             await transaction.CommitAsync(token);

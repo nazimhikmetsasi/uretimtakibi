@@ -59,6 +59,8 @@ public sealed class WorkOrder
     public required string Number { get; init; }
     public string? ExternalOrderNumber { get; init; }
     public Guid? SalesOrderLineId { get; init; }
+    public bool RequiresInventoryControl { get; init; }
+    public WorkOrderInventory? Inventory { get; set; }
     public Guid LineId { get; init; }
     public ProductionLine Line { get; set; } = null!;
     public Guid ProductId { get; init; }

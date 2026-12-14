@@ -1,0 +1,105 @@
+@using UretimTakibi.Web.Models
+@model OrderDetails
+@{
+    var inventory = Model.Inventory;
+    var warehouses = ViewBag.ProductionWarehouses as IReadOnlyList<WarehouseSummary> ?? [];
+}
+
+<section aria-labelledby="production-stock-heading" class="mb-6 space-y-4 rounded-lg border border-outline bg-surface p-5">
+    <h2 id="production-stock-heading" class="font-display text-base font-bold">Üretim Stoku</h2>
+
+    @if (inventory.CanConfigure && warehouses.Count > 0)
+    {
+        <form asp-action="ConfigureInventory" asp-route-id="@Model.Order.Id" method="post"
+              class="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="ExpectedActivityVersion" value="@Model.ActivityVersion" />
+            <div class="min-w-56">
+                <label for="productionWarehouse" class="mb-1 block text-sm font-medium">Üretim Deposu</label>
+                <select id="productionWarehouse" name="WarehouseId" required
+                        class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+                    <option value="">Depo seç</option>
+                    @foreach (var warehouse in warehouses)
+                    {
+                        <option value="@warehouse.Id" selected="@(inventory.WarehouseId == warehouse.Id)">@warehouse.Code · @warehouse.Name</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="rounded-lg border border-outline px-4 py-2 text-sm font-medium text-primary">Depoyu Kaydet</button>
+        </form>
+    }
+    @if (inventory.Required && inventory.WarehouseId is null)
+    {
+        <p class="text-sm text-on-surface-muted">İlk lot onayından önce vardiya sorumlusu aktif bir üretim deposu seçmeli.</p>
+    }
+    else if (inventory.WarehouseName is { } warehouseName)
+    {
+        <p class="text-sm"><strong>@warehouseName</strong></p>
+        @if (!inventory.ReservedAt.HasValue)
+        {
+            <p class="text-sm text-on-surface-muted">İlk lot onayında ürün ağacındaki doğrudan bileşenler hedef adede göre ayrılır.</p>
+        }
+    }
+
+    @if (inventory.Materials.Count > 0)
+    {
+        <div class="overflow-x-auto rounded-lg border border-outline">
+            <table class="w-full text-sm">
+                <thead class="bg-surface-subtle text-left">
+                    <tr>
+                        <th scope="col" class="px-3 py-2">Bileşen</th>
+                        <th scope="col" class="px-3 py-2 text-right">Hedef İçin Ayrılan</th>
+                        <th scope="col" class="px-3 py-2 text-right">İşlenen Tüketim</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline">
+                    @foreach (var material in inventory.Materials)
+                    {
+                        <tr>
+                            <td class="px-3 py-2">@material.Code · @material.Name</td>
+                            <td class="px-3 py-2 text-right tabular-nums">@material.PlannedQuantity.ToString("0.######")</td>
+                            <td class="px-3 py-2 text-right tabular-nums">@material.ConsumedQuantity.ToString("0.######")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (inventory.PostedAt is { } postedAt)
+    {
+        <dl class="grid gap-2 text-sm sm:grid-cols-2">
+            <div><dt class="text-on-surface-muted">Stoğa İşlenen Mamul</dt><dd class="font-semibold">@inventory.PostedGood.ToString("N0") adet</dd></div>
+            <div><dt class="text-on-surface-muted">Son Stok Kaydı</dt><dd>@ProductionLocalTime.Display(postedAt)</dd></div>
+            @if (User.IsInRole(ProductionRoles.Supervisor))
+            {
+                <div><dt class="text-on-surface-muted">Malzeme Maliyeti</dt><dd>@inventory.MaterialCost.ToString("N2") TL</dd></div>
+                <div><dt class="text-on-surface-muted">İşçilik</dt><dd>@inventory.LaborCost.ToString("N2") TL</dd></div>
+                <div><dt class="text-on-surface-muted">Hesaplanan Mamul Birim Maliyeti</dt><dd>@(inventory.FinishedUnitCost is decimal cost ? $"{cost:N4} TL" : "—")</dd></div>
+            }
+        </dl>
+    }
+
+    @if (inventory.HeldGood > 0)
+    {
+        <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            @inventory.HeldGood.ToString("N0") sağlam adet kalite bekletmesinde.
+        </p>
+    }
+    @if (inventory.PendingReconciliation)
+    {
+        <p role="status" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            Son stok kaydı ile güncel üretim veya kalite adetleri arasında fark var.
+        </p>
+    }
+    @if (inventory.CanReconcile)
+    {
+        <form asp-action="ReconcileInventory" asp-route-id="@Model.Order.Id" method="post" class="flex flex-wrap items-center gap-3">
+            <input type="hidden" name="ExpectedActivityVersion" value="@Model.ActivityVersion" />
+            <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="Confirm" value="true" required class="rounded border-outline text-primary" />
+                Stok farkını kontrol ettim
+            </label>
+            <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white">Stok Farkını İşle</button>
+        </form>
+    }
+</section>

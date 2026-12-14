@@ -52,7 +52,7 @@ public sealed class SqlStockRepository(ProductionDbContext db) : IStockRepositor
         if (warehouseId.HasValue) query = query.Where(b => b.WarehouseId == warehouseId.Value);
         if (productId.HasValue) query = query.Where(b => b.ProductId == productId.Value);
         if (belowMinOnly)
-            query = query.Where(b => b.Product.MinStockLevel != null && b.Quantity < b.Product.MinStockLevel);
+            query = query.Where(b => b.Product.MinStockLevel != null && b.Quantity - b.ReservedQuantity < b.Product.MinStockLevel);
         return await query.OrderBy(b => b.Warehouse.Code).ThenBy(b => b.Product.Code).ToListAsync(token);
     }
 
@@ -87,5 +87,16 @@ public sealed class SqlStockRepository(ProductionDbContext db) : IStockRepositor
                 .ThenInclude(l => l.Component)
             .FirstOrDefaultAsync(b => b.ProductId == productId && b.ValidTo == null, token);
 
-    public async Task SaveAsync(CancellationToken token) => await db.SaveChangesAsync(token);
+    public async Task SaveAsync(CancellationToken token)
+    {
+        try
+        {
+            await db.SaveChangesAsync(token);
+        }
+        catch (Exception error) when (StockWriteConflict.IsConcurrent(error))
+        {
+            db.ChangeTracker.Clear();
+            throw new ProductionRuleException(ProductionError.Conflict, "Stok başka bir işlemle değişti. Bakiyeyi yenileyip tekrar deneyin.");
+        }
+    }
 }

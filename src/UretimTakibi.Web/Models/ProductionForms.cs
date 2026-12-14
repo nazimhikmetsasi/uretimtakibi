@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using UretimTakibi.Application;
 
@@ -58,10 +59,21 @@ public sealed class CorrectionForm : QuantityForm
     public string Reason { get; set; } = "";
 }
 
+public sealed class ConfigureInventoryForm
+{
+    public Guid WarehouseId { get; set; }
+
+    [Required]
+    public int? ExpectedActivityVersion { get; set; }
+}
+
 public sealed class CloseForm
 {
     [Required]
     public int? ExpectedActivityVersion { get; set; }
 
     public bool Confirm { get; set; }
+
+    [ModelBinder(BinderType = typeof(InvariantDecimalModelBinder))]
+    public decimal? LaborCost { get; set; }
 }

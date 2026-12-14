@@ -2,7 +2,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Application;
 
-public sealed partial class ProductionService(IProductionRepository repository, TimeProvider clock)
+public sealed partial class ProductionService(IProductionRepository repository, TimeProvider clock, StockService? inventoryStock = null)
 {
     internal static WorkOrder NewWorkOrder(string number, Guid lineId, Guid shiftId, Product product,
         int targetQuantity, string? externalOrderNumber = null, Guid? salesOrderLineId = null) => new()
@@ -11,6 +11,7 @@ public sealed partial class ProductionService(IProductionRepository repository, 
             Number = number,
             ExternalOrderNumber = externalOrderNumber,
             SalesOrderLineId = salesOrderLineId,
+            RequiresInventoryControl = salesOrderLineId.HasValue,
             LineId = lineId,
             ShiftId = shiftId,
             ProductId = product.Id,
@@ -41,7 +42,8 @@ public sealed partial class ProductionService(IProductionRepository repository, 
         return new(Summary(order), lots, alternatives, active, good, lots.Sum(lot => lot.Scrap), good >= order.TargetQuantity)
         {
             ActivityVersion = order.ActivityVersion,
-            CanReportProduction = activeShift is not null,
+            CanReportProduction = activeShift is not null && (!order.RequiresInventoryControl || order.Inventory is not null),
+            Inventory = GetInventoryDetails(order, actor),
             ActiveShiftId = activeShift?.Id,
             ActiveShiftCode = activeShift?.Code,
             CanClose = actor is not null && IsAssignedSupervisor(order.Shift, actor) && order.StartedAt is not null && order.ClosedAt is null,
@@ -82,6 +84,9 @@ public sealed partial class ProductionService(IProductionRepository repository, 
 
             var now = clock.GetUtcNow();
             await RequireOpenShiftAsync(order, now, token);
+            if (order.StartedAt is null)
+                await ReserveOrderMaterialsAsync(order, now, token);
+
             var sequence = order.PartLots.Count == 0 ? 1 : order.PartLots.Max(lot => lot.Sequence) + 1;
             var next = new PartLot
             {

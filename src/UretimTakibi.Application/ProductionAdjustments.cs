@@ -7,7 +7,10 @@ public sealed record CorrectProduction(Guid OrderId, Guid ReportId, int Expected
     int Good, int Scrap, string Reason, ProductionActor Actor);
 public sealed record RecordMissingProduction(Guid OrderId, Guid PartLotId, Guid RequestId,
     int Good, int Scrap, DateTimeOffset ProducedAt, string Reason, ProductionActor Actor);
-public sealed record CloseWorkOrder(Guid OrderId, int ExpectedActivityVersion, ProductionActor Actor);
+public sealed record CloseWorkOrder(Guid OrderId, int ExpectedActivityVersion, ProductionActor Actor)
+{
+    public decimal? LaborCost { get; init; }
+}
 
 public sealed partial class ProductionService
 {
@@ -100,23 +103,31 @@ public sealed partial class ProductionService
     }
 
     public Task<OrderSummary> CloseAsync(CloseWorkOrder command, CancellationToken token = default)
-        => repository.ChangeAsync(command.OrderId, (order, _) =>
+        => repository.ChangeAsync(command.OrderId, async (order, ct) =>
         {
             if (!IsAssignedSupervisor(order.Shift, command.Actor))
                 throw Forbidden("Yalnızca bu vardiyaya atanmış sorumlu iş emrini kapatabilir.");
-            if (order.ClosedAt is not null) return Task.FromResult(Summary(order));
+            if (order.ClosedAt is not null) return Summary(order);
             if (order.StartedAt is null)
                 throw new ProductionRuleException(ProductionError.Closed, "İş emri başlamadan kapatılamaz.");
             if (order.ActivityVersion != command.ExpectedActivityVersion)
                 throw Conflict("İş emri değişti. Kapatmadan önce güncel lotları ve adetleri kontrol et.");
 
             var now = clock.GetUtcNow();
+            if (order.Inventory is { } inventory)
+            {
+                if (command.LaborCost is not { } labor || labor < 0 || labor >= 10_000_000_000_000_000m
+                    || labor != decimal.Round(labor, 2))
+                    throw new ProductionRuleException(ProductionError.InvalidQuantity, "Geçerli bir işçilik tutarı girin. İşçilik yoksa 0 girin.");
+
+                await PostInventoryAsync(order, inventory, labor, command.Actor.Id, now, ct);
+            }
             var active = order.PartLots.SingleOrDefault(lot => lot.ClosedAt is null);
             if (active is not null) active.ClosedAt = now;
             order.ClosedAt = now;
             order.ClosedBy = command.Actor.Id;
             order.ActivityVersion++;
-            return Task.FromResult(Summary(order));
+            return Summary(order);
         }, token);
 
     internal static string RequireReason(string input)

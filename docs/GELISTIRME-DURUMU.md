@@ -1,5 +1,14 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Paket 9.2, iş emri rezervasyonu ve üretim stoku
+
+- Satıştan oluşturulan yeni iş emirlerinde atanmış vardiya sorumlusu üretim deposunu seçer. Operatörün ilk lot onayı, o anda geçerli ürün ağacındaki doğrudan bileşenleri hedef adet kadar ayırır. Yeterli serbest stok yoksa lot açılmaz. Başlamamış mevcut iş emirleri de depo seçilerek bu akışa alınabilir.
+- Rezervasyon fiziksel bakiyeyi değiştirmez. Satış, transfer ve diğer çıkışlarda serbest stok dikkate alınır. MRP, devam eden rezervasyonlu iş emirlerinin hedefini bağlı satış talebinden ve ayrılmış miktarı başlangıç stokundan düşer.
+- Kapanışta vardiya sorumlusu işçilik tutarını girer. İşlenen sağlam ve ıskarta adedi kadar bileşen tüketilir, kullanılmayan rezervasyon bırakılır ve kalite bekletmesindeki mamuller ayrılarak uygun sağlam adet stoğa girer. Birim maliyet, tüketilen bileşen maliyeti ile işçilik toplamının stoğa uygun sağlam adede bölünmesiyle hesaplanır.
+- Sonradan girilen üretim ve kalite düzeltmeleri MES geçmişine kaydedilir. İş emri detayı stok farkını gösterir. Vardiya sorumlusu farkı onayladığında iade veya düzeltme hareketi yazılır. Maliyet, iş emrinin güncel verilerinden yeniden hesaplanır. Depo bakiyesi ürün bazındadır ve MES parça lotu geçmişi kendi ekranında izlenir.
+- `AddWorkOrderInventoryLifecycle` migration'ı rezervasyonları, stok sürüm bilgisini ve kapanış maliyetini ekler. Doğrulama — 117 başarılı xUnit testi, EF model ve GitHub Actions biçim kontrolleri. Geçici SQL Server'da şema geçişi, yetersiz stok, eşzamanlı lot onayı, sabit BOM sürümü, kısmi tüketim, maliyet ve stok farkı doğrulandı.
+- Sonraki adım Paket 9.3, hat bazında kapasite planlama.
+
 ## 14 Aralık 2026 — Paket 9.1, malzeme ihtiyaç hesabı (MRP)
 
 - Onaylı, üretimdeki ve kısmen sevk edilmiş siparişlerin kalan miktarları teslim tarihine göre hesaplanır. Teslim tarihi boşsa sipariş tarihi kullanılır. Plan bitiş tarihi varsayılan olarak bugünden 30 gün sonradır ve geçmiş vadeli açık siparişler de hesaplanır.

@@ -45,6 +45,8 @@
                         <th class="px-4 py-3">Ürün Kodu</th>
                         <th class="px-4 py-3">Ürün Adı</th>
                         <th class="px-4 py-3 text-right tabular-nums">Miktar</th>
+                        <th class="px-4 py-3 text-right tabular-nums">Ayrılan</th>
+                        <th class="px-4 py-3 text-right tabular-nums">Serbest</th>
                         <th class="px-4 py-3 text-right tabular-nums">Birim Maliyet</th>
                         <th class="px-4 py-3 text-right tabular-nums">Toplam Değer</th>
                         <th class="px-4 py-3 text-right tabular-nums">Min Stok</th>
@@ -57,7 +59,9 @@
                             <td class="px-4 py-3 font-medium">@b.WarehouseCode</td>
                             <td class="px-4 py-3">@b.ProductCode</td>
                             <td class="px-4 py-3">@b.ProductName</td>
-                            <td class="px-4 py-3 text-right tabular-nums">@b.Quantity.ToString("N2")</td>
+                            <td class="px-4 py-3 text-right tabular-nums">@b.Quantity.ToString("0.######")</td>
+                            <td class="px-4 py-3 text-right tabular-nums">@b.ReservedQuantity.ToString("0.######")</td>
+                            <td class="px-4 py-3 text-right tabular-nums">@b.AvailableQuantity.ToString("0.######")</td>
                             <td class="px-4 py-3 text-right tabular-nums">@b.UnitCost.ToString("N4")</td>
                             <td class="px-4 py-3 text-right tabular-nums font-medium">@b.TotalValue.ToString("N2")</td>
                             <td class="px-4 py-3 text-right tabular-nums">
