@@ -1,0 +1,60 @@
+@model IReadOnlyList<UretimTakibi.Application.WarehouseSummary>
+@{ ViewData["Title"] = "Depolar"; }
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <h1 class="text-2xl font-display font-bold">Depolar</h1>
+        <a asp-action="Create" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors">
+            <span class="material-symbols-outlined text-[18px]">add</span>
+            Yeni Depo
+        </a>
+    </div>
+
+    <form method="get" class="flex gap-3">
+        <input type="text" name="q" value="@ViewBag.Search" placeholder="Kod veya ad ara..."
+               class="flex-1 rounded-lg border border-outline bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary">
+        <button type="submit" class="px-4 py-2 rounded-lg bg-surface-subtle text-sm font-medium hover:bg-outline/30 transition-colors">Ara</button>
+    </form>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="px-4 py-3 rounded-lg bg-success/10 text-success text-sm">@success</div>
+    }
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-16 text-on-surface-muted">
+            <span class="material-symbols-outlined text-[48px] mb-2">warehouse</span>
+            <p class="text-lg font-medium">Henüz depo yok</p>
+            <p class="text-sm mt-1">Yeni depo ekleyerek başla.</p>
+        </div>
+    }
+    else
+    {
+        <div class="overflow-x-auto rounded-xl border border-outline">
+            <table class="w-full text-sm">
+                <thead class="bg-surface-subtle text-left text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
+                    <tr>
+                        <th class="px-4 py-3">Kod</th>
+                        <th class="px-4 py-3">Ad</th>
+                        <th class="px-4 py-3">Konum</th>
+                        <th class="px-4 py-3">Sorumlu</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline">
+                    @foreach (var wh in Model)
+                    {
+                        <tr class="hover:bg-surface-subtle/50 transition-colors">
+                            <td class="px-4 py-3">
+                                <a asp-action="Details" asp-route-id="@wh.Id" class="font-medium text-primary hover:underline">@wh.Code</a>
+                            </td>
+                            <td class="px-4 py-3">@wh.Name</td>
+                            <td class="px-4 py-3 text-on-surface-muted">@(wh.Location ?? "-")</td>
+                            <td class="px-4 py-3 text-on-surface-muted">@(wh.ResponsiblePerson ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

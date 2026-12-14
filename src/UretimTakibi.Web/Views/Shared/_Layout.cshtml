@@ -6,6 +6,8 @@
     var isQuality = currentController == "Quality";
     var isCompanies = currentController == "Companies";
     var isProducts = currentController == "Products";
+    var isWarehouses = currentController == "Warehouses";
+    var isStock = currentController == "Stock";
     var userName = User.Identity?.Name ?? "Kullanıcı";
     var userRole = User.IsInRole(ProductionRoles.Supervisor) ? "Vardiya Sorumlusu"
                  : User.IsInRole(ProductionRoles.Quality) ? "Kalite Sorumlusu"
@@ -122,6 +124,16 @@
                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isProducts ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
                             <span class="material-symbols-outlined text-[20px]">inventory_2</span>
                             Ürünler
+                        </a>
+                        <a asp-controller="Warehouses" asp-action="Index"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isWarehouses ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
+                            <span class="material-symbols-outlined text-[20px]">warehouse</span>
+                            Depolar
+                        </a>
+                        <a asp-controller="Stock" asp-action="Balances"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isStock ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
+                            <span class="material-symbols-outlined text-[20px]">inventory</span>
+                            Stok
                         </a>
                     </div>
                 </nav>
@@ -272,6 +284,14 @@
                         <a asp-controller="Products" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isProducts ? "bg-primary text-white" : "text-slate-300")">
                             <span class="material-symbols-outlined text-[20px]">inventory_2</span>
                             Ürünler
+                        </a>
+                        <a asp-controller="Warehouses" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isWarehouses ? "bg-primary text-white" : "text-slate-300")">
+                            <span class="material-symbols-outlined text-[20px]">warehouse</span>
+                            Depolar
+                        </a>
+                        <a asp-controller="Stock" asp-action="Balances" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isStock ? "bg-primary text-white" : "text-slate-300")">
+                            <span class="material-symbols-outlined text-[20px]">inventory</span>
+                            Stok
                         </a>
                     </div>
                 </nav>

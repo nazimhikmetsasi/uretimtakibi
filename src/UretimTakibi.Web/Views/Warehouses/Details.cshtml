@@ -1,0 +1,97 @@
+@model UretimTakibi.Application.WarehouseDetail
+@{ ViewData["Title"] = Model.Name; var balances = ViewBag.Balances as IReadOnlyList<UretimTakibi.Application.StockBalanceSummary>; }
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <div class="flex items-center gap-3">
+        <a asp-action="Index" class="text-on-surface-muted hover:text-primary">
+            <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+        </a>
+        <h1 class="text-2xl font-display font-bold">@Model.Name</h1>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors">
+            <span class="material-symbols-outlined text-[18px]">edit</span>
+            Düzenle
+        </a>
+    </div>
+
+    @if (TempData["Success"] is string success)
+    {
+        <div class="px-4 py-3 rounded-lg bg-success/10 text-success text-sm">@success</div>
+    }
+
+    <div class="rounded-xl border border-outline p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+            <span class="text-xs uppercase tracking-wider text-on-surface-muted">Kod</span>
+            <p class="mt-1 font-medium">@Model.Code</p>
+        </div>
+        <div>
+            <span class="text-xs uppercase tracking-wider text-on-surface-muted">Ad</span>
+            <p class="mt-1 font-medium">@Model.Name</p>
+        </div>
+        <div>
+            <span class="text-xs uppercase tracking-wider text-on-surface-muted">Konum</span>
+            <p class="mt-1">@(Model.Location ?? "-")</p>
+        </div>
+        <div>
+            <span class="text-xs uppercase tracking-wider text-on-surface-muted">Sorumlu</span>
+            <p class="mt-1">@(Model.ResponsiblePerson ?? "-")</p>
+        </div>
+        <div>
+            <span class="text-xs uppercase tracking-wider text-on-surface-muted">Durum</span>
+            <p class="mt-1">
+                @if (Model.IsActive)
+                {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-success/10 text-success">Aktif</span>
+                }
+                else
+                {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-danger/10 text-danger">Pasif</span>
+                }
+            </p>
+        </div>
+        <div>
+            <span class="text-xs uppercase tracking-wider text-on-surface-muted">Oluşturulma</span>
+            <p class="mt-1 tabular-nums">@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+        </div>
+    </div>
+
+    <h2 class="text-lg font-display font-bold">Stok Bakiyeleri</h2>
+
+    @if (balances is null || balances.Count == 0)
+    {
+        <p class="text-on-surface-muted text-sm">Bu depoda stok bulunmuyor.</p>
+    }
+    else
+    {
+        <div class="overflow-x-auto rounded-xl border border-outline">
+            <table class="w-full text-sm">
+                <thead class="bg-surface-subtle text-left text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
+                    <tr>
+                        <th class="px-4 py-3">Ürün Kodu</th>
+                        <th class="px-4 py-3">Ürün Adı</th>
+                        <th class="px-4 py-3 text-right tabular-nums">Miktar</th>
+                        <th class="px-4 py-3 text-right tabular-nums">Birim Maliyet</th>
+                        <th class="px-4 py-3 text-right tabular-nums">Toplam Değer</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline">
+                    @foreach (var b in balances)
+                    {
+                        <tr class="hover:bg-surface-subtle/50 transition-colors @(b.IsBelowMin ? "bg-accent/5" : "")">
+                            <td class="px-4 py-3 font-medium">@b.ProductCode</td>
+                            <td class="px-4 py-3">
+                                @b.ProductName
+                                @if (b.IsBelowMin)
+                                {
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-accent/10 text-accent ml-2">Min Altı</span>
+                                }
+                            </td>
+                            <td class="px-4 py-3 text-right tabular-nums">@b.Quantity.ToString("N2")</td>
+                            <td class="px-4 py-3 text-right tabular-nums">@b.UnitCost.ToString("N4")</td>
+                            <td class="px-4 py-3 text-right tabular-nums font-medium">@b.TotalValue.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
