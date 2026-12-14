@@ -1,5 +1,17 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Paket 6.3, depo ve stok hareketi
+
+- Domain: Warehouse, StockMovement, StockBalance, PendingStockMovement entity'leri, StockMovementType ve PendingMovementStatus enum'ları (`erp.` şeması). Product'a MinStockLevel eklendi.
+- Application: StockService — depo CRUD, stok hareketi (giriş/çıkış), ağırlıklı ortalama maliyet, depo transferi (çift kayıt), minimum stok altı sorgusu, MES yarı otomatik entegrasyonu (pending oluşturma/onay/red). IStockRepository interface (16 metot).
+- Infrastructure: StockMapping (Fluent API, erp. şeması), SqlStockRepository. ProductionDbContext'e StockMapping ve MinStockLevel precision eklendi.
+- Web: WarehousesController (6 action), StockController (9 action). 6 Razor view: Warehouses/Index-Details-Edit, Stock/Balances-Movements-Pending. Sidebar'a Depolar ve Stok linkleri eklendi (masaüstü + mobil).
+- DI: Program.cs'e IStockRepository ve StockService registration.
+- 14 xUnit testi: depo CRUD, duplicate kod reddi, boş kod validasyonu, giriş/çıkış bakiye güncelleme, ağırlıklı ortalama hesabı, yetersiz stok reddi, transfer çift kayıt, aynı depo transfer reddi, pending onay/red, minimum stok altı sorgusu.
+- Build 0 hata, 69 test 0 fail.
+- EF migration oluşturulmadı (DB bağlantı dizesi gerekli).
+- Sonraki adım: Migration oluşturma ve canlı doğrulama.
+
 ## 11 Aralık 2026 — Paket 6.2, ürün kartı genişletme ve BOM
 
 - Mevcut Product entity'sine tip (hammadde/yarı mamul/mamul), birim (adet/kg/metre), ağırlık, kategori, barkod ve birim maliyet alanları eklendi. Mevcut MES kayıtları mamul/adet olarak korundu.
