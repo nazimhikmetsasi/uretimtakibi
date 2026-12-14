@@ -1,5 +1,20 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Paket 10, finans ve cari hesap modülü
+
+- Domain: Payment, BankAccount, BankTransaction entity'leri (`erp.` şeması). PaymentDirection, PaymentMethod, CheckStatus, BankMovementType enum'ları.
+- Application: FinanceService — tahsilat/ödeme (nakit/havale/çek/senet), çek/senet durum takibi, banka hesap CRUD, banka hareketleri, cari ekstre (running balance), vade takibi (geciken gün). IFinanceRepository interface (16 metot). 8 DTO record.
+- İş kuralları: Tahsilat cari alacak + banka giriş, ödeme cari borç + banka çıkış, çek/senet portföy/tahsil/karşılıksız durumu, vade takibi.
+- Infrastructure: FinanceMapping (Fluent API, erp. şeması, 3 tablo), SqlFinanceRepository. ProductionDbContext'e FinanceMapping eklendi.
+- Web: FinanceController (10 action), 8 Razor view: Index (tahsilat/ödeme listesi), PaymentDetails (detay + çek durum butonları), CreatePayment (form), BankAccounts (banka listesi), CreateBankAccount (form), BankTransactions (banka hareketleri), CariEkstre (ekstre), Overdue (vadesi geçenler).
+- DI: Program.cs'e IFinanceRepository ve FinanceService registration.
+- Sidebar'a Finans linki eklendi (masaüstü + mobil, account_balance_wallet ikonu).
+- CompanySummary'ye AccountId ve HasAccount eklendi.
+- 7 xUnit testi: tahsilat cari credit güncelleme, ödeme cari debit güncelleme, banka bakiye güncelleme, sıfır tutar reddi, çek portföy durumu, banka hesap kod çakışması, cari ekstre running balance.
+- Build 0 hata 0 uyarı, 114 test 0 fail.
+- EF migration: AddFinance.
+- Sonraki adım: Paket 11 (Dashboard) → Demo verisi.
+
 ## 14 Aralık 2026 — Paket 9, MRP / üretim planlama modülü
 
 - Domain: MrpRun, MrpSuggestion, ProductionOrder, ProductionOrderMaterial, CapacitySlot entity'leri (`erp.` şeması). MrpRunStatus, MrpSuggestionType, ProductionOrderStatus enum'ları.

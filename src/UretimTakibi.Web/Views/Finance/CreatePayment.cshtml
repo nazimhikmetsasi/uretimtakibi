@@ -1,0 +1,80 @@
+@model UretimTakibi.Web.Controllers.PaymentFormModel
+@{ ViewData["Title"] = "Yeni Tahsilat / Ödeme";
+   var companies = (ViewBag.Companies as IReadOnlyList<UretimTakibi.Application.CompanySummary>) ?? [];
+   var banks = (ViewBag.BankAccounts as IReadOnlyList<UretimTakibi.Application.BankAccountSummary>) ?? [];
+}
+
+<div class="max-w-4xl mx-auto space-y-6">
+    <a asp-action="Index" class="text-sm text-primary hover:underline">&larr; Tahsilat ve Ödemeler</a>
+    <h1 class="text-2xl font-display font-bold">Yeni Tahsilat / Ödeme</h1>
+
+    @if (!ViewData.ModelState.IsValid)
+    { <div asp-validation-summary="All" class="px-4 py-3 rounded-lg bg-danger/10 text-danger text-sm"></div> }
+
+    <form method="post" class="space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Firma (Cari Hesap)</label>
+                <select name="AccountId" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+                    <option value="">Seçiniz</option>
+                    @foreach (var c in companies.Where(c => c.HasAccount))
+                    { <option value="@c.AccountId" selected="@(Model.AccountId == c.AccountId)">@c.Code - @c.Title</option> }
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Yön</label>
+                <select name="Direction" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+                    <option value="1" selected="@(Model.Direction == UretimTakibi.Domain.PaymentDirection.Incoming)">Tahsilat (Gelen)</option>
+                    <option value="2" selected="@(Model.Direction == UretimTakibi.Domain.PaymentDirection.Outgoing)">Ödeme (Giden)</option>
+                </select>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Yöntem</label>
+                <select name="Method" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+                    <option value="1">Nakit</option>
+                    <option value="2">Havale/EFT</option>
+                    <option value="3">Çek</option>
+                    <option value="4">Senet</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Tutar (₺)</label>
+                <input type="number" step="0.01" name="Amount" value="@Model.Amount" class="w-full rounded-lg border border-outline px-3 py-2 text-sm text-right">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Tarih</label>
+                <input type="date" name="PaymentDate" value="@Model.PaymentDate.ToString("yyyy-MM-dd")" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Banka Hesabı (opsiyonel)</label>
+                <select name="BankAccountId" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+                    <option value="">Seçilmedi</option>
+                    @foreach (var b in banks.Where(b => b.IsActive))
+                    { <option value="@b.Id">@b.Code - @b.BankName</option> }
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Açıklama</label>
+                <input type="text" name="Description" value="@Model.Description" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Çek/Senet No</label>
+                <input type="text" name="CheckNumber" value="@Model.CheckNumber" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Çek/Senet Vade</label>
+                <input type="date" name="CheckDueDate" value="@(Model.CheckDueDate?.ToString("yyyy-MM-dd"))" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+            </div>
+        </div>
+        <div class="flex gap-3">
+            <button type="submit" class="px-6 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90">Kaydet</button>
+            <a asp-action="Index" class="px-6 py-2 rounded-lg bg-surface-subtle text-sm font-medium hover:bg-outline/30">İptal</a>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,50 @@
+@model IReadOnlyList<UretimTakibi.Application.BankTransactionSummary>
+@{ ViewData["Title"] = "Banka Hareketleri"; }
+
+<div class="max-w-6xl mx-auto space-y-6">
+    <a asp-action="BankAccounts" class="text-sm text-primary hover:underline">&larr; Banka Hesapları</a>
+    <h1 class="text-2xl font-display font-bold">Banka Hareketleri</h1>
+
+    @if (Model.Count == 0)
+    {
+        <div class="text-center py-16 text-on-surface-muted">
+            <span class="material-symbols-outlined text-[48px] mb-2">swap_horiz</span>
+            <p class="text-lg font-medium">Bu hesapta hareket yok</p>
+        </div>
+    }
+    else
+    {
+        <div class="overflow-x-auto rounded-xl border border-outline">
+            <table class="w-full text-sm">
+                <thead class="bg-surface-subtle border-b border-outline">
+                    <tr>
+                        <th class="text-left px-4 py-3 font-semibold">Tarih</th>
+                        <th class="text-center px-4 py-3 font-semibold">Tür</th>
+                        <th class="text-left px-4 py-3 font-semibold">Açıklama</th>
+                        <th class="text-right px-4 py-3 font-semibold">Tutar</th>
+                        <th class="text-left px-4 py-3 font-semibold">Referans</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline">
+                    @foreach (var t in Model)
+                    {
+                        <tr>
+                            <td class="px-4 py-3">@t.TransactionDate.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                            <td class="px-4 py-3 text-center text-xs">
+                                @(t.Type switch {
+                                    UretimTakibi.Domain.BankMovementType.Deposit => "Giriş",
+                                    UretimTakibi.Domain.BankMovementType.Withdrawal => "Çıkış",
+                                    UretimTakibi.Domain.BankMovementType.Transfer => "Virman",
+                                    _ => t.Type.ToString()
+                                })
+                            </td>
+                            <td class="px-4 py-3">@t.Description</td>
+                            <td class="px-4 py-3 text-right font-mono">@t.Amount.ToString("N2") ₺</td>
+                            <td class="px-4 py-3 text-xs">@(t.ReferenceNumber ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

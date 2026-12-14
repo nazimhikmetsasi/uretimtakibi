@@ -1,0 +1,47 @@
+@model UretimTakibi.Web.Controllers.BankAccountFormModel
+@{ ViewData["Title"] = "Yeni Banka Hesabı"; }
+
+<div class="max-w-4xl mx-auto space-y-6">
+    <a asp-action="BankAccounts" class="text-sm text-primary hover:underline">&larr; Banka Hesapları</a>
+    <h1 class="text-2xl font-display font-bold">Yeni Banka Hesabı</h1>
+
+    @if (!ViewData.ModelState.IsValid)
+    { <div asp-validation-summary="All" class="px-4 py-3 rounded-lg bg-danger/10 text-danger text-sm"></div> }
+
+    <form method="post" class="space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Kod</label>
+                <input type="text" name="Code" value="@Model.Code" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Banka Adı</label>
+                <input type="text" name="BankName" value="@Model.BankName" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">Şube</label>
+                <input type="text" name="BranchName" value="@Model.BranchName" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Hesap No</label>
+                <input type="text" name="AccountNumber" value="@Model.AccountNumber" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium mb-1">IBAN</label>
+                <input type="text" name="Iban" value="@Model.Iban" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+            </div>
+            <div>
+                <label class="block text-sm font-medium mb-1">Para Birimi</label>
+                <input type="text" name="Currency" value="@Model.Currency" class="w-full rounded-lg border border-outline px-3 py-2 text-sm">
+            </div>
+        </div>
+        <div class="flex gap-3">
+            <button type="submit" class="px-6 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90">Kaydet</button>
+            <a asp-action="BankAccounts" class="px-6 py-2 rounded-lg bg-surface-subtle text-sm font-medium hover:bg-outline/30">İptal</a>
+        </div>
+    </form>
+</div>

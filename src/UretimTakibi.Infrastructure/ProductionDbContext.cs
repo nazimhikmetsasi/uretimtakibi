@@ -116,6 +116,7 @@ public sealed class ProductionDbContext(DbContextOptions<ProductionDbContext> op
         PurchasingMapping.Map(model);
         SalesMapping.Map(model);
         MrpMapping.Map(model);
+        FinanceMapping.Map(model);
         model.Entity<Product>().Property(p => p.MinStockLevel).HasPrecision(18, 6);
         model.Entity<ErpProductionMessage>(message =>
         {

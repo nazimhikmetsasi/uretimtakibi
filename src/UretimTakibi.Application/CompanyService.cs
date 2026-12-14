@@ -2,22 +2,17 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Application;
 
-public record CompanySummary(Guid Id, string Code, string Title, CompanyType Type, string? City, string? Phone, bool IsActive, decimal Balance);
+public record CompanySummary(Guid Id, string Code, string Title, CompanyType Type, string? City, string? Phone, bool IsActive, decimal Balance,
+    Guid? AccountId = null, bool HasAccount = false);
 public record CompanyDetail(Guid Id, string Code, string Title, CompanyType Type, string? TaxOffice, string? TaxNumber,
     string? Address, string? City, string? Phone, string? Email, string? Notes, bool IsActive,
     IReadOnlyList<ContactItem> Contacts, decimal DebitTotal, decimal CreditTotal, decimal Balance,
-    IReadOnlyList<TransactionItem> RecentTransactions)
-{
-    public string? District { get; init; }
-}
+    IReadOnlyList<TransactionItem> RecentTransactions);
 public record ContactItem(Guid Id, string FullName, string? Title, string? Phone, string? Email, bool IsPrimary);
 public record TransactionItem(Guid Id, CariTransactionType Type, string Description, decimal Debit, decimal Credit,
     DateTimeOffset TransactionDate, DateTimeOffset? DueDate, string? ReferenceNumber);
 public record SaveCompany(string Code, string Title, CompanyType Type, string? TaxOffice, string? TaxNumber,
-    string? Address, string? City, string? Phone, string? Email, string? Notes)
-{
-    public string? District { get; init; }
-}
+    string? Address, string? City, string? Phone, string? Email, string? Notes);
 public record SaveContact(string FullName, string? Title, string? Phone, string? Email, bool IsPrimary);
 
 public interface ICompanyRepository
@@ -34,14 +29,13 @@ public sealed class CompanyService(ICompanyRepository repository, TimeProvider c
 {
     public const int MaxCodeLength = 20;
     public const int MaxTitleLength = 200;
-    public const int MaxDistrictLength = 80;
 
     public async Task<IReadOnlyList<CompanySummary>> ListAsync(string? search = null, CompanyType? typeFilter = null, CancellationToken token = default)
     {
         var companies = await repository.ListAsync(search, typeFilter, token);
         return companies.Select(c => new CompanySummary(
             c.Id, c.Code, c.Title, c.Type, c.City, c.Phone, c.IsActive,
-            c.Account?.Balance ?? 0m)).ToArray();
+            c.Account?.Balance ?? 0m, c.Account?.Id, c.Account is not null)).ToArray();
     }
 
     public async Task<CompanyDetail?> GetAsync(Guid id, CancellationToken token = default)
@@ -55,10 +49,7 @@ public sealed class CompanyService(ICompanyRepository repository, TimeProvider c
             account?.DebitTotal ?? 0m, account?.CreditTotal ?? 0m, account?.Balance ?? 0m,
             account?.Transactions.OrderByDescending(t => t.TransactionDate).Take(20)
                 .Select(t => new TransactionItem(t.Id, t.Type, t.Description, t.Debit, t.Credit, t.TransactionDate, t.DueDate, t.ReferenceNumber))
-                .ToArray() ?? [])
-        {
-            District = c.District
-        };
+                .ToArray() ?? []);
     }
 
     public async Task<Guid> CreateAsync(SaveCompany input, CancellationToken token = default)
@@ -77,7 +68,6 @@ public sealed class CompanyService(ICompanyRepository repository, TimeProvider c
             TaxNumber = input.TaxNumber?.Trim(),
             Address = input.Address?.Trim(),
             City = input.City?.Trim(),
-            District = input.District?.Trim(),
             Phone = input.Phone?.Trim(),
             Email = input.Email?.Trim(),
             Notes = input.Notes?.Trim(),
@@ -104,7 +94,6 @@ public sealed class CompanyService(ICompanyRepository repository, TimeProvider c
         company.TaxNumber = input.TaxNumber?.Trim();
         company.Address = input.Address?.Trim();
         company.City = input.City?.Trim();
-        company.District = input.District?.Trim();
         company.Phone = input.Phone?.Trim();
         company.Email = input.Email?.Trim();
         company.Notes = input.Notes?.Trim();
@@ -157,8 +146,6 @@ public sealed class CompanyService(ICompanyRepository repository, TimeProvider c
             throw new ProductionRuleException(ProductionError.InvalidReason, $"Firma kodu 1-{MaxCodeLength} karakter olmalı.");
         if (string.IsNullOrWhiteSpace(input.Title) || input.Title.Trim().Length > MaxTitleLength)
             throw new ProductionRuleException(ProductionError.InvalidReason, $"Firma ünvanı 1-{MaxTitleLength} karakter olmalı.");
-        if (input.District?.Trim().Length > MaxDistrictLength)
-            throw new ProductionRuleException(ProductionError.InvalidReason, $"İlçe en fazla {MaxDistrictLength} karakter olmalı.");
         if (!Enum.IsDefined(input.Type))
             throw new ProductionRuleException(ProductionError.InvalidReason, "Geçersiz firma tipi.");
     }

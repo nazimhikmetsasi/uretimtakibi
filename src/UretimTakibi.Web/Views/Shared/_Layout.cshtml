@@ -11,6 +11,7 @@
     var isPurchasing = currentController == "Purchasing";
     var isSales = currentController == "Sales";
     var isMrp = currentController == "Mrp";
+    var isFinance = currentController == "Finance";
     var userName = User.Identity?.Name ?? "Kullanıcı";
     var userRole = User.IsInRole(ProductionRoles.Supervisor) ? "Vardiya Sorumlusu"
                  : User.IsInRole(ProductionRoles.Quality) ? "Kalite Sorumlusu"
@@ -152,6 +153,11 @@
                            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isMrp ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
                             <span class="material-symbols-outlined text-[20px]">precision_manufacturing</span>
                             Üretim Planlama
+                        </a>
+                        <a asp-controller="Finance" asp-action="Index"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors @(isFinance ? "bg-primary text-white" : "text-slate-300 hover:bg-sidebar-hover hover:text-white")">
+                            <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+                            Finans
                         </a>
                     </div>
                 </nav>
@@ -322,6 +328,10 @@
                         <a asp-controller="Mrp" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isMrp ? "bg-primary text-white" : "text-slate-300")">
                             <span class="material-symbols-outlined text-[20px]">precision_manufacturing</span>
                             Üretim Planlama
+                        </a>
+                        <a asp-controller="Finance" asp-action="Index" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium @(isFinance ? "bg-primary text-white" : "text-slate-300")">
+                            <span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+                            Finans
                         </a>
                     </div>
                 </nav>
