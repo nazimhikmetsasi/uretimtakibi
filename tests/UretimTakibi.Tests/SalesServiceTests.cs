@@ -159,6 +159,98 @@ public sealed class SalesServiceTests
     }
 
     [Fact]
+    public async Task PlanReservesOrderQuantityAndDispatchPostsStockOnlyOnce()
+    {
+        var order = await _service.CreateOrderAsync(MakeOrder(), "sales", Token);
+        await _service.ConfirmOrderAsync(order.Id, "supervisor", Token);
+        var lineId = order.Lines[0].Id;
+        var input = new SaveShipment(order.Id, _repo.WarehouseId, "IRS-PLAN", null, [new(lineId, _repo.ProductId, 60)]);
+        var plannedFor = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1));
+        var plan = new PlanShipment(input, plannedFor, Guid.NewGuid());
+
+        var first = await _service.PlanShipmentAsync(plan, "sales", Token);
+        var replay = await _service.PlanShipmentAsync(plan, "sales", Token);
+        Assert.Equal(first.Id, replay.Id);
+        var conflict = await Assert.ThrowsAsync<ProductionRuleException>(() => _service.PlanShipmentAsync(
+            plan with { Shipment = input with { Notes = "Değiştirildi" } }, "sales", Token));
+        Assert.Equal(ProductionError.Conflict, conflict.Error);
+        Assert.Equal(ShipmentStatus.Planned, first.Status);
+        Assert.Null(await _service.GetShipmentDocumentAsync(first.Id, Token));
+        Assert.Empty(await _stockService.ListMovementsAsync(token: Token));
+        Assert.Equal(0m, order.Lines[0].ShippedQuantity);
+
+        var detail = Assert.IsType<SalesOrderDetail>(await _service.GetOrderAsync(order.Id, Token));
+        Assert.Equal(40m, Assert.Single(detail.Lines).UnplannedQuantity);
+        await Assert.ThrowsAsync<ProductionRuleException>(() => _service.PlanShipmentAsync(
+            plan with { Shipment = input with { Lines = [new(lineId, _repo.ProductId, 41)] }, RequestId = Guid.NewGuid() },
+            "sales", Token));
+        await Assert.ThrowsAsync<ProductionRuleException>(() => _service.CreateShipmentAsync(
+            input with { Lines = [new(lineId, _repo.ProductId, 41)] }, "sales", Token));
+
+        await _service.DispatchShipmentAsync(first.Id, "warehouse", Token);
+        await _service.DispatchShipmentAsync(first.Id, "other-user", Token);
+        Assert.Equal(ShipmentStatus.Shipped, first.Status);
+        Assert.Equal("warehouse", first.DispatchedBy);
+        Assert.Equal(SalesOrderStatus.PartiallyShipped, order.Status);
+        Assert.Equal(60m, order.Lines[0].ShippedQuantity);
+        var movement = Assert.Single(await _stockService.ListMovementsAsync(token: Token));
+        Assert.Equal(60m, movement.Quantity);
+        await Assert.ThrowsAsync<ProductionRuleException>(() => _service.CancelShipmentAsync(first.Id, "sales", Token));
+    }
+
+    [Fact]
+    public async Task CancellingAnOpenPlanFreesQuantityWithoutTouchingStock()
+    {
+        var order = await _service.CreateOrderAsync(MakeOrder(), "sales", Token);
+        await _service.ConfirmOrderAsync(order.Id, "supervisor", Token);
+        var input = new SaveShipment(order.Id, _repo.WarehouseId, null, null, [new(order.Lines[0].Id, _repo.ProductId, 100)]);
+        var plan = new PlanShipment(input, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)), Guid.NewGuid());
+        var first = await _service.PlanShipmentAsync(plan, "sales", Token);
+
+        await Assert.ThrowsAsync<ProductionRuleException>(() => _service.CancelOrderAsync(order.Id, Token));
+        await _service.CancelShipmentAsync(first.Id, "sales", Token);
+        await _service.CancelShipmentAsync(first.Id, "second", Token);
+        Assert.Equal("sales", first.CancelledBy);
+        Assert.Equal(ShipmentStatus.Cancelled, first.Status);
+        await Assert.ThrowsAsync<ProductionRuleException>(() => _service.DispatchShipmentAsync(first.Id, "warehouse", Token));
+        Assert.Null(await _service.GetShipmentDocumentAsync(first.Id, Token));
+        Assert.Empty(await _stockService.ListMovementsAsync(token: Token));
+        Assert.Equal(0m, order.Lines[0].ShippedQuantity);
+
+        var replacement = await _service.PlanShipmentAsync(plan with { RequestId = Guid.NewGuid() }, "sales", Token);
+        Assert.Equal(ShipmentStatus.Planned, replacement.Status);
+    }
+
+    [Fact]
+    public async Task DispatchDocumentKeepsTheCustomerAndProductDetailsFromShipmentTime()
+    {
+        var order = await _service.CreateOrderAsync(MakeOrder(), "sales", Token);
+        await _service.ConfirmOrderAsync(order.Id, "supervisor", Token);
+        var customer = Assert.IsType<Company>(await _repo.GetCustomerAsync(_repo.CustomerId, Token));
+        customer.Address = "Test adresi";
+        customer.City = "Bursa";
+        var plan = new PlanShipment(new(order.Id, _repo.WarehouseId, null, null, [new(order.Lines[0].Id, _repo.ProductId, 10)]),
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)), Guid.NewGuid());
+        var shipment = await _service.PlanShipmentAsync(plan, "sales", Token);
+        await _service.DispatchShipmentAsync(shipment.Id, "warehouse", Token);
+
+        customer.Title = "Değişen müşteri";
+        customer.Address = "Yeni adres";
+        var product = Assert.IsType<Product>(await _repo.GetProductAsync(_repo.ProductId, Token));
+        product.Name = "Değişen ürün";
+        var warehouse = Assert.IsType<Warehouse>(await _repo.GetWarehouseAsync(_repo.WarehouseId, Token));
+        warehouse.Name = "Değişen depo";
+
+        var document = Assert.IsType<ShipmentDocument>(await _service.GetShipmentDocumentAsync(shipment.Id, Token));
+        Assert.Equal("Test Müşteri", document.RecipientName);
+        Assert.Equal("Test adresi, Bursa", document.RecipientAddress);
+        Assert.Equal("Ana Depo", document.Shipment.WarehouseName);
+        var line = Assert.Single(document.Shipment.Lines);
+        Assert.Equal("Test Mamul", line.ProductName);
+        Assert.Equal(order.Lines[0].Id, line.SalesOrderLineId);
+    }
+
+    [Fact]
     public async Task OvershipmentCreatesNoStockMovement()
     {
         var order = await _service.CreateOrderAsync(MakeOrder(), "user1", Token);
@@ -383,7 +475,7 @@ internal sealed class InMemorySalesRepository : ISalesRepository
     public Task<SalesOrder?> GetOrderAsync(Guid id, CancellationToken token) =>
         Task.FromResult(_orders.FirstOrDefault(o => o.Id == id));
 
-    public Task<bool> LockProductionOrderPlanningAsync(Guid orderId, CancellationToken token) =>
+    public Task<bool> LockOrderAsync(Guid orderId, CancellationToken token) =>
         Task.FromResult(_orders.Any(order => order.Id == orderId));
 
     public Task<IReadOnlyList<WorkOrder>> ListProductionOrdersAsync(Guid orderId, CancellationToken token) =>
@@ -427,6 +519,12 @@ internal sealed class InMemorySalesRepository : ISalesRepository
 
     public Task<Shipment?> GetShipmentAsync(Guid id, CancellationToken token) =>
         Task.FromResult(_shipments.FirstOrDefault(s => s.Id == id));
+
+    public Task<Guid?> FindShipmentOrderIdAsync(Guid id, CancellationToken token) =>
+        Task.FromResult(_shipments.FirstOrDefault(shipment => shipment.Id == id)?.SalesOrderId);
+
+    public Task<Shipment?> FindShipmentPlanAsync(Guid requestId, CancellationToken token) =>
+        Task.FromResult(_shipments.FirstOrDefault(shipment => shipment.PlanRequestId == requestId));
 
     public Task AddShipmentAsync(Shipment shipment, CancellationToken token)
     {

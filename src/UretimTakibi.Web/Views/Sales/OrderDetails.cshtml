@@ -63,6 +63,7 @@
                     <th class="text-right px-4 py-3 font-semibold">İskonto</th>
                     <th class="text-right px-4 py-3 font-semibold">KDV %</th>
                     <th class="text-right px-4 py-3 font-semibold">Sevk</th>
+                    <th class="text-right px-4 py-3 font-semibold">Planlı Sevk</th>
                     <th class="text-left px-4 py-3 font-semibold">Üretim</th>
                     <th class="text-right px-4 py-3 font-semibold">Toplam</th>
                 </tr>
@@ -78,7 +79,8 @@
                         <td class="px-4 py-3 text-right font-mono">@line.UnitPrice.ToString("N4")</td>
                         <td class="px-4 py-3 text-right">%@((line.DiscountRate * 100).ToString("N0"))</td>
                         <td class="px-4 py-3 text-right">%@((line.VatRate * 100).ToString("N0"))</td>
-                        <td class="px-4 py-3 text-right font-mono">@line.ShippedQuantity.ToString("N2")</td>
+                        <td class="px-4 py-3 text-right font-mono">@line.ShippedQuantity.ToString("0.######")</td>
+                        <td class="px-4 py-3 text-right font-mono">@line.PlannedShipmentQuantity.ToString("0.######")</td>
                         <td class="px-4 py-3 min-w-52">
                             @if (line.Production is { } production)
                             {
@@ -136,7 +138,7 @@
         }
         @if (Model.Status is UretimTakibi.Domain.SalesOrderStatus.Confirmed or UretimTakibi.Domain.SalesOrderStatus.InProduction or UretimTakibi.Domain.SalesOrderStatus.PartiallyShipped)
         {
-            <a asp-action="CreateShipment" asp-route-siparisId="@Model.Id" class="px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent/90">Sevkiyat Oluştur</a>
+            <a asp-action="CreateShipment" asp-route-siparisId="@Model.Id" class="px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent/90">Sevk Planla</a>
         }
     </div>
 
@@ -166,8 +168,10 @@
                         <tr>
                             <td class="px-4 py-3 font-medium">@s.ShipmentNo</td>
                             <td class="px-4 py-3">@s.WarehouseName</td>
-                            <td class="px-4 py-3">@s.ShipmentDate.ToLocalTime().ToString("dd.MM.yyyy")</td>
-                            <td class="px-4 py-3 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">Sevk Edildi</span></td>
+                            <td class="px-4 py-3">@(s.Status == UretimTakibi.Domain.ShipmentStatus.Shipped
+                                ? TimeZoneInfo.ConvertTime(s.ShipmentDate, UretimTakibi.Application.ShiftSchedulingService.TimeZone).ToString("dd.MM.yyyy")
+                                : s.PlannedFor?.ToString("dd.MM.yyyy") ?? "—")</td>
+                            <td class="px-4 py-3 text-center"><partial name="_ShipmentStatus" model="s.Status" /></td>
                             <td class="px-4 py-3 text-right"><a asp-action="ShipmentDetails" asp-route-id="@s.Id" class="text-primary hover:underline text-sm">Detay</a></td>
                         </tr>
                     }

@@ -178,19 +178,24 @@ public sealed class SalesController(SalesService service, CompanyService company
     public async Task<IActionResult> CreateShipment(Guid? siparisId, CancellationToken token)
     {
         await LoadShipmentLookups(token);
-        var model = new ShipmentFormModel();
+        var model = new ShipmentFormModel
+        {
+            PlanRequestId = Guid.NewGuid(),
+            PlannedFor = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(
+                TimeProvider.System.GetUtcNow(), ShiftSchedulingService.TimeZone).DateTime)
+        };
         if (siparisId.HasValue)
         {
             model.SalesOrderId = siparisId.Value;
             var order = await service.GetOrderAsync(siparisId.Value, token);
             if (order is null || order.Status is not (SalesOrderStatus.Confirmed or SalesOrderStatus.InProduction or SalesOrderStatus.PartiallyShipped))
                 return NotFound();
-            model.Lines = order.Lines.Where(l => l.ShippedQuantity < l.Quantity)
+            model.Lines = order.Lines.Where(l => l.UnplannedQuantity > 0)
                 .Select(l => new ShipmentLineFormModel
                 {
                     SalesOrderLineId = l.Id,
                     ProductId = l.ProductId,
-                    Quantity = l.Quantity - l.ShippedQuantity
+                    Quantity = l.UnplannedQuantity
                 }).ToList();
         }
         return View(model);
@@ -199,15 +204,21 @@ public sealed class SalesController(SalesService service, CompanyService company
     [HttpPost("sevkiyat/yeni")]
     public async Task<IActionResult> CreateShipment(ShipmentFormModel form, CancellationToken token)
     {
-        if (!ModelState.IsValid) { await LoadShipmentLookups(token); return View(form); }
+        if (form.PlannedFor is null)
+            ModelState.AddModelError(nameof(form.PlannedFor), "Planlanan sevk tarihini girin.");
+        if (!ModelState.IsValid || form.PlannedFor is not { } plannedFor)
+        {
+            await LoadShipmentLookups(token);
+            return View(form);
+        }
         try
         {
             var lines = form.Lines.Where(l => l.Quantity != 0)
                 .Select(l => new SaveShipmentLine(l.SalesOrderLineId, l.ProductId, l.Quantity)).ToList();
-            var shipment = await service.CreateShipmentAsync(
-                new SaveShipment(form.SalesOrderId, form.WarehouseId, form.DocumentNo, form.Notes, lines),
+            var input = new SaveShipment(form.SalesOrderId, form.WarehouseId, form.DocumentNo, form.Notes, lines);
+            var shipment = await service.PlanShipmentAsync(new(input, plannedFor, form.PlanRequestId),
                 User.Identity?.Name ?? "system", token);
-            TempData["Success"] = "Sevkiyat oluşturuldu.";
+            TempData["Success"] = "Sevk planı kaydedildi.";
             return RedirectToAction(nameof(ShipmentDetails), new { id = shipment.Id });
         }
         catch (ProductionRuleException error)
@@ -216,6 +227,42 @@ public sealed class SalesController(SalesService service, CompanyService company
             await LoadShipmentLookups(token);
             return View(form);
         }
+    }
+
+    [HttpPost("sevkiyat/{id:guid}/onayla")]
+    public Task<IActionResult> DispatchShipment(Guid id, CancellationToken token) =>
+        ChangeShipmentAsync(id, "Sevkiyat onaylandı.", actor => service.DispatchShipmentAsync(id, actor, token));
+
+    [HttpPost("sevkiyat/{id:guid}/iptal")]
+    public Task<IActionResult> CancelShipment(Guid id, CancellationToken token) =>
+        ChangeShipmentAsync(id, "Sevk planı iptal edildi.", actor => service.CancelShipmentAsync(id, actor, token));
+
+    [HttpGet("sevkiyat/{id:guid}/irsaliye")]
+    public async Task<IActionResult> ShipmentPdf(Guid id, CancellationToken token)
+    {
+        var document = await service.GetShipmentDocumentAsync(id, token);
+        if (document is null) return NotFound();
+
+        return File(ShipmentPdfGenerator.Generate(document), "application/pdf", $"{document.Shipment.ShipmentNo}-irsaliye.pdf");
+    }
+
+    private async Task<IActionResult> ChangeShipmentAsync(Guid id, string success, Func<string, Task> change)
+    {
+        try
+        {
+            await change(User.Identity?.Name ?? "system");
+            TempData["Success"] = success;
+        }
+        catch (ProductionRuleException error) when (error.Error == ProductionError.NotFound)
+        {
+            return NotFound();
+        }
+        catch (ProductionRuleException error)
+        {
+            TempData["Error"] = error.Message;
+        }
+
+        return RedirectToAction(nameof(ShipmentDetails), new { id });
     }
 
     // --- Faturalar ---
@@ -241,7 +288,7 @@ public sealed class SalesController(SalesService service, CompanyService company
         await LoadCustomerAndProductLookups(token);
         var form = new SalesInvoiceFormModel();
         var shipment = sevkiyatId is { } shipmentId ? await service.GetShipmentAsync(shipmentId, token) : null;
-        if (sevkiyatId.HasValue && shipment is null)
+        if (sevkiyatId.HasValue && shipment is not { Status: ShipmentStatus.Shipped })
             return NotFound();
 
         var orderId = shipment?.SalesOrderId ?? siparisId;
@@ -255,25 +302,14 @@ public sealed class SalesController(SalesService service, CompanyService company
             form.ShipmentId = shipment?.Id;
             ViewBag.LinkedOrder = order.OrderNo;
             ViewBag.LinkedShipment = shipment?.ShipmentNo;
-            var shipped = shipment?.Lines.GroupBy(line => line.ProductId)
-                .ToDictionary(group => group.Key, group => group.Sum(line => line.Quantity));
-            form.Lines = order.Lines.Select(line =>
+            var shipped = shipment?.Lines.ToDictionary(line => line.SalesOrderLineId, line => line.Quantity);
+            form.Lines = order.Lines.Select(line => new SalesInvoiceLineFormModel
             {
-                var quantity = line.Quantity;
-                if (shipped is not null)
-                {
-                    var remaining = shipped.GetValueOrDefault(line.ProductId);
-                    quantity = Math.Min(quantity, remaining);
-                    shipped[line.ProductId] = remaining - quantity;
-                }
-                return new SalesInvoiceLineFormModel
-                {
-                    ProductId = line.ProductId,
-                    Quantity = quantity,
-                    UnitPrice = line.UnitPrice,
-                    DiscountRate = line.DiscountRate,
-                    VatRate = line.VatRate
-                };
+                ProductId = line.ProductId,
+                Quantity = shipped?.GetValueOrDefault(line.Id) ?? line.Quantity,
+                UnitPrice = line.UnitPrice,
+                DiscountRate = line.DiscountRate,
+                VatRate = line.VatRate
             }).Where(line => line.Quantity > 0).ToList();
         }
         return View(form);
@@ -362,6 +398,8 @@ public sealed class SalesOrderLineFormModel
 public sealed class ShipmentFormModel
 {
     public Guid SalesOrderId { get; set; }
+    public Guid PlanRequestId { get; set; }
+    public DateOnly? PlannedFor { get; set; }
     public Guid WarehouseId { get; set; }
     public string? DocumentNo { get; set; }
     public string? Notes { get; set; }

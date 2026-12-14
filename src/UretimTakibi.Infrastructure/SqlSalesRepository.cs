@@ -25,7 +25,7 @@ public sealed class SqlSalesRepository(ProductionDbContext db) : ISalesRepositor
             && db.Set<SalesOrderLine>().Any(line => line.Id == order.SalesOrderLineId && line.SalesOrderId == orderId))
             .ToListAsync(token);
 
-    public Task<bool> LockProductionOrderPlanningAsync(Guid orderId, CancellationToken token) =>
+    public Task<bool> LockOrderAsync(Guid orderId, CancellationToken token) =>
         db.Database.SqlQuery<Guid>(
             $"""SELECT [Id] AS [Value] FROM [erp].[SalesOrders] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {orderId}""")
             .AnyAsync(token);
@@ -79,9 +79,19 @@ public sealed class SqlSalesRepository(ProductionDbContext db) : ISalesRepositor
         return await query.OrderByDescending(s => s.ShipmentDate).ToListAsync(token);
     }
 
-    public async Task<Shipment?> GetShipmentAsync(Guid id, CancellationToken token) =>
-        await db.Set<Shipment>().Include(s => s.SalesOrder).Include(s => s.Warehouse).Include(s => s.Lines).ThenInclude(l => l.Product)
-            .FirstOrDefaultAsync(s => s.Id == id, token);
+    public Task<Shipment?> GetShipmentAsync(Guid id, CancellationToken token) =>
+        ShipmentDetails().SingleOrDefaultAsync(shipment => shipment.Id == id, token);
+
+    public Task<Guid?> FindShipmentOrderIdAsync(Guid id, CancellationToken token) =>
+        db.Set<Shipment>().Where(shipment => shipment.Id == id)
+            .Select(shipment => (Guid?)shipment.SalesOrderId).SingleOrDefaultAsync(token);
+
+    public Task<Shipment?> FindShipmentPlanAsync(Guid planRequestId, CancellationToken token) =>
+        ShipmentDetails().SingleOrDefaultAsync(shipment => shipment.PlanRequestId == planRequestId, token);
+
+    private IQueryable<Shipment> ShipmentDetails() =>
+        db.Set<Shipment>().Include(shipment => shipment.SalesOrder).ThenInclude(order => order.Customer)
+            .Include(shipment => shipment.Warehouse).Include(shipment => shipment.Lines).ThenInclude(line => line.Product);
 
     public async Task AddShipmentAsync(Shipment shipment, CancellationToken token) => await db.Set<Shipment>().AddAsync(shipment, token);
 

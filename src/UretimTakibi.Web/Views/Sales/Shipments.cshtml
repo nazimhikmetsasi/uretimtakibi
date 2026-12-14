@@ -1,3 +1,5 @@
+@using UretimTakibi.Application
+@using UretimTakibi.Domain
 @model IReadOnlyList<UretimTakibi.Application.ShipmentSummary>
 @{ ViewData["Title"] = "Sevkiyatlar"; }
 
@@ -5,7 +7,7 @@
     <div class="flex items-center justify-between">
         <h1 class="text-2xl font-display font-bold">Sevkiyatlar</h1>
         <a asp-action="CreateShipment" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90">
-            <span class="material-symbols-outlined text-[18px]">add</span> Yeni Sevkiyat
+            <span class="material-symbols-outlined text-[18px]">add</span> Yeni Sevk Planı
         </a>
     </div>
 
@@ -28,7 +30,8 @@
                         <th class="text-left px-4 py-3 font-semibold">Sevkiyat No</th>
                         <th class="text-left px-4 py-3 font-semibold">Sipariş</th>
                         <th class="text-left px-4 py-3 font-semibold">Depo</th>
-                        <th class="text-left px-4 py-3 font-semibold">Tarih</th>
+                        <th class="text-left px-4 py-3 font-semibold">Planlanan</th>
+                        <th class="text-left px-4 py-3 font-semibold">Fiilî Sevk</th>
                         <th class="text-center px-4 py-3 font-semibold">Durum</th>
                         <th class="px-4 py-3"></th>
                     </tr>
@@ -40,8 +43,11 @@
                             <td class="px-4 py-3 font-medium">@s.ShipmentNo</td>
                             <td class="px-4 py-3">@s.OrderNo</td>
                             <td class="px-4 py-3">@s.WarehouseName</td>
-                            <td class="px-4 py-3">@s.ShipmentDate.ToLocalTime().ToString("dd.MM.yyyy")</td>
-                            <td class="px-4 py-3 text-center"><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">Sevk Edildi</span></td>
+                            <td class="px-4 py-3">@(s.PlannedFor?.ToString("dd.MM.yyyy") ?? "—")</td>
+                            <td class="px-4 py-3">@(s.Status == ShipmentStatus.Shipped
+                                ? TimeZoneInfo.ConvertTime(s.ShipmentDate, ShiftSchedulingService.TimeZone).ToString("dd.MM.yyyy")
+                                : "—")</td>
+                            <td class="px-4 py-3 text-center"><partial name="_ShipmentStatus" model="s.Status" /></td>
                             <td class="px-4 py-3 text-right"><a asp-action="ShipmentDetails" asp-route-id="@s.Id" class="text-primary hover:underline text-sm">Detay</a></td>
                         </tr>
                     }

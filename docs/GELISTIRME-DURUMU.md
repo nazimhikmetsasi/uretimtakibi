@@ -1,5 +1,14 @@
 # Geliştirme durumu
 
+## 14 Aralık 2026 — Paket 8, sevk planı ve irsaliye
+
+- Sipariş kalemleri, depo ve sevk tarihi seçilerek plan kaydedilir. Açık planlar siparişin kullanılabilir miktarını azaltır. Plan iptali bu miktarı serbest bırakır. Stok çıkışı ve sevk edilen adet, fiilî sevk onayında aynı SQL işlemi içinde kaydedilir.
+- Aynı plan isteği aynı kaydı döndürür. Yinelenen onay ikinci stok hareketi oluşturmaz. Yetersiz stokta tüm çıkışlar geri alınır ve plan açık kalır.
+- Onaylanan sevkiyat için demo irsaliyesi PDF olarak indirilebilir. Alıcı, depo ve ürün bilgileri sevk kaydında saklanır. Eski sevkiyatlar için migration anındaki mevcut bilgiler kayda alınır.
+- `AddShipmentPlanning` migration'ı plan tarihini, işlem bilgilerini, belge alanlarını ve tekil istek anahtarını ekler. Fatura formu, sevk edilen sipariş kalemlerini kalem kimliğine göre eşleştirir.
+- Doğrulama — 107 başarılı xUnit testi, GitHub Actions biçim komutu ve EF model kontrolü. Geçici SQL Server'da şema geçişi, eşzamanlı plan/onay, yetersiz stokta geri alma, plan iptali ve PDF çıktısı doğrulandı.
+- Paket 8'in sonraki adımı GİB UBL-TR satış faturası XML taslağı.
+
 ## 14 Aralık 2026 — Paket 8, satış siparişi ve MES bağlantısı
 
 - Vardiya sorumlusu, yetkili olduğu bir hat ve açık vardiyayı seçerek onaylı sipariş kalemindeki kalan tam adet için iş emri oluşturabilir. Paket 8'de her sipariş kalemi en fazla bir MES iş emrine bağlanır. Aynı plan isteği mevcut emri döndürür.

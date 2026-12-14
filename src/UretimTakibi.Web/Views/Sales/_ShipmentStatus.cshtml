@@ -1,0 +1,12 @@
+@model UretimTakibi.Domain.ShipmentStatus
+@using UretimTakibi.Domain
+@{
+    var (color, label) = Model switch
+    {
+        ShipmentStatus.Planned => ("bg-amber-100 text-amber-800", "Planlandı"),
+        ShipmentStatus.Shipped => ("bg-emerald-100 text-emerald-700", "Sevk Edildi"),
+        ShipmentStatus.Cancelled => ("bg-slate-100 text-slate-700", "İptal Edildi"),
+        _ => ("bg-slate-100 text-slate-700", "Bilinmiyor")
+    };
+}
+<span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium @color">@label</span>

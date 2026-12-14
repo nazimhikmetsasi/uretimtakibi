@@ -1,7 +1,7 @@
 @model UretimTakibi.Web.Controllers.ShipmentFormModel
 @using System.Globalization
 @{
-    ViewData["Title"] = "Yeni Sevkiyat";
+    ViewData["Title"] = "Yeni Sevk Planı";
     var orders = (ViewBag.Orders as IReadOnlyList<UretimTakibi.Application.SalesOrderSummary>) ?? [];
     var warehouses = (ViewBag.Warehouses as IReadOnlyList<UretimTakibi.Application.WarehouseSummary>) ?? [];
     var products = (ViewBag.Products as IReadOnlyList<UretimTakibi.Application.ProductSummary>) ?? [];
@@ -10,7 +10,7 @@
 
 <div class="max-w-4xl mx-auto space-y-6">
     <a asp-action="Shipments" class="text-sm text-primary hover:underline">&larr; Sevkiyatlar</a>
-    <h1 class="text-2xl font-display font-bold">Yeni Sevkiyat</h1>
+    <h1 class="text-2xl font-display font-bold">Yeni Sevk Planı</h1>
 
     <form asp-action="CreateShipment" method="get" class="flex flex-wrap items-end gap-3">
         <div class="grow">
@@ -34,6 +34,7 @@
     {
         <form asp-action="CreateShipment" method="post" class="space-y-6">
             <input type="hidden" asp-for="SalesOrderId" />
+            <input type="hidden" asp-for="PlanRequestId" />
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label asp-for="WarehouseId" class="block text-sm font-medium mb-1">Depo</label>
@@ -44,6 +45,11 @@
                             <option value="@warehouse.Id">@warehouse.Code · @warehouse.Name</option>
                         }
                     </select>
+                </div>
+                <div>
+                    <label asp-for="PlannedFor" class="block text-sm font-medium mb-1">Planlanan Sevk Tarihi</label>
+                    <input asp-for="PlannedFor" type="date" asp-format="{0:yyyy-MM-dd}" required
+                           class="w-full rounded-lg border border-outline px-3 py-2 text-sm" />
                 </div>
                 <div>
                     <label asp-for="DocumentNo" class="block text-sm font-medium mb-1">İrsaliye No</label>
@@ -73,8 +79,14 @@
             </div>
             <div class="flex justify-end gap-3">
                 <a asp-action="Shipments" class="px-4 py-2 rounded-lg bg-surface-subtle text-sm font-medium">İptal</a>
-                <button type="submit" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium">Sevkiyatı Kaydet</button>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium">Planı Kaydet</button>
             </div>
         </form>
+    }
+    else if (selectedOrder is not null && ViewData.ModelState.IsValid)
+    {
+        <p class="rounded-lg border border-outline px-4 py-3 text-sm text-on-surface-muted">
+            Bu siparişte planlanabilecek miktar kalmadı.
+        </p>
     }
 </div>

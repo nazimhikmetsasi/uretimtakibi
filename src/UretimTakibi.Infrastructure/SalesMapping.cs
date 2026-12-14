@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using UretimTakibi.Application;
 using UretimTakibi.Domain;
 
 namespace UretimTakibi.Infrastructure;
@@ -45,6 +46,13 @@ public static class SalesMapping
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.ShipmentNo).HasMaxLength(30);
             e.HasIndex(x => x.ShipmentNo).IsUnique();
+            e.HasIndex(x => x.PlanRequestId).IsUnique();
+            e.Property(x => x.DispatchedBy).HasMaxLength(100);
+            e.Property(x => x.CancelledBy).HasMaxLength(100);
+            e.Property(x => x.RecipientName).HasMaxLength(CompanyService.MaxTitleLength);
+            e.Property(x => x.RecipientAddress).HasMaxLength(582);
+            e.Property(x => x.DispatchWarehouseName).HasMaxLength(120);
+            e.Property(x => x.DispatchWarehouseLocation).HasMaxLength(200);
             e.Property(x => x.DocumentNo).HasMaxLength(30);
             e.Property(x => x.Notes).HasMaxLength(500);
             e.Property(x => x.CreatedBy).HasMaxLength(100);
@@ -58,6 +66,8 @@ public static class SalesMapping
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.Quantity).HasPrecision(18, 6);
+            e.Property(x => x.DispatchProductCode).HasMaxLength(32);
+            e.Property(x => x.DispatchProductName).HasMaxLength(120);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Shipment>().WithMany(s => s.Lines).HasForeignKey(x => x.ShipmentId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<SalesOrderLine>().WithMany().HasForeignKey(x => x.SalesOrderLineId).OnDelete(DeleteBehavior.Restrict);

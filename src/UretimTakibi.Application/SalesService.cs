@@ -21,23 +21,14 @@ public record SalesOrderLineDetail(Guid Id, Guid ProductId, string ProductCode, 
     decimal ShippedQuantity, decimal LineTotal)
 {
     public bool CanPlanProduction { get; init; }
+    public decimal PlannedShipmentQuantity { get; init; }
+    public decimal UnplannedQuantity => Quantity - ShippedQuantity - PlannedShipmentQuantity;
     public SalesProductionProgress? Production { get; init; }
 }
 
 public record SalesProductionRoute(Guid LineId, string LineCode, Guid ShiftId, string ShiftCode);
 public record SalesProductionProgress(Guid WorkOrderId, string Number, int TargetQuantity, long GoodQuantity, DateTimeOffset? ClosedAt);
 public record PlanSalesProduction(Guid OrderId, Guid OrderLineId, Guid LineId, Guid ShiftId, ProductionActor Actor);
-
-public record SaveShipment(Guid SalesOrderId, Guid WarehouseId, string? DocumentNo, string? Notes,
-    List<SaveShipmentLine> Lines);
-public record SaveShipmentLine(Guid SalesOrderLineId, Guid ProductId, decimal Quantity);
-public record ShipmentSummary(Guid Id, string ShipmentNo, string OrderNo, string WarehouseName,
-    DateTimeOffset ShipmentDate, ShipmentStatus Status, int LineCount);
-public record ShipmentDetail(Guid Id, string ShipmentNo, Guid SalesOrderId, string OrderNo,
-    Guid WarehouseId, string WarehouseName, DateTimeOffset ShipmentDate, string? DocumentNo,
-    ShipmentStatus Status, string? Notes, string CreatedBy, DateTimeOffset CreatedAt,
-    IReadOnlyList<ShipmentLineDetail> Lines);
-public record ShipmentLineDetail(Guid Id, Guid ProductId, string ProductCode, string ProductName, decimal Quantity);
 
 public record SaveSalesInvoice(Guid CustomerId, Guid? SalesOrderId, Guid? ShipmentId,
     DateTimeOffset InvoiceDate, DateTimeOffset DueDate, string InvoiceNo, string? Notes,
@@ -62,7 +53,7 @@ public interface ISalesRepository
     Task AddOrderAsync(SalesOrder order, CancellationToken token);
     Task<int> GetNextOrderSequenceAsync(DateTimeOffset date, CancellationToken token);
     Task<IReadOnlyList<WorkOrder>> ListProductionOrdersAsync(Guid orderId, CancellationToken token);
-    Task<bool> LockProductionOrderPlanningAsync(Guid orderId, CancellationToken token);
+    Task<bool> LockOrderAsync(Guid orderId, CancellationToken token);
     Task<WorkOrder?> FindProductionOrderAsync(Guid orderLineId, CancellationToken token);
     Task<IReadOnlyList<SalesProductionRoute>> ListProductionRoutesAsync(string actorId, CancellationToken token);
     Task<SalesProductionRoute?> FindProductionRouteAsync(Guid lineId, Guid shiftId, string actorId, CancellationToken token);
@@ -70,6 +61,8 @@ public interface ISalesRepository
 
     Task<IReadOnlyList<Shipment>> ListShipmentsAsync(Guid? orderId, CancellationToken token);
     Task<Shipment?> GetShipmentAsync(Guid id, CancellationToken token);
+    Task<Guid?> FindShipmentOrderIdAsync(Guid id, CancellationToken token);
+    Task<Shipment?> FindShipmentPlanAsync(Guid planRequestId, CancellationToken token);
     Task AddShipmentAsync(Shipment shipment, CancellationToken token);
     Task<int> GetNextShipmentSequenceAsync(DateTimeOffset date, CancellationToken token);
 
@@ -91,7 +84,7 @@ public interface ISalesRepository
     Task SaveAsync(CancellationToken token);
 }
 
-public sealed class SalesService(ISalesRepository repository, StockService stockService, TimeProvider clock)
+public sealed partial class SalesService(ISalesRepository repository, StockService stockService, TimeProvider clock)
 {
     // --- Orders ---
 
@@ -108,6 +101,7 @@ public sealed class SalesService(ISalesRepository repository, StockService stock
         var o = await repository.GetOrderAsync(id, token);
         if (o is null) return null;
         var shipments = await repository.ListShipmentsAsync(o.Id, token);
+        var plannedQuantities = PlannedShipmentQuantities(shipments);
         var production = (await repository.ListProductionOrdersAsync(o.Id, token))
             .ToDictionary(order => order.SalesOrderLineId!.Value, Progress);
         return new SalesOrderDetail(o.Id, o.OrderNo, o.CustomerId, o.Customer.Title,
@@ -118,10 +112,10 @@ public sealed class SalesService(ISalesRepository repository, StockService stock
                 l.ShippedQuantity, l.LineTotal)
             {
                 CanPlanProduction = IsPlannable(l),
+                PlannedShipmentQuantity = plannedQuantities.GetValueOrDefault(l.Id),
                 Production = production.GetValueOrDefault(l.Id)
             }).ToList(),
-            shipments.Select(s => new ShipmentSummary(s.Id, s.ShipmentNo, o.OrderNo,
-                s.Warehouse.Name, s.ShipmentDate, s.Status, s.Lines.Count)).ToList());
+            shipments.Select(ShipmentSummaryFrom).ToList());
     }
 
     public Task<IReadOnlyList<SalesProductionRoute>> ListProductionRoutesAsync(ProductionActor actor, CancellationToken token = default) =>
@@ -135,11 +129,7 @@ public sealed class SalesService(ISalesRepository repository, StockService stock
 
         return repository.InTransactionAsync(async ct =>
         {
-            if (!await repository.LockProductionOrderPlanningAsync(plan.OrderId, ct))
-                throw new ProductionRuleException(ProductionError.NotFound, "Sipariş bulunamadı.");
-
-            var order = await repository.GetOrderAsync(plan.OrderId, ct)
-                ?? throw new ProductionRuleException(ProductionError.NotFound, "Sipariş bulunamadı.");
+            var order = await GetLockedOrderAsync(plan.OrderId, ct);
             var line = order.Lines.SingleOrDefault(item => item.Id == plan.OrderLineId)
                 ?? throw new ProductionRuleException(ProductionError.NotFound, "Seçilen kalem bu siparişe ait değil.");
             var existing = await repository.FindProductionOrderAsync(line.Id, ct);
@@ -270,112 +260,18 @@ public sealed class SalesService(ISalesRepository repository, StockService stock
     public Task CancelOrderAsync(Guid id, CancellationToken token = default) =>
         repository.InTransactionAsync(async ct =>
         {
-            var order = await repository.GetOrderAsync(id, ct)
-                ?? throw new ProductionRuleException(ProductionError.InvalidQuantity, "Sipariş bulunamadı.");
+            var order = await GetLockedOrderAsync(id, ct);
             if (order.Status is SalesOrderStatus.InProduction or SalesOrderStatus.PartiallyShipped or SalesOrderStatus.Shipped or SalesOrderStatus.Invoiced)
                 throw new ProductionRuleException(ProductionError.InvalidQuantity, "Üretime açılmış, sevk edilmiş veya faturalanmış sipariş iptal edilemez.");
 
+            if ((await repository.ListShipmentsAsync(id, ct)).Any(shipment => shipment.Status == ShipmentStatus.Planned))
+                throw new ProductionRuleException(ProductionError.Conflict, "Siparişi iptal etmeden önce açık sevk planlarını iptal edin.");
             if ((await repository.ListOrderInvoiceQuantitiesAsync(id, ct)).Count > 0)
                 throw new ProductionRuleException(ProductionError.Conflict, "Fatura kaydı olan sipariş iptal edilemez.");
 
             order.Status = SalesOrderStatus.Cancelled;
-            await repository.SaveAsync(token);
+            await repository.SaveAsync(ct);
             return true;
-        }, token);
-
-    // --- Shipments ---
-
-    public async Task<IReadOnlyList<ShipmentSummary>> ListShipmentsAsync(Guid? orderId = null, CancellationToken token = default)
-    {
-        var shipments = await repository.ListShipmentsAsync(orderId, token);
-        return shipments.Select(s => new ShipmentSummary(s.Id, s.ShipmentNo,
-            s.SalesOrder.OrderNo, s.Warehouse.Name, s.ShipmentDate, s.Status, s.Lines.Count)).ToList();
-    }
-
-    public async Task<ShipmentDetail?> GetShipmentAsync(Guid id, CancellationToken token = default)
-    {
-        var s = await repository.GetShipmentAsync(id, token);
-        if (s is null) return null;
-        return new ShipmentDetail(s.Id, s.ShipmentNo, s.SalesOrderId, s.SalesOrder.OrderNo,
-            s.WarehouseId, s.Warehouse.Name, s.ShipmentDate, s.DocumentNo, s.Status, s.Notes,
-            s.CreatedBy, s.CreatedAt,
-            s.Lines.Select(l => new ShipmentLineDetail(l.Id, l.ProductId,
-                l.Product.Code, l.Product.Name, l.Quantity)).ToList());
-    }
-
-    public Task<Shipment> CreateShipmentAsync(SaveShipment dto, string createdBy, CancellationToken token = default) =>
-        repository.InTransactionAsync(async ct =>
-        {
-            if (dto.Lines.Count == 0)
-                throw new ProductionRuleException(ProductionError.InvalidQuantity, "Sevkiyat en az bir kalem içermelidir.");
-
-            var order = await repository.GetOrderAsync(dto.SalesOrderId, ct)
-                ?? throw new ProductionRuleException(ProductionError.InvalidQuantity, "Sipariş bulunamadı.");
-            if (order.Status is not (SalesOrderStatus.Confirmed or SalesOrderStatus.InProduction or SalesOrderStatus.PartiallyShipped))
-                throw new ProductionRuleException(ProductionError.Conflict, "Bu sipariş sevkiyata açık değil.");
-            if (await repository.GetWarehouseAsync(dto.WarehouseId, ct) is not { IsActive: true })
-                throw new ProductionRuleException(ProductionError.NotFound, "Aktif depo bulunamadı.");
-            ValidateText(dto.DocumentNo, 30, "İrsaliye numarası");
-            ValidateText(dto.Notes, 500, "Not");
-
-            var orderLines = order.Lines.ToDictionary(line => line.Id);
-            var seenLines = new HashSet<Guid>();
-            foreach (var line in dto.Lines)
-            {
-                if (!seenLines.Add(line.SalesOrderLineId)
-                    || !orderLines.TryGetValue(line.SalesOrderLineId, out var orderLine)
-                    || orderLine.ProductId != line.ProductId)
-                    throw new ProductionRuleException(ProductionError.Conflict, "Sevkiyat kalemleri seçilen siparişle eşleşmeli ve tekil olmalı.");
-                if (line.Quantity <= 0 || decimal.Round(line.Quantity, 6) != line.Quantity
-                    || line.Quantity > orderLine.Quantity - orderLine.ShippedQuantity)
-                    throw new ProductionRuleException(ProductionError.InvalidQuantity, "Sevk miktarı pozitif olmalı ve kalan sipariş miktarını aşmamalı.");
-            }
-
-            var now = clock.GetUtcNow();
-            var seq = await repository.GetNextShipmentSequenceAsync(now, ct);
-            var shipmentNo = $"SH-{now:yyyyMMdd}-{seq:D4}";
-
-            var shipment = new Shipment
-            {
-                Id = Guid.CreateVersion7(),
-                ShipmentNo = shipmentNo,
-                SalesOrderId = dto.SalesOrderId,
-                WarehouseId = dto.WarehouseId,
-                ShipmentDate = now,
-                DocumentNo = dto.DocumentNo,
-                Notes = dto.Notes,
-                Status = ShipmentStatus.Shipped,
-                CreatedBy = createdBy,
-                CreatedAt = now,
-                Lines = dto.Lines.Select(l => new ShipmentLine
-                {
-                    Id = Guid.CreateVersion7(),
-                    SalesOrderLineId = l.SalesOrderLineId,
-                    ProductId = l.ProductId,
-                    Quantity = l.Quantity
-                }).ToList()
-            };
-
-            foreach (var group in shipment.Lines.GroupBy(line => line.ProductId).OrderBy(group => group.Key))
-            {
-                await stockService.CreateMovementAsync(new SaveStockMovement(
-                    dto.WarehouseId, group.Key, StockMovementType.SaleOut, group.Sum(line => line.Quantity),
-                    0, shipment.DocumentNo ?? shipmentNo, nameof(Shipment), shipment.Id, shipment.Notes), createdBy, ct);
-            }
-
-            foreach (var line in shipment.Lines)
-                orderLines[line.SalesOrderLineId].ShippedQuantity += line.Quantity;
-
-            order.Status = order.Lines.All(line => line.ShippedQuantity == line.Quantity)
-                ? SalesOrderStatus.Shipped
-                : SalesOrderStatus.PartiallyShipped;
-
-            if (order.Status == SalesOrderStatus.Shipped && await IsFullyInvoicedAsync(order, ct))
-                order.Status = SalesOrderStatus.Invoiced;
-
-            await repository.AddShipmentAsync(shipment, ct);
-            await repository.SaveAsync(token);
-            return shipment;
         }, token);
 
     // --- Invoices ---
