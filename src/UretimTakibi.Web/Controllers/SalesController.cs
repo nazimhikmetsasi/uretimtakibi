@@ -282,7 +282,9 @@ public sealed class SalesOrderLineFormModel
 public sealed class ShipmentFormModel
 {
     public Guid SalesOrderId { get; set; }
+    public Guid? PlanRequestId { get; set; }
     public Guid WarehouseId { get; set; }
+    public DateOnly? PlannedFor { get; set; }
     public string? DocumentNo { get; set; }
     public string? Notes { get; set; }
     public List<ShipmentLineFormModel> Lines { get; set; } = [new()];
@@ -292,6 +294,7 @@ public sealed class ShipmentLineFormModel
 {
     public Guid SalesOrderLineId { get; set; }
     public Guid ProductId { get; set; }
+    public Guid? PartLotId { get; set; }
     public decimal Quantity { get; set; }
 }
 

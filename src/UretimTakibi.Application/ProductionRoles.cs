@@ -25,4 +25,13 @@ public static class ProductionRoles
     public const string Purchasing = SatinAlma;
     public const string Sales = Satis;
     public const string Accounting = Muhasebe;
+    public const string MaterialPlanners = UretimPlanlamaYetki;
+    public const string CompanyUsers = ErpOkuma;
+    public const string ProductUsers = ErpOkuma;
+    public const string StockUsers = ErpOkuma;
+    public const string PurchasingUsers = SatinAlmaYetki;
+    public const string SalesUsers = SatisYetki;
+    public const string SalesApprovers = SatisYetki;
+    public const string FinanceUsers = FinansYetki;
+    public const string StockEditors = SatinAlmaYetki;
 }
