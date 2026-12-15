@@ -19,18 +19,6 @@ dotnet run --project src/UretimTakibi.Web -- --urls http://localhost:5164
 
 `http://localhost:5164` adresine gir. Kullanıcılar `operator`, `kalite` ve `vardiya`, kurulumda belirlediğin demo parolasını kullanır. Demo verisi yalnızca Development ortamında ve açıkça etkinleştirildiğinde yüklenir.
 
-## ERP erişimi ve arayüz
-
-| Demo hesabı | Rol | Modül |
-| --- | --- | --- |
-| `satis` | Satış Yöneticisi | Satış siparişleri, sevkiyat ve satış faturası |
-| `satinalma` | Satın Alma | Satın alma, mal kabul ve stok işlemleri |
-| `muhasebe` | Muhasebe | Tahsilat, ödeme, banka ve cari ekstre |
-| `planlama` | Üretim Planlama | MRP çalıştırma, malzeme ihtiyacı ve üretim emirleri |
-| `yonetici` | Yönetici | Yönetici paneli ve ERP modülleri |
-
-Tüm demo hesapları kurulumda tanımlanan demo parolasını kullanır. ERP rollerine geçirilen mevcut kullanıcılar yeni rollerin oturuma yansıması için tekrar giriş yapar. Gerekli izinler sayfaların ve işlemlerin sunucu tarafında denetlenir. Üst çubuktaki tema düğmesi tarayıcı tercihine göre açık veya koyu görünüm seçer. Dar ekranda menü başlıktaki düğme ile açılır ve Esc ile kapanır.
-
 ## İlk akışı dene
 
 1. `operator` ile giriş yapıp `UE-024` emrini aç. `SAC-012` seçip onayla. `PL-UE-024-001` oluşur.
@@ -40,35 +28,6 @@ Tüm demo hesapları kurulumda tanımlanan demo parolasını kullanır. ERP roll
 ```powershell
 dotnet run --project tests/UretimTakibi.Tests
 ```
-
-## SQL Server eşzamanlı işlem testleri
-
-SQL testleri ayrı bağlantılarla çalışır. Testler migration’ları kendileri uygular ve kendi oluşturdukları `UretimTakibi_Concurrency_...` veritabanını bitince kaldırır. `master` bağlantısı için yalnızca test amaçlı bir SQL Server örneği ve geçici veritabanı oluşturup silebilen kullanıcı kullan. Bağlantı değişkeni tanımlanmadığında bu testler atlanır.
-
-Yerel SQL Server Express için CMD’de aşağıdaki komutları ayrı ayrı çalıştır.
-
-```cmd
-set "URETIMTAKIBI_SQL_TEST_CONNECTION=Server=lpc:.\SQLEXPRESS;Database=master;Integrated Security=True;Encrypt=True;TrustServerCertificate=True"
-dotnet run --project tests/UretimTakibi.Tests -- -class UretimTakibi.Tests.SqlConcurrencyTests -failskips
-set "URETIMTAKIBI_SQL_TEST_CONNECTION="
-```
-
-Testler ilk işlemi SQL commit noktasında bekletir, ikinci bağlantıyı çekişen sorguya ulaştırır ve ardından ilk işlemin devam etmesine izin verir. Aynı isteğin tekrarında tek bildirim ve tek ERP kuyruğu kaydı, farklı operatör bildirimlerinde her iki kaydın korunması, blokaj ve sevkin iki farklı sırası ve çift sevk onayında tek stok çıkışı doğrulanır. GitHub CI aynı testleri geçici SQL Server 2025 kapsayıcısında çalıştırır ve sonucu `sql-concurrency.trx` olarak saklar.
-
-## Satış faturası için UBL-TR XML taslağı
-
-Yerel veritabanına `dotnet ef database update --project src/UretimTakibi.Infrastructure --startup-project src/UretimTakibi.Web` komutunu uygula. Satıcı için aşağıdaki sentetik değerleri yerel kullanıcı sırlarına kaydet.
-
-```cmd
-dotnet user-secrets set "UblInvoice:Issuer:Title" "Üretim Takibi Demo" --project src/UretimTakibi.Web
-dotnet user-secrets set "UblInvoice:Issuer:TaxNumber" "0000000000" --project src/UretimTakibi.Web
-dotnet user-secrets set "UblInvoice:Issuer:City" "Bursa" --project src/UretimTakibi.Web
-dotnet user-secrets set "UblInvoice:Issuer:District" "Osmangazi" --project src/UretimTakibi.Web
-```
-
-Satıcı adresi ve vergi dairesi için `UblInvoice:Issuer:Address` ve `UblInvoice:Issuer:TaxOffice` alanları kullanılabilir. Müşteri kartına unvan, 10 haneli sentetik VKN, il ve ilçe gir. Pozitif KDV oranlı bir satış faturası oluşturup vardiya sorumlusu ile onayla. Fatura detayından **UBL-TR XML Taslağını İndir** düğmesini kullan.
-
-İndirme, `TEMELFATURA` profiliyle `SATIS` türünde ve `TRY` cinsinden, imzasız bir demo XML üretir. XML’deki UUID, fatura kaydının kimliğinden gelir. Taraf ve ürün bilgileri indirme anındaki kayıtlardan okunur. Sentetik senaryoda XSD doğrulaması için [GİB UBL-TR 1.2.1 paketindeki](https://ebelge.gib.gov.tr/efaturamevzuat.html) `xsdrt/maindoc/UBL-Invoice-2.1.xsd` ve beraberindeki `common` şemaları kullanılır. İmzalama, Schematron doğrulaması ve GİB’e gönderim bu demo akışının dışında yer alır.
 
 ## Bildirim düzeltme ve iş emri kapatma
 
@@ -83,15 +42,6 @@ Satıcı adresi ve vergi dairesi için `UblInvoice:Issuer:Address` ve `UblInvoic
 - `kalite` hesabıyla Kalite ekranına gir ve `SAC-012` lotunu gerekçeyle bloke et. Bu saca bağlı bildirimli parça lotları inceleme listesinde görünür. Blokaj, yeni üretim bildirimlerini engeller.
 - İlgili parça lotu üzerinden izlenebilirlik ve iş emrine ulaş. İnceleme kaydında karantina ya da serbest bırakma kararını gerekçeyle kaydet. Karar izlenebilirlik ekranında da görünür.
 - Önceki demo veritabanını kullanıyorsan yeni migration için kurulumdaki `dotnet ef database update` adımını yeniden çalıştır.
-
-## Sac lotunun sevkiyat etkisi
-
-1. Kalite hesabıyla **Kalite → Sac Lotları → Etkiyi Gör** seç. Parça lotları, iş emirleri, kalite durumu ve üretim stok giriş deposu görünür.
-2. **Lotu doğrulanmış sevkiyatlar** altında seçilen lotu, planlanan veya gerçekleşen sevki, depoyu ve müşteriyi kontrol et. Lotu kaydedilmemiş eski satırlar ayrıca görünür. Bu satırlarda müşteriye hangi parça lotunun gittiğini sevk belgesiyle doğrula.
-3. MES iş emrine bağlı satış kaleminde **Sevk Planla** ekranından açıkça bir parça lotu seç. Lot kapanmış, sağlam miktarı yeterli ve üretim stok girişi tamamlanmış olmalı. Depo olarak üretim giriş deposunu seç. Bir kalemin miktarı farklı lotlardan karşılanacaksa ayrı sevk planları oluştur.
-4. Sac blokajından sonra inceleme bekleyen ve karantinadaki lotlar planlanamaz veya sevk edilemez. Önceden sevk edilen miktar, sevk belgesi ve alıcı geçmişte korunur. Zamanı gelmeden planı iptal edip uygun lotla yeniden planlayabilirsin.
-
-Bu adım MES bağlantılı satış sevklerini izler. Stok kartı ürün ve depo bazında tutulduğu için etki ekranındaki depo bilgisi iş emrinin kayıtlı üretim giriş deposudur. Lot bazında depo transferi ve fiziksel sayım için ayrı hareket kaydı gerekir.
 
 ## Parça lotu karantinası ve kesin ıskarta
 
@@ -228,14 +178,73 @@ Uygulama hesabıyla `--refresh-reporting` komutunu çalıştırdıktan sonra Pow
 
 Uygulamanın görsel tasarımı sağlanacak şablon veya referansa göre şekillenecek.
 
-### ERP özet raporu
+## ERP modülleri
 
-[ErpOzet.pbip](reporting/power-bi/ErpOzet.pbip) dosyasını Power BI Desktop’ta aç. **ERP Operasyon** sayfasında açık satış ve satın alma siparişleri, stok rezervasyonları ve ERP üretim emirleri bulunur. **ERP Finans** sayfasında cari bakiye (borç eksi alacak) ve aktif banka hesaplarının para birimi bazında bakiyesi görünür. Miktarlar kendi ölçü birimiyle, banka bakiyeleri kendi para birimiyle gösterilir.
+Paket 6–11 ile tam ERP altyapısı tamamlandı. Tüm modüller `erp.` şemasında çalışır.
 
-Migration, `reporting` şemasında altı ERP görünümü ve `reporting_erp_reader` veritabanı rolü oluşturur. SQL yöneticisi bu role rapora ayrılmış bir veritabanı kullanıcısı ekler. Uygulamadaki ERP rolleri SQL rapor rolünden bağımsızdır. Power Query’de `SqlServer` ve `SqlDatabaseName` parametrelerini ayarlayıp **Yenile** seç. ERP raporu güncel SQL görünümlerinden **Import** yapar. Finans verisi içerdiği için rapora ve Power BI Service semantik modeline erişimi yetkili kullanıcılarla sınırla.
+| Modül | Açıklama |
+|---|---|
+| Firma ve cari hesap | Müşteri/tedarikçi kartı, yetkili kişi, cari hesap ve hareket |
+| Ürün ve BOM | Ürün kartı (hammadde/yarı mamul/mamul), birim, BOM reçetesi, maliyet hesabı |
+| Depo ve stok | Depo yönetimi, stok hareketi, transfer, ağırlıklı ortalama maliyet, minimum stok |
+| Satın alma | Sipariş, mal kabul (kalite kontrol), fatura, cari borçlandırma |
+| Satış ve sevkiyat | Sipariş, sevkiyat (stok çıkışı), fatura, cari alacaklandırma |
+| Üretim planlama (MRP) | MRP hesaplama, üretim emri yaşam döngüsü, kapasite planı |
+| Finans | Tahsilat/ödeme, çek/senet takibi, banka hesapları, cari ekstre, vade takibi |
+| Yönetici paneli | 8 KPI kartı, Chart.js grafikleri, stok uyarıları |
 
-```sql
-ALTER ROLE [reporting_erp_reader] ADD MEMBER [PowerBiErp];
-```
+### Demo kullanıcılar ve roller
 
-`PowerBiErp` önceden oluşturulmuş bir veritabanı kullanıcısının örnek adıdır. `pwsh -File scripts/Validate-PowerBiProject.ps1` komutu iki Power BI projesini kontrol eder.
+Demo verisi etkinleştirildiğinde aşağıdaki kullanıcılar oluşur. Hepsi `Demo:Password` ile giriş yapar.
+
+| Kullanıcı | Rol | Erişim |
+|---|---|---|
+| yonetici | Yönetici | Tüm modüller + dashboard |
+| operator | Operator | Üretim bildirimi |
+| vardiya | Supervisor | Vardiya, OEE, dashboard |
+| kalite | Quality | Kalite inceleme |
+| satis | Satış | Satış, firmalar, ürünler, stok |
+| satinalma | Satın Alma | Satın alma, firmalar, ürünler, stok |
+| muhasebe | Muhasebe | Finans, firmalar, ürünler, stok |
+| planlama | Üretim Planlama | MRP, firmalar, ürünler, stok |
+
+### Dark mode
+
+Sağ üst köşedeki ay/güneş ikonuna tıkla. Tercih tarayıcıda saklanır.
+
+### Power BI ERP raporlama view'ları
+
+ERP verileri için 7 SQL view `reporting` şemasında oluşur. Power BI Desktop'ta DirectQuery veya Import ile bağlan.
+
+| View | İçerik |
+|---|---|
+| `reporting.vw_SalesOrderSummary` | Satış sipariş özeti (müşteri, tutar, sevk) |
+| `reporting.vw_PurchaseOrderSummary` | Satın alma sipariş özeti (tedarikçi, tutar, teslim) |
+| `reporting.vw_StockStatus` | Depo stok durumu, minimum altı uyarısı |
+| `reporting.vw_CariBalance` | Cari hesap bakiyeleri |
+| `reporting.vw_ProductionOrderSummary` | Üretim emri durumu ve tamamlanma yüzdesi |
+| `reporting.vw_BankSummary` | Banka hesap bakiyeleri ve hareket toplamları |
+| `reporting.vw_OverdueReceivables` | Vadesi geçen alacaklar |
+
+## Production deployment
+
+### Environment değişkenleri
+
+| Değişken | Açıklama |
+|---|---|
+| `ConnectionStrings__Production` | SQL Server bağlantı dizesi |
+| `Erp__InboundKey` | ERP iş emri API anahtarı (min 32 karakter) |
+| `Erp__ProductionResultKey` | ERP sonuç gönderim anahtarı |
+| `Erp__SimulatorUrl` | ERP simülatör adresi |
+| `Demo__Seed` | `true` ise demo verisi yükle (production'da `false`) |
+| `Demo__Password` | Demo kullanıcı parolası |
+
+### Checklist
+
+1. SQL Server veritabanı oluştur ve connection string ayarla
+2. `dotnet ef database update` ile tüm migration'ları uygula
+3. `Demo:Seed` = `false` yap (production'da demo verisi yükleme)
+4. ERP anahtarlarını güvenli bir şekilde ayarla (user secrets veya environment)
+5. HTTPS sertifikası yapılandır
+6. `--refresh-reporting` ile Power BI view'larını yenile
+7. `reporting_reader` rolüne Power BI hesabını ekle

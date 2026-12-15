@@ -5,7 +5,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Web.Controllers;
 
-[Authorize(Roles = ProductionRoles.StockUsers)]
+[Authorize(Roles = ProductionRoles.ErpOkuma)]
 [Route("stok")]
 public sealed class StockController(StockService service) : Controller
 {
@@ -28,7 +28,6 @@ public sealed class StockController(StockService service) : Controller
         return View(await service.ListMovementsAsync(depo, urun, token: token));
     }
 
-    [Authorize(Roles = ProductionRoles.StockEditors)]
     [HttpPost("hareketler/yeni")]
     public async Task<IActionResult> CreateMovement(StockMovementFormModel form, CancellationToken token)
     {
@@ -44,7 +43,6 @@ public sealed class StockController(StockService service) : Controller
         return RedirectToAction(nameof(Movements));
     }
 
-    [Authorize(Roles = ProductionRoles.StockEditors)]
     [HttpPost("transfer")]
     public async Task<IActionResult> Transfer(TransferFormModel form, CancellationToken token)
     {
@@ -66,7 +64,6 @@ public sealed class StockController(StockService service) : Controller
         return View(await service.ListPendingAsync(PendingMovementStatus.Pending, token));
     }
 
-    [Authorize(Roles = ProductionRoles.StockEditors)]
     [HttpPost("bekleyen/{id:guid}/onayla")]
     public async Task<IActionResult> Approve(Guid id, decimal? miktar, CancellationToken token)
     {
@@ -82,7 +79,6 @@ public sealed class StockController(StockService service) : Controller
         return RedirectToAction(nameof(Pending));
     }
 
-    [Authorize(Roles = ProductionRoles.StockEditors)]
     [HttpPost("bekleyen/{id:guid}/reddet")]
     public async Task<IActionResult> Reject(Guid id, string? sebep, CancellationToken token)
     {

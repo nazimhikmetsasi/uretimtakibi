@@ -5,7 +5,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Web.Controllers;
 
-[Authorize(Roles = ProductionRoles.FinanceUsers), Route("finance")]
+[Authorize(Roles = ProductionRoles.FinansYetki), Route("finance")]
 public sealed class FinanceController(FinanceService financeService, CompanyService companyService) : Controller
 {
     [HttpGet("")]

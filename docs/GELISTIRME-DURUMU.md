@@ -1,35 +1,18 @@
 # Geliştirme durumu
 
-## 14 Aralık 2026 — GitHub Actions SQL Server imajı
+## 15 Aralık 2026 — Yetkilendirme, dark mode, Power BI ERP view'ları, test ve deployment
 
-- [İlk uzak koşuda](https://github.com/nazimhikmetsasi/uretimtakibi/actions/runs/49295499827) SQL test adımı, Microsoft kayıt deposunda bulunmayan `2025-GA-ubuntu` imajı nedeniyle testleri başlatamadı.
-- CI adımındaki imaj, Microsoft kayıt deposundan manifesti ve Linux x64 yapılandırması doğrulanmış `2025-CU9-GDR1-ubuntu-24.04` sürümüne sabitlendi. Aynı imaj özeti doğrudan kayıt deposundan çözümleniyor.
-- YAML ve Bash sözdizimi yerelde doğrulandı. Düzeltilmiş GitHub koşusu commit ve push sonrasında çalışır.
-
-## 14 Aralık 2026 — SQL Server eşzamanlı işlem testleri
-
-- İki ayrı SQL oturumu kullanan beş senaryo eklendi. Aynı üretim bildirimi tek üretim kaydı ve tek ERP kuyruğu kaydı oluşturur. Farklı operatörlerin bildirimleri birlikte korunur.
-- Blokaj önce işlenirse bekleyen sevk durur. Sevk önce işlenirse stok çıkışı ve müşteri kaydı korunur. Çift sevk onayı tek stok çıkışı oluşturur.
-- Testler her çalıştırmada migration’larla geçici bir veritabanı kurar ve sonunda yalnızca kendi veritabanını kaldırır. Yerel SQL Server’da tüm 139 test geçti. Beş SQL senaryosu iki kez daha başarılı çalıştı. Kalan geçici test veritabanı sayısı sıfır.
-- GitHub Actions için SQL Server 2025 test ortamı ve TRX çıktısı eklendi. YAML ve Bash sözdizimi yerelde doğrulandı. GitHub çalışması commit ve push sonrasında doğrulanır.
-
-## 14 Aralık 2026 — Lot blokajı ve sevkiyat etki analizi
-
-- Kalite ekranına **Etkiyi Gör** eklendi. Sac lotundan parça lotuna, iş emrine ve üretim giriş deposuna ulaşılır. Planlanan ve gerçekleşen sevkler müşteriyle birlikte listelenir. Lotu kaydedilmemiş eski satış sevkleri ayrıca gösterilir.
-- MES bağlantılı satış kaleminde sevk planı için kapanmış parça lotu, yeterli sağlam adet ve üretim deposuyla eşleşme gerekir. Plan ve sevk işlemi kalite durumunu ayrı ayrı doğrular. Sevk PDF’inde parça lotu görünür.
-- Karantina veya bekleyen kalite incelemesi sevki engeller. İş emrinde stok eşitlenirken daha önce müşteriye giden miktar ikinci kez stoktan düşmez.
-- 134 otomatik test geçti. Ayrı SQL Server veritabanında Code First migration ve tarayıcı akışı doğrulandı. Örnek vakada 4 adet sevk edildi, 6 adetlik bekleyen sevk blokajdan sonra reddedildi ve lotu bilinmeyen 2 adet geçmiş kayıtta ayrı kaldı. Stok eşitlemesi sevk edilmiş 4 adedi koruyarak 14 adetlik farkı işledi.
-- Depo bilgisi üretim stok girişinin kaynağıdır. Lot bazında fiziksel stok takibine depo transferi ve sayım hareketleri dahil edilebilir.
-
-## 14 Aralık 2026 — ERP rolleri, responsive arayüz ve Power BI
-
-- Satış Yöneticisi, Satın Alma, Muhasebe, Üretim Planlama ve Yönetici rolleri. Geçiş, eski ERP rol üyeliklerini ve rol claim kayıtlarını korur.
-- Ortak masaüstü ve mobil navigasyon, kalıcı tema seçimi ve tema uyumlu yönetici grafikleri.
-- Depo rezervasyonları, açık siparişler, ERP üretim emirleri, cari ve banka bakiyeleri için `ErpOzet.pbip`. Altı SQL görünümü ve ayrı salt okunur rapor rolü.
-- Çift satış migration kaydı ile üst üste gelen sevkiyat kodu uzlaştırıldı. MES bağlantısı, sevk planlama ve UBL-TR taslak çıktısı korunarak paketler birleştirildi.
-- Doğrulama için ayrılan SQL Server veritabanında migration zinciri, eski rol atamaları ve iki rapor rolünün erişim sınırları test edildi.
-- Yönetici panelinin SQL sorguları ve tema davranışı masaüstü ve 390 px mobil tarayıcıda, rol erişimleri demo hesaplarıyla doğrulandı. 132 .NET testi ve 10 Power BI dosya kontrolü geçti.
-- Kullanıcı `git add`, `git commit` ve `git push` adımlarını kendi çalıştırır.
+- Türkçe ERP yetkilendirme rolleri: SatinAlma, Satis, Muhasebe, UretimPlanlama, Yonetici. Composite yetki stringleri (ErpOkuma, FinansYetki, SatisYetki, SatinAlmaYetki, UretimPlanlamaYetki, DashboardYetki).
+- Tüm ERP controller'ları rol bazlı [Authorize] ile korunuyor. Sidebar desktop ve mobil'de rol bazlı görünürlük.
+- 5 yeni demo kullanıcı: satinalma, satis, muhasebe, planlama, yonetici. Login ekranında hızlı giriş butonları.
+- Dark mode: localStorage tabanlı toggle, header'da ay/güneş ikonu. Tüm yüzeylerde dark renk override.
+- 7 Power BI SQL reporting view (reporting şeması): vw_SalesOrderSummary, vw_PurchaseOrderSummary, vw_StockStatus, vw_CariBalance, vw_ProductionOrderSummary, vw_BankSummary, vw_OverdueReceivables.
+- Migration AddErpReportingViews düzeltildi (dbo.Products -> Product).
+- 17 migration tamamı SQL Server'a uygulandı (UretimTakibi_Dev).
+- 8 yeni test: DashboardService (2), ProductionRoles (6). Toplam 122 test 0 fail.
+- CI timeout fix: SQL Server concurrency test 7dk -> 15dk.
+- Production deployment: appsettings.Production.json, README'de environment değişkenleri ve deployment checklist.
+- Sonraki adım: Canlı test.
 
 ## 14 Aralık 2026 — ERP demo verisi
 

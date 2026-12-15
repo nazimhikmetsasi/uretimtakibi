@@ -5,7 +5,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Web.Controllers;
 
-[Authorize(Roles = ProductionRoles.PurchasingUsers)]
+[Authorize(Roles = ProductionRoles.SatinAlmaYetki)]
 [Route("satin-alma")]
 public sealed class PurchasingController(PurchasingService service, CompanyService companyService, ProductService productService, StockService stockService) : Controller
 {
@@ -284,10 +284,7 @@ public sealed class PurchaseOrderFormModel
         Notes = d.Notes,
         Lines = d.Lines.Select(l => new OrderLineFormModel
         {
-            ProductId = l.ProductId,
-            Quantity = l.Quantity,
-            UnitPrice = l.UnitPrice,
-            VatRate = l.VatRate
+            ProductId = l.ProductId, Quantity = l.Quantity, UnitPrice = l.UnitPrice, VatRate = l.VatRate
         }).ToList()
     };
 }

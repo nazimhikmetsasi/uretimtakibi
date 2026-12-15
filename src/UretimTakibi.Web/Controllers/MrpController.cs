@@ -5,7 +5,7 @@ using UretimTakibi.Domain;
 
 namespace UretimTakibi.Web.Controllers;
 
-[Authorize(Roles = ProductionRoles.MaterialPlanners), Route("mrp")]
+[Authorize(Roles = ProductionRoles.UretimPlanlamaYetki), Route("mrp")]
 public sealed class MrpController(MrpService service, StockService stockService, ProductService productService) : Controller
 {
     // --- MRP Runs ---
