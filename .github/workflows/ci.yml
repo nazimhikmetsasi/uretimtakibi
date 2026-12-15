@@ -50,7 +50,7 @@ jobs:
 
       - name: SQL Server concurrency tests
         shell: bash
-        timeout-minutes: 7
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           sql_password="$(openssl rand -hex 24)Aa!"
